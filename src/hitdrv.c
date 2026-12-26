@@ -520,7 +520,7 @@ void hitMain(void) {
     s32 k;
     func_8006f710();
     entry = work;
-    for (i = 0; i < *(s32 *)work; i++, entry += 0x1a4) {
+    for (i = 0; i < *(s32 *)work; entry += 0x1a4, i++) {
         anm = *(u8 **)(entry + 0x194);
         j = 0;
         updated = 0;
@@ -529,7 +529,7 @@ void hitMain(void) {
             anmList = *(u8 **)(*(u8 **)(anm + 0x18) + 0xc);
             if ((flags & 1U) && (!(flags & 2U) || !(flags & 0x1000U)) && anmList != NULL) {
                 item = anmList;
-                for (k = 0; k < *(s32 *)anmList; k++, item += 4) {
+                for (k = 0; k < *(s32 *)anmList; item += 4, k++) {
                     hitObj = hitNameToPtr(**(const char ***)(item + 4));
                     if (hitObj != NULL) {
                         mapCalcAnimMatrix(hitObj + 0x6c, hitObj + 0x3c, anm, *(void **)(item + 4));
@@ -576,7 +576,7 @@ void hitReCalcMatrix2(void * objPtr, const void * parentMtx, s32 force) {
         }
         PSMTXMultVec(obj + 0xc, obj + 0xcc, obj + 0xf0);
         hitCalcVtxPosition(obj);
-        *(u16 *)obj &= (u16)~0x40U;
+        *(u16 *)obj &= ~0x40U;
         if (*(u8 **)(obj + 0x108) != NULL) {
             hitReCalcMatrix2(*(u8 **)(obj + 0x108), obj + 0xc, 1);
         }
@@ -1495,19 +1495,20 @@ u8 *_hitEnt(void *jointPtr, u8 *parent, const void *mtx, s32 mapId) {
             u8 pad8[8];
             HitDispList dls[1];
         } HitMesh1;
-        total = 0;
-        for (j = 0; j < *(s32 *)(*(u8 **)(obj + 8) + 0x5c); j++) {
-            HitMesh0 *mesh = *(HitMesh0 **)(*(u8 **)(obj + 8) + 0x64 + j * 8);
-            if (mesh != NULL) {
-                if (mesh->isDispList == 0) {
-                    for (i = 0; i < mesh->count; i++) {
-                        total += (s32)mesh->polys[i][0] - 2;
-                    }
-                } else {
-                    HitMesh1 *m1 = (HitMesh1 *)mesh;
-                    for (k = 0; k < m1->count; k++) {
-                        total += (s32)*(u16 *)(m1->dls[k].dl + 1) - 2;
-                    }
+        for (total = 0, k = 0; k < *(s32 *)(*(u8 **)(obj + 8) + 0x5c); k++) {
+            HitMesh0 *mesh = *(HitMesh0 **)(*(u8 **)(obj + 8) + 0x64 + k * 8);
+            if (mesh == NULL) {
+                continue;
+            }
+            if (mesh->isDispList == 0) {
+                for (j = 0; j < mesh->count; j++) {
+                    total += (s32)mesh->polys[j][0] - 2;
+                }
+            } else {
+                HitMesh1 *m1 = (HitMesh1 *)mesh;
+                for (i = 0; i < m1->count; i++) {
+                    j = (s32)m1->dls[i].dl;
+                    total += (s32)*(u16 *)((u8 *)j + 1) - 2;
                 }
             }
         }

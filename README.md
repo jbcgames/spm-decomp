@@ -1,9 +1,9 @@
 # spm-decomp
 
 [![decomp.fun](https://img.shields.io/endpoint?url=https://decomp.fun/v1/badge/jbcgames/spm-decomp.json)](https://decomp.fun/jbcgames/spm-decomp/)
-![EU1 Code](https://img.shields.io/badge/EU1_Code-25.32%25-brightgreen)
-![EU1 Functions](https://img.shields.io/badge/EU1_Functions-31.15%25-green)
-![EU1 Fuzzy](https://img.shields.io/badge/EU1_Fuzzy-42.06%25-blue)
+![EU1 Code](https://img.shields.io/badge/EU1_Code-25.42%25-brightgreen)
+![EU1 Functions](https://img.shields.io/badge/EU1_Functions-31.25%25-green)
+![EU1 Fuzzy](https://img.shields.io/badge/EU1_Fuzzy-42.07%25-blue)
 ![EU1 Data](https://img.shields.io/badge/EU1_Data-3.37%25-orange)
 [![Discord Badge]][discord]
 
@@ -16,11 +16,11 @@ Matching decompilation of **Super Paper Mario** (Wii), focused on **PAL Revision
 
 | Metric | Progress |
 | :--- | :--- |
-| **Matched Code** | `898,828 / 3,550,036 B` (**25.32%**) |
-| **Matched Functions** | `3,182 / 10,216` (**31.15%**) |
+| **Matched Code** | `902,580 / 3,550,036 B` (**25.42%**) |
+| **Matched Functions** | `3,193 / 10,216` (**31.25%**) |
 | **Complete Units** | `75 / 2,123` (`261,968 B`) |
 | **Matched Data** | `156,225 / 4,636,761 B` (**3.37%**) |
-| **Fuzzy Match** | **42.06%** |
+| **Fuzzy Match** | **42.07%** |
 
 See also https://github.com/SeekyCt/spm-docs for additional documentation.
 

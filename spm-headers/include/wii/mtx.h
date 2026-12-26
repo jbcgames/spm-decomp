@@ -30,16 +30,23 @@ typedef struct
     s32 x, y, z;
 } Vec3i;
 
-typedef f32 Mtx[3][4];
-typedef Mtx Mtx34;
+typedef f32 Mtx34[3][4];
 typedef f32 Mtx44[4][4];
 
 void PSMTXIdentity(Mtx34 dest);
 void PSMTXCopy(const Mtx34 src, Mtx34 dest);
-void PSMTXConcat(Mtx34 src1, Mtx34 src2, Mtx34 dest);
+#ifdef TARGET_PC
+void PSMTXConcat(const Mtx34 a, const Mtx34 b, Mtx34 ab);
+#else
+UNKNOWN_FUNCTION(PSMTXConcat)
+#endif
 UNKNOWN_FUNCTION(PSMTXInverse)
 UNKNOWN_FUNCTION(PSMTXInvXpose)
-void PSMTXRotRad(f32 rad, Mtx34 dest, char axis);
+#ifdef TARGET_PC
+void PSMTXRotRad(Mtx34 m, char axis, f32 rad);
+#else
+UNKNOWN_FUNCTION(PSMTXRotRad)
+#endif
 UNKNOWN_FUNCTION(PSMTXRotTrig)
 UNKNOWN_FUNCTION(__PSMTXRotAxisRadInternal)
 UNKNOWN_FUNCTION(PSMTXRotAxisRad)
@@ -52,7 +59,7 @@ UNKNOWN_FUNCTION(C_MTXLookAt)
 UNKNOWN_FUNCTION(C_MTXLightFrustum)
 UNKNOWN_FUNCTION(C_MTXLightPerspective)
 UNKNOWN_FUNCTION(C_MTXLightOrtho)
-void PSMTXMultVec(Mtx34 srcM, Vec3 * srcV, Vec3 * destV);
+UNKNOWN_FUNCTION(PSMTXMultVec)
 UNKNOWN_FUNCTION(PSMTXMultVecArray)
 UNKNOWN_FUNCTION(PSMTXMultVecSR)
 UNKNOWN_FUNCTION(C_MTXFrustum)

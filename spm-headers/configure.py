@@ -106,16 +106,11 @@ n.variable("decomp_source", os.path.join("$builddir", "decomp.c"))
 n.variable(
     "decomp_cxxflags",
     ' '.join([
-        "-nodefaults",
-        "-nosyspath",
-        "-proc gekko",
-        "-align powerpc",
-        "-enum int",
         "-lang c++",
-        "-RTTI off",
         "-W all",
         "-W err",
         "-fp fmadd",
+        "-Cpp_exceptions off",
         "-O4",
         "-use_lmw_stmw on",
         "-str pool",
@@ -171,7 +166,7 @@ n.rule(
 
 n.rule(
     "validate_lst",
-    ALLOW_CHAIN + "$validate_lst check $in $flags && touch $out"
+    ALLOW_CHAIN + "$validate_lst $in && touch $out"
 )
 
 ##########
@@ -286,14 +281,6 @@ def lst_path(region: str) -> str:
 
 def test_lsts(regions: List[str]):
     for region in regions:
-        if region == 'eu1':
-            # Shared with eu0
-            continue
-        if region == 'eu0':
-            flags = "--by-sections tools/section_info/eu0.yml"
-        else:
-            flags = ""
-
         path = lst_path(region)
 
         dest = os.path.join("$builddir", "lsts", f"{region}.ok")
@@ -302,9 +289,6 @@ def test_lsts(regions: List[str]):
             dest,
             "validate_lst",
             [path],
-            variables={
-                "flags" : flags
-            }
         )
 
 test_fns = {

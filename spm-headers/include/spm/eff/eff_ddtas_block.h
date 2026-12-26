@@ -1,9 +1,7 @@
-#pragma once
-
 #include <common.h>
 #include <spm/effdrv.h>
-#include <wii/gx.h>
 #include <wii/mtx.h>
+#include <wii/gx.h>
 
 CPP_WRAPPER(spm::eff_ddtas_block)
 

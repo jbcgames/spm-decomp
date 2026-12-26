@@ -10,8 +10,8 @@ CPP_WRAPPER(wii::cx)
 
 typedef struct
 {
-    u32 flags; ///< [0x0]
-    u32 decompSize; ///< [0x4]
+/* 0x0 */ u32 flags;
+/* 0x4 */ u32 decompSize;
 } CXParsedHeader;
 SIZE_ASSERT(CXParsedHeader, 0x8)
 

@@ -6,19 +6,14 @@
 
 #include <common.h>
 #include <spm/mapdrv.h>
+#include <spm/mobjdrv.h>
 #include <wii/mtx.h>
-
-CPP_WRAPPER(spm::mobjdrv)
-
-struct _MobjEntry;
-
-CPP_WRAPPER_END()
 
 CPP_WRAPPER(spm::hitdrv)
 
 USING(spm::mapdrv::MapObj)
 USING(spm::mapdrv::MapFileJoint)
-USING(spm::mobjdrv::_MobjEntry)
+USING(spm::mobjdrv::MobjEntry)
 USING(wii::mtx::Vec3)
 USING(wii::mtx::Mtx34)
 
@@ -31,47 +26,27 @@ USING(wii::mtx::Mtx34)
 
 typedef struct _HitObj
 {
-    u16 flags; ///< [0x0]
-    u8 unknown_0x2[0x4 - 0x2]; ///< [0x2]
-    u32 attr;  ///< [0x4] unknown bitflags
-    MapFileJoint * joint; ///< [0x8]
-    Mtx34 jointMtxWithParent; ///< [0xC]
-    Mtx34 jointMtx; ///< [0x3C]
-    Mtx34 animMtx; ///< [0x6C]
-    Mtx34 unkIdentityMtx; ///< [0x9C]
-    Vec3 position;  ///< [0xCC]
-    s16 totalTri; ///< [0xD8]
-    s16 mapEntryIdx; ///< [0xDA]
-    Unk * tris;  ///< [0xDC] array of totalTri length
-    u8 unknown_0xe0[0xf0 - 0xe0]; ///< [0xE0]
-    Vec3 processedPosition; ///< [0xF0]
-    f32 unkDistance; ///< [0xFC]
-    union ///< [0x100]
-    {
-        _MobjEntry * mobj;
-        MapObj * mapObj;
-    } owner;
-    struct _HitObj * parent; ///< [0x104]
-    struct _HitObj * child; ///< [0x108]
-    struct _HitObj * nextSibling; ///< [0x10C]
-    u8 unknown_0x110[0x114 - 0x110]; ///< [0x110]
+/* 0x000 */ u16 flags;
+/* 0x002 */ u8 unknown_0x2[0x4 - 0x2];
+/* 0x004 */ u32 attr; // unknown bitflags
+/* 0x008 */ MapFileJoint * joint;
+/* 0x00C */ u8 unknown_0xc[0xcc - 0xc];
+/* 0x0CC */ Vec3 position; 
+/* 0x0D8 */ s16 totalTri;
+/* 0x0DA */ s16 mapEntryIdx;
+/* 0x0DC */ Unk * tris; // array of totalTri length
+/* 0x0E0 */ u8 unknown_0xe0[0x100 - 0xe0];
+/* 0x100 */ union
+            {
+                MobjEntry * mobj;
+                MapObj * mapObj;
+            } owner;
+/* 0x104 */ struct _HitObj * parent;
+/* 0x108 */ struct _HitObj * child;
+/* 0x10C */ struct _HitObj * nextSibling;
+/* 0x110 */ u8 unknown_0x110[0x114 - 0x110];
 } HitObj;
 SIZE_ASSERT(HitObj, 0x114)
-
-typedef struct
-{
-    u32 singleSided; ///< [0x0]
-    u32 user0;  ///< [0x4] from ttyd, unknown purpose
-    u32 user1;  ///< [0x8] ^
-    Vec3 targetPos; ///< [0xC]
-    Vec3 targetDir; ///< [0x18]
-    Vec3 hitPos; ///< [0x24]
-    Vec3 hitNormal; ///< [0x30]
-    f32 targetDistance; ///< [0x3C]
-    void * userWork; ///< [0x40]
-    HitObj * unkHitObj; ///< [0x44]
-} HitCheckQuery;
-SIZE_ASSERT(HitCheckQuery, 0x48)
 
 /*
     Stub
@@ -154,8 +129,8 @@ UNKNOWN_FUNCTION(func_8006e160)
 UNKNOWN_FUNCTION(func_8006e400)
 
 UNKNOWN_FUNCTION(hitCheckVecFilter)
-bool hitCheckFilter(f32, f32, f32, f32, f32, f32, void *, f32 *, f32 *, f32 *, f32 *, f32 *, f32 *,
-                    f32 *);
+bool hitCheckFilter(f32, f32, f32, f32, f32, f32, void *, f32 *, f32 *,
+                    f32 *, f32 *, f32 *, f32 *, f32 *);
 
 UNKNOWN_FUNCTION(func_8006ef1c)
 
@@ -190,11 +165,7 @@ void hitObjGetNormal(const char * name, Vec3 * normalOut);
 */
 void hitGetMapEntryBbox(s32 mapEntryIdx, Vec3 * minOut, Vec3 * maxOut);
 
-/*
-    Returns the bounding box of a specified HitObj and all of its children
-*/
-void hitGetBboxFromHitObj(HitObj * hitObj, Vec3 * minOut, Vec3 * maxOut, bool chkSiblings);
-
+UNKNOWN_FUNCTION(func_8007058c)
 UNKNOWN_FUNCTION(func_80070790)
 
 /*
@@ -205,7 +176,7 @@ const char * hitGetName(HitObj * hitObj);
 /*
     Returns the attr of a HitObj
 */
-u32 hitGetAttr(HitObj * hitObj);
+u32 hitGetAttr(HitObj * hitGetAttr);
 
 /*
     Sets the owner of a HitObj

@@ -7,13 +7,12 @@ CPP_WRAPPER(wii::ipc)
 /*
     IOS_Open mode param
 */
-enum FLAG_ENUM IosOpenMode
+enum IosOpenMode
 {
-    IOS_OPEN_NONE  = 0, ///< [0x0]
-    IOS_OPEN_READ  = 1 << 0, ///< [0x1]
-    IOS_OPEN_WRITE = 1 << 1, ///< [0x2]
-
-    IOS_OPEN_READ_WRITE = IOS_OPEN_READ | IOS_OPEN_WRITE ///< [0x3]
+/* 0x0 */ IOS_OPEN_NONE = 0,
+/* 0x1 */ IOS_OPEN_READ = 1,
+/* 0x2 */ IOS_OPEN_WRITE = 2,
+/* 0x3 */ IOS_OPEN_READ_WRITE = IOS_OPEN_READ | IOS_OPEN_WRITE
 };
 
 /*
@@ -21,15 +20,15 @@ enum FLAG_ENUM IosOpenMode
 */
 enum IosSeekMode
 {
-    IOS_SEEK_START   = 0, ///< [0x0]
-    IOS_SEEK_CURRENT = 1, ///< [0x1]
-    IOS_SEEK_END     = 2  ///< [0x2]
+/* 0x0 */ IOS_SEEK_START,
+/* 0x1 */ IOS_SEEK_CURRENT,
+/* 0x2 */ IOS_SEEK_END
 };
 
 typedef struct
 {
-    void * data; ///< [0x0]
-    u32 len; ///< [0x4]
+/* 0x0 */ void * data;
+/* 0x4 */ u32 len;
 } Ioctlv;
 SIZE_ASSERT(Ioctlv, 0x8)
 

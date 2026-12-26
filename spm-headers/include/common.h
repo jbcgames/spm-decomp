@@ -3,17 +3,8 @@
 // Unknown function declaration
 #define UNKNOWN_FUNCTION(name) void name(void);
 
-// Define flag enum type for bitflags
-#if defined(__clang__)
-    #define FLAG_ENUM [[clang::flag_enum]]
-#elif defined(__GNUC__)
-    #define FLAG_ENUM [[gnu::flag_enum]]
-#else
-    #define FLAG_ENUM
-#endif
-
 // Intellisense doesn't like asm compiler extensions
-#if (defined __INTELLISENSE__) || (defined __CLANGD__)
+#if (defined __INTELLISENSE__) || (defined __CLANGD__) 
     #define asm
 #endif
 
@@ -31,7 +22,7 @@
 
 // Use required static_assert keyword
 #ifdef __MWERKS__
-    #define static_assert __static_assert
+    #define static_assert __static_assert 
 #elif !(defined __cplusplus) || (defined __CLANGD__)
     #define static_assert _Static_assert
 #endif
@@ -95,11 +86,11 @@
 
 // For GCC these have to be defined in the linker script
 #if (defined __MWERKS__) && !(defined M2C) && !(defined __INTELLISENSE__)
-    #define FIXED_ADDR(name, addr) \
-        name : addr
+    #define FIXED_ADDR(type, name, addr) \
+        type name : addr
 #else
-    #define FIXED_ADDR(name, addr) \
-        name
+    #define FIXED_ADDR(type, name, addr) \
+        extern type name
 #endif
 
 #if !(defined __INTELLISENSE__) && !(defined M2C)
@@ -108,8 +99,7 @@
     #define ATTRIBUTE(x)
 #endif
 
- // TODO: the usage sites are probabably what should be fixed here
- #if !defined DECOMP & HAS_ATTRIBUTE(noreturn) && (defined __cplusplus)
+#if !defined DECOMP & HAS_ATTRIBUTE(noreturn) && (defined __cplusplus) // TODO: the usage sites are probabably what should be fixed here
     #define NORETURN ATTRIBUTE(noreturn)
 #else
     #define NORETURN
@@ -153,14 +143,14 @@ typedef int BOOL;
     #define wchar_t u16
 #endif
 
-#include <stdbool.h>
 #include <stddef.h>
+#include <stdbool.h>
 
 // wchar_t is 32-bit in GCC but 16-bit in CW
 #ifdef DECOMP
-typedef wchar_t wchar16_t;
+    typedef wchar_t wchar16_t;
 #else
-typedef u16 wchar16_t;
+    typedef u16 wchar16_t;
 #endif
 
 // Unknown type

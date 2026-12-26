@@ -17,7 +17,7 @@ USING(wii::dvd::DVDFileInfo)
     #define DVDMGR_C_VERSION 1
 #endif
 
-typedef void(DVDMgrCallback)(s32 result, DVDFileInfo * fileInfo);
+typedef void (DVDMgrCallback)(s32 result, DVDFileInfo * fileInfo);
 
 #define MAX_DVD_ENTRY 0x200
 
@@ -25,30 +25,30 @@ typedef void(DVDMgrCallback)(s32 result, DVDFileInfo * fileInfo);
 
 typedef struct
 {
-    char path[64]; ///< [0x0]
-    DVDFileInfo fileInfo; ///< [0x40]
-    void * dest; ///< [0x7C]
-    s32 lengthRemaining; ///< [0x80]
-    s32 offset; ///< [0x84]
-    s32 lengthRead; ///< [0x88]
-    DVDMgrCallback * readCallback; ///< [0x8C]
-    u16 flags; ///< [0x90]
-    u16 priority; ///< [0x92]
-    s16 openP3; ///< [0x94]
-    u8 unknown_0x96[0x98 - 0x96];  ///< [0x96] possibly padding?
-    s32 entrynum; ///< [0x98]
+/* 0x00 */ char path[64];
+/* 0x40 */ DVDFileInfo fileInfo;
+/* 0x7C */ void * dest;
+/* 0x80 */ s32 lengthRemaining;
+/* 0x84 */ s32 offset;
+/* 0x88 */ s32 lengthRead;
+/* 0x8C */ DVDMgrCallback * readCallback;
+/* 0x90 */ u16 flags;
+/* 0x92 */ u16 priority;
+/* 0x94 */ s16 openP3;
+/* 0x96 */ u8 unknown_0x96[0x98 - 0x96]; // possibly padding?
+/* 0x98 */ s32 entrynum;
 } DVDEntry;
 SIZE_ASSERT(DVDEntry, 0x9c)
 
 typedef struct
 {
-    DVDEntry * entries;  ///< [0x0] array of num
-    s32 num;  ///< [0x4] 0x200
+/* 0x0 */ DVDEntry * entries; // array of num
+/* 0x4 */ s32 num; // 0x200
 } DVDWork;
 SIZE_ASSERT(DVDWork, 0x8)
 
-DECOMP_STATIC(DVDWork dvdWork)
-DECOMP_STATIC(DVDWork * dvdWp)
+DECOMP_STATIC(DVDWork dvdmgr_work)
+DECOMP_STATIC(DVDWork * dvdmgr_wp)
 
 /*
     Initialises data used by dvdmgr functions
@@ -73,13 +73,13 @@ s32 DVDMgrRead(DVDEntry * entry, void * dest, s32 length, s32 offset);
 /*
     Calls an entry's callback
 */
-DECOMP_STATIC(void dvdCb(s32 result, DVDFileInfo * fileInfo))
+DECOMP_STATIC(void dvdmgr__cb(s32 result, DVDFileInfo * fileInfo))
 
 /*
     Read from a file asynchronously
 */
 void DVDMgrReadAsync(DVDEntry * entry, void * dest, s32 length, s32 offset,
-                     DVDMgrCallback * callback);
+                    DVDMgrCallback * callback);
 
 /*
     Close a an entry

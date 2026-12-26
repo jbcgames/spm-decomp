@@ -398,8 +398,7 @@ s32 func_800ef8c8(EvtEntry * entry, bool firstRun) { (void)entry; (void)firstRun
 
 s32 evt_mario_get_character(EvtEntry * entry, bool firstRun) { (void)entry; (void)firstRun;
     EvtScriptCode * args = entry->pCurData;
-    u8 * mp = (u8 *)marioGetPtr();
-    evtSetValue(entry, args[0], MP_S8(mp, 0x38));
+    evtSetValue(entry, args[0], MP_S8((u8 *)marioGetPtr(), 0x38));
     return EVT_RET_CONTINUE;
 }
 
@@ -598,7 +597,9 @@ s32 func_800f01ac(EvtEntry * entry, bool firstRun) { (void)entry; (void)firstRun
     EvtScriptCode * args = entry->pCurData;
     f32 angle = evtGetFloat(entry, args[0]);
     u8 * mp = (u8 *)marioGetPtr();
-    MP_F32(mp, 0x180) = MP_F32(mp, 0x184) = reviseAngle(angle);
+    f32 r = reviseAngle(angle);
+    MP_F32(mp, 0x184) = r;
+    MP_F32(mp, 0x180) = (f32)(f64)r;
     return EVT_RET_CONTINUE;
 }
 
@@ -611,10 +612,13 @@ s32 func_800f0210(EvtEntry * entry, bool firstRun) { (void)entry; (void)firstRun
 
 s32 evt_mario_face(EvtEntry * entry, bool firstRun) { (void)entry; (void)firstRun;
     EvtScriptCode * args = entry->pCurData;
+    f32 x = evtGetFloat(entry, args[0]);
+    f32 y = evtGetFloat(entry, args[1]);
+    f32 z = evtGetFloat(entry, args[2]);
     Vec3 pos;
-    pos.x = evtGetFloat(entry, args[0]);
-    pos.y = evtGetFloat(entry, args[1]);
-    pos.z = evtGetFloat(entry, args[2]);
+    pos.x = x;
+    pos.y = y;
+    pos.z = z;
     marioLockFacingDir(&pos);
     return EVT_RET_CONTINUE;
 }
@@ -666,62 +670,81 @@ s32 func_800f046c(EvtEntry * entry, bool firstRun) { (void)entry; (void)firstRun
     return EVT_RET_CONTINUE;
 }
 
+typedef struct {
+    u32 flags;
+    u8 pad_04[0x4c];
+    f32 f50;
+    f32 f54;
+    u8 pad_58[0x4];
+    Vec3 pos;
+    u8 pad_68[0x90];
+    Vec3 f98;
+    u8 pad_104[0xc];
+    f32 f110;
+    u8 pad_114[0xb0];
+    void * hit;
+    u8 pad_1c8[0xb10];
+    u8 jumpPara[0x4];
+    u8 pad_cdc[0x694];
+    Vec3 gravVec;
+} MarioPosView;
+
 s32 func_800f05b0(EvtEntry * entry, bool firstRun) { (void)entry; (void)firstRun;
     EvtScriptCode * args = entry->pCurData;
     f32 x = evtGetFloat(entry, args[0]);
     f32 y = evtGetFloat(entry, args[1]);
     f32 z = evtGetFloat(entry, args[2]);
     f32 speed = evtGetFloat(entry, args[3]);
-    u8 * mp = (u8 *)marioGetPtr();
+    MarioPosView * mp = (MarioPosView *)marioGetPtr();
     if (firstRun) {
         Vec3 target, curDot, tgtDot;
         target.x = x;
         target.y = y;
         target.z = z;
-        distABf(MP_F32(mp, 0x5c), MP_F32(mp, 0x64), x, z);
-        angleABf(MP_F32(mp, 0x5c), MP_F32(mp, 0x64), x, z);
+        distABf(mp->pos.x, mp->pos.z, x, z);
+        angleABf(mp->pos.x, mp->pos.z, x, z);
         f32 v = speed / 60.0f;
         if (!(v > 0.0f)) {
             __assert2("evt_mario.c", 0x308, "v > 0.0f", "MARIO_MOVE_POS2() \x82\xcc\x91\xac\x93x\x82\xaa\x82\xa8\x82\xa9\x82\xb5\x82\xa2");
         }
-        marioGravityDotProduct(&MP_VEC(mp, 0x5c), &curDot);
+        marioGravityDotProduct(&mp->pos, &curDot);
         marioGravityDotProduct(&target, &tgtDot);
         f32 dist = distABf(curDot.x, curDot.z, tgtDot.x, tgtDot.z);
         f32 angle = angleABf(curDot.x, curDot.z, tgtDot.x, tgtDot.z);
         func_80150b44(dist / v, angle, v);
     }
-    if (MP_U32(mp, 0x0) & 0x10) {
+    if (mp->flags & 0x10) {
         return EVT_RET_BLOCK_WEAK;
     }
     return EVT_RET_CONTINUE;
 }
 
 s32 func_800f0c28(f32 scale) {
-    u8 * mp = (u8 *)marioGetPtr();
-    Vec3 hitPos, hitNormal, hitUnk;
-    void * hit = func_80134dd8(&hitPos, &hitNormal, &hitUnk, scale, scale);
+    MarioPosView * mp = (MarioPosView *)marioGetPtr();
+    Vec3 hitPos, hitNormal;
+    f32 hitUnk;
+    void * hit = ((void *(*)(Vec3 *, Vec3 *, f32 *, f32, f32))func_80134dd8)(&hitPos, &hitNormal, &hitUnk, scale, scale);
     if (hit != NULL) {
-        Vec3 curDot, hitDot;
-        marioGravityDotProduct(&MP_VEC(mp, 0x5c), &curDot);
+        Vec3 curDot, hitDot, unkDot;
+        marioGravityDotProduct(&mp->pos, &curDot);
         marioGravityDotProduct(&hitPos, &hitDot);
         if (curDot.y + scale <= hitDot.y) {
-            marioClearJumpPara(mp + 0xcd8);
-            MP_PTR(mp, 0x1c4) = hit;
+            marioClearJumpPara(mp->jumpPara);
+            mp->hit = hit;
             curDot.y = hitDot.y;
-            marioApplyGravity(&curDot, &MP_VEC(mp, 0x5c));
-            MP_U32(mp, 0x0) &= ~0x000f0000;
-            Vec3 unkDot;
-            marioGravityDotProduct(&MP_VEC(mp, 0xf8), &unkDot);
-            MP_F32(mp, 0x110) = distABf(curDot.x, curDot.z, unkDot.x, unkDot.z);
-            MP_F32(mp, 0x50) = 0.0f;
-            MP_F32(mp, 0x54) = 0.0f;
-            MP_U32(mp, 0x0) &= ~0x80;
+            marioApplyGravity(&curDot, &mp->pos);
+            mp->flags &= ~0x000f0000;
+            marioGravityDotProduct(&mp->f98, &unkDot);
+            mp->f110 = distABf(curDot.x, curDot.z, unkDot.x, unkDot.z);
+            mp->f50 = 0.0f;
+            mp->f54 = 0.0f;
+            mp->flags &= ~0x80;
             return 1;
         }
     } else {
         Vec3 delta;
-        ((void (*)(Vec3 *, Vec3 *, f32))PSVECScale)(&MP_VEC(mp, 0x1370), &delta, scale);
-        ((void (*)(Vec3 *, Vec3 *, Vec3 *))PSVECAdd)(&MP_VEC(mp, 0x5c), &delta, &MP_VEC(mp, 0x5c));
+        ((void (*)(Vec3 *, Vec3 *, f32))PSVECScale)(&mp->gravVec, &delta, scale);
+        ((void (*)(Vec3 *, Vec3 *, Vec3 *))PSVECAdd)(&mp->pos, &delta, &mp->pos);
     }
     return 0;
 }
@@ -821,10 +844,10 @@ s32 func_800f1858(EvtEntry * entry, bool firstRun) { (void)entry; (void)firstRun
 s32 evt_mario_set_pose(EvtEntry * entry, bool firstRun) { (void)entry; (void)firstRun;
     EvtScriptCode * args = entry->pCurData;
     const char * name = (const char *)evtGetValue(entry, args[0]);
-    s16 time = (s16)evtGetValue(entry, args[1]);
+    s32 time = evtGetValue(entry, args[1]);
     u8 * mp = (u8 *)marioGetPtr();
     MP_PTR(mp, 0x1c) = (void *)name;
-    MP_S16(mp, 0x24) = time;
+    MP_S16(mp, 0x24) = (s16)time;
     MP_U32(mp, 0xc) |= 0x1000;
     return EVT_RET_CONTINUE;
 }
@@ -1560,10 +1583,13 @@ s32 evt_mario_set_pane_boundaries(EvtEntry * entry, bool firstRun) { (void)entry
 
 s32 evt_mario_get_pane_for_pos(EvtEntry * entry, bool firstRun) { (void)entry; (void)firstRun;
     EvtScriptCode * args = entry->pCurData;
+    f32 x = evtGetFloat(entry, args[0]);
+    f32 y = evtGetFloat(entry, args[1]);
+    f32 z = evtGetFloat(entry, args[2]);
     Vec3 pos;
-    pos.x = evtGetFloat(entry, args[0]);
-    pos.y = evtGetFloat(entry, args[1]);
-    pos.z = evtGetFloat(entry, args[2]);
+    pos.x = x;
+    pos.y = y;
+    pos.z = z;
     s32 pane = marioGetPaneForPos(&pos);
     evtSetValue(entry, args[3], pane);
     return EVT_RET_CONTINUE;

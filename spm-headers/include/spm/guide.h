@@ -17,46 +17,46 @@ USING(wii::mtx::Vec3)
 #define GUIDE_FLAG0_DISABLE 0x80
 
 // Returns an override for the name
-typedef const char *(GuideAnimChangeHandler) (const char * newAnimName);
+typedef const char * (GuideAnimChangeHandler)(const char * newAnimName);
 
 typedef struct
 {
     /*
         See defines above
     */
-    u16 flag0; ///< [0x0]
+/* 0x00 */ u16 flag0;
     /*
         All unknown
     */
-    u8 flag2; ///< [0x2]
+/* 0x02 */ u8 flag2;
     /*
         0x2 is anim changed
         0x1 is run mode changed
         Others unknown
     */
-    u8 flag3; ///< [0x3]
-    u8 unknown_0x4[0x8 - 0x4]; ///< [0x4]
-    s32 animPoseId; ///< [0x8]
-    char curAnimName[4]; ///< [0xC]
-    u8 unknown_0x10[0x1c - 0x10]; ///< [0x10]
-    GuideAnimChangeHandler * animChangeHandler; ///< [0x1C]
+/* 0x03 */ u8 flag3;
+/* 0x04 */ u8 unknown_0x4[0x8 - 0x4];
+/* 0x08 */ s32 animPoseId;
+/* 0x0C */ char curAnimName[4];
+/* 0x10 */ u8 unknown_0x10[0x1c - 0x10];
+/* 0x1C */ GuideAnimChangeHandler * animChangeHandler;
     /*
         Run modes are from 0-5
         Currently unknown what each one is
     */
-    s32 runMode; ///< [0x20]
-    s32 prevRunMode; ///< [0x24]
-    u8 unknown_0x28[0x40 - 0x28]; ///< [0x28]
-    Vec3 pos; ///< [0x40]
-    u8 unknown_0x4c[0xb4 - 0x4c]; ///< [0x4C]
+/* 0x20 */ s32 runMode;
+/* 0x24 */ s32 prevRunMode;
+/* 0x28 */ u8 unknown_0x28[0x40 - 0x28];
+/* 0x40 */ Vec3 pos;
+/* 0x4C */ u8 unknown_0x4c[0xb4 - 0x4c];
 } GuideWork;
 SIZE_ASSERT(GuideWork, 0xb4)
 
-DECOMP_STATIC(GuideWork guideWork)
+DECOMP_STATIC(GuideWork guide_work)
 
-typedef void(GuideRunModeFunc)(GuideWork * work);
+typedef void (GuideRunModeFunc)(GuideWork * work);
 
-DECOMP_STATIC(GuideRunModeFunc * guideRunModeMainFuncs[6])
+DECOMP_STATIC(GuideRunModeFunc * guide_runModeMainFuncs[6])
 
 /*
     Returns a pointer to guideWork
@@ -65,7 +65,7 @@ GuideWork * guideGetWork();
 
 /*
     Clears guideWork and sets animPoseId to -1
-*/
+*/  
 void guideInit();
 
 /*

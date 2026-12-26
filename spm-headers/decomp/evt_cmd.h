@@ -35,9 +35,14 @@
 #define LW(id) ((id) - EVTDAT_LW_BASE)
 #define FLOAT(value) (((s32) ((value) * 1024.f)) - EVTDAT_FLOAT_BASE)
 
+#ifdef TARGET_PC
+#define PTR(addr) \
+    ((EvtScriptCode)(uintptr_t)(addr))
+#else
 #define PTR(addr) \
     ((s32)(addr))
-
+#endif
+    
 #define EVT_NULLPTR (-EVTDAT_ADDR_BASE)
 
 #define EVT_BEGIN(symbol) \

@@ -17,29 +17,29 @@ CPP_WRAPPER(spm::swdrv)
 
 typedef struct
 {
-    char mapName[8]; ///< [0x0]
-    u32 coinFlags[16]; ///< [0x8]
+/* 0x00 */ char mapName[8];
+/* 0x08 */ u32 coinFlags[16];
 } SwCoinEntry;
 SIZE_ASSERT(SwCoinEntry, 0x48)
 
 typedef struct
 {
-    const char * mapName; ///< [0x0]
-    s32 num; ///< [0x4]
+/* 0x0 */ const char * mapName;
+/* 0x4 */ s32 num;
 } AssignTblEntry;
 SIZE_ASSERT(AssignTblEntry, 0x8)
 
 typedef struct
 {
-    s32 coinId; ///< [0x0]
-    s32 gameCoinId; ///< [0x4]
+/* 0x0 */ s32 coinId;
+/* 0x4 */ s32 gameCoinId;
 } SwWork;
 SIZE_ASSERT(SwWork, 0x8)
 
-DECOMP_STATIC(s32 swGameCoinGswMap[])
-DECOMP_STATIC(AssignTblEntry swAssignTbl[])
-DECOMP_STATIC(SwWork swWork)
-DECOMP_STATIC(SwWork * swWp)
+DECOMP_STATIC(s32 swdrv_gameCoinGswMap[])
+DECOMP_STATIC(AssignTblEntry swdrv_assign_tbl[])
+DECOMP_STATIC(SwWork swdrv_work)
+DECOMP_STATIC(SwWork * swdrv_wp)
 
 /*
     Zeros all of the evt variables in SpmarioGlobals (GSW, GSWF, LSW, LSWF),

@@ -731,28 +731,46 @@ void camInit(void) {
     camPtrTbl[3] = camEntryOrtho(3, NULL, -240.0f, 240.0f, -304.0f, 304.0f, 1.0f, 32768.0f);
 
     camPtrTbl[4] = camEntryPersp(4, NULL, 50.0f, 608.0f / 480.0f, 100.0f, 10000.0f, 0.9f, 1.0f);
-    *(CamVec3 *)(camPtrTbl[4] + 0x15c) = camVec(0.0f, 0.0f, 240.0f / (f32)tan((f32)(25.0f * 0.017453292519943295f)));
+    {
+        CamVec3 v; v.x = 0.0f; v.y = 0.0f; v.z = 240.0f / (f32)tan((f32)(25.0f * 0.017453292519943295f));
+        *(CamVec3 *)(camPtrTbl[4] + 0x15c) = v;
+    }
 
     camPtrTbl[5] = camEntryPersp(5, (void *)cam3dMain, 25.0f, 608.0f / 480.0f, 1.0f, 32768.0f, 0.2f, 1.0f);
 
     camPtrTbl[6] = camEntryPersp(6, (void *)func_80057cb0, 25.0f, 4.0f / 3.0f, 1.0f, 32768.0f, 0.2f, 1.0f);
-    *(CamVec3 *)(camPtrTbl[6] + 0x15c) = camVec(0.0f, 0.0f, 24.0f / (f32)tan((f32)(12.5f * 0.017453292519943295f)));
+    {
+        CamVec3 v; v.x = 0.0f; v.y = 0.0f; v.z = 24.0f / (f32)tan((f32)(12.5f * 0.017453292519943295f));
+        *(CamVec3 *)(camPtrTbl[6] + 0x15c) = v;
+    }
 
     camPtrTbl[7] = camEntryPersp(7, (void *)func_80057cc8, 25.0f, 608.0f / 480.0f, 100.0f, 10000.0f, 0.2f, 0.3f);
 
     camPtrTbl[8] = camEntryPersp(8, (void *)func_80057cb0, 25.0f, 4.0f / 3.0f, 1.0f, 32768.0f, 0.2f, 1.0f);
-    *(CamVec3 *)(camPtrTbl[8] + 0x15c) = camVec(0.0f, 0.0f, 24.0f / (f32)tan((f32)(12.5f * 0.017453292519943295f)));
+    {
+        CamVec3 v; v.x = 0.0f; v.y = 0.0f; v.z = 24.0f / (f32)tan((f32)(12.5f * 0.017453292519943295f));
+        *(CamVec3 *)(camPtrTbl[8] + 0x15c) = v;
+    }
 
     camPtrTbl[9] = camEntryPersp(9, (void *)func_80057cc8, 25.0f, 608.0f / 480.0f, 100.0f, 10000.0f, 0.2f, 0.3f);
 
     camPtrTbl[10] = camEntryPersp(10, (void *)func_80057ce0, 25.0f, 608.0f / 480.0f, 100.0f, 10000.0f, 0.2f, 0.3f);
-    *(CamVec3 *)(camPtrTbl[10] + 0x15c) = camVec(0.0f, 0.0f, 240.0f / (f32)tan((f32)(12.5f * 0.017453292519943295f)));
+    {
+        CamVec3 v; v.x = 0.0f; v.y = 0.0f; v.z = 240.0f / (f32)tan((f32)(12.5f * 0.017453292519943295f));
+        *(CamVec3 *)(camPtrTbl[10] + 0x15c) = v;
+    }
 
     camPtrTbl[11] = camEntryPersp(11, NULL, 50.0f, 608.0f / 480.0f, 100.0f, 10000.0f, 0.1f, 0.2f);
-    *(CamVec3 *)(camPtrTbl[11] + 0x15c) = camVec(0.0f, 0.0f, 240.0f / (f32)tan((f32)(25.0f * 0.017453292519943295f)));
+    {
+        CamVec3 v; v.x = 0.0f; v.y = 0.0f; v.z = 240.0f / (f32)tan((f32)(25.0f * 0.017453292519943295f));
+        *(CamVec3 *)(camPtrTbl[11] + 0x15c) = v;
+    }
 
     camPtrTbl[12] = camEntryPersp(12, NULL, 25.0f, 4.0f / 3.0f, 1.0f, 32768.0f, 0.0f, 0.1f);
-    *(CamVec3 *)(camPtrTbl[12] + 0x15c) = camVec(0.0f, 0.0f, 24.0f / (f32)tan((f32)(12.5f * 0.017453292519943295f)));
+    {
+        CamVec3 v; v.x = 0.0f; v.y = 0.0f; v.z = 24.0f / (f32)tan((f32)(12.5f * 0.017453292519943295f));
+        *(CamVec3 *)(camPtrTbl[12] + 0x15c) = v;
+    }
 
     camPtrTbl[13] = camEntryOrtho(13, NULL, 0.0f, 480.0f, 0.0f, 608.0f, 1.0f, 32768.0f);
     camPtrTbl[14] = camEntryPersp(14, NULL, 25.0f, 608.0f / 480.0f, 1.0f, 32768.0f, 0.0f, 1.0f);

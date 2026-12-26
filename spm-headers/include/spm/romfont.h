@@ -12,28 +12,28 @@ USING(wii::gx::GXColor)
 
 typedef struct
 {
-    u8 image[0x120]; ///< [0x0]
-    s16 character; ///< [0x120]
-    s16 width; ///< [0x122]
-    u8 unknown_0x124[0x140 - 0x124]; ///< [0x124]
+/* 0x000 */ u8 image[0x120];
+/* 0x120 */ s16 character;
+/* 0x122 */ s16 width;
+/* 0x124 */ u8 unknown_0x124[0x140 - 0x124];
 } RomfontEntry;
 SIZE_ASSERT(RomfontEntry, 0x140)
 
 typedef struct
 {
-    RomfontEntry * entries; ///< [0x0]
-    s32 entryCount; ///< [0x4]
-    s32 useSJIS; ///< [0x8]
+/* 0x0 */ RomfontEntry * entries;
+/* 0x4 */ s32 entryCount;
+/* 0x8 */ s32 useSJIS;
 } RomfontWork;
 SIZE_ASSERT(RomfontWork, 0xc)
 
-DECOMP_STATIC(RomfontWork * romFontWp)
-DECOMP_STATIC(RomfontWork romFontWork)
+DECOMP_STATIC(RomfontWork * romfont_wp)
+DECOMP_STATIC(RomfontWork romfont_work)
 
 const char * romFontGetMessage(s32 id);
 void romFontInit();
-DECOMP_STATIC(void romFontMake())
-void ATTRIBUTE_FORMAT(printf, 5, 6) romFontPrintGX(f32 x, f32 y, f32 scale, GXColor colour,
+DECOMP_STATIC(void romfont_romFontMake())
+void ATTRIBUTE_FORMAT(printf, 5, 6) romFontPrintGX(f32 x, f32 y, f32 scale, const GXColor * colour,
                                                    const char * msg, ...);
 s32 romFontGetWidth(const char * message);
 

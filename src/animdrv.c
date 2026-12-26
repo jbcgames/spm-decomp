@@ -140,23 +140,19 @@ void animPoseSetStartTime(s32 id, s64 time) {
 }
 
 s32 animPaperPoseGetId(const char *name, s32 group) {
-    s32 num;
-    u8 *wp = lbl_805adf58;
+    u8 *pose;
     s32 i;
-    num = *(s32 *)(wp + 0x14);
-    for (i = 0; i < num; i++) {
-        u8 *pose = *(u8 **)(wp + 0x10) + i * 0x188;
-        if ((*(u32 *)pose & 1U) && (*(u32 *)(pose + 4) & 1U) && (*(u32 *)(pose + 4) & 2U)) {
-            if (*(s32 *)(pose + 0xc) == group) {
-                u8 *fileEntry = *(u8 **)wp + *(s32 *)(pose + 0x10) * 0x10;
-                u8 *base = **(u8 ***)(*(u8 **)(fileEntry + 8) + 0xa4);
-                if (strcmp((const char *)(base + 4), name) == 0) {
-                    break;
-                }
+    for (i = 0; i < *(s32 *)(lbl_805adf58 + 0x14); i++) {
+        pose = *(u8 **)(lbl_805adf58 + 0x10) + i * 0x188;
+        if ((*(u32 *)pose & 1U) && (*(u32 *)(pose + 4) & 1U) && (*(u32 *)(pose + 4) & 2U) && *(s32 *)(pose + 0xc) == group) {
+            u8 *fileEntry = *(u8 **)lbl_805adf58 + *(s32 *)(pose + 0x10) * 0x10;
+            u8 *base = **(u8 ***)(*(u8 **)(fileEntry + 8) + 0xa4);
+            if (!strcmp((const char *)(base + 4), name)) {
+                break;
             }
         }
     }
-    if (i == *(s32 *)(wp + 0x14)) {
+    if (i == *(s32 *)(lbl_805adf58 + 0x14)) {
         i = -1;
     }
     return i;
@@ -1465,10 +1461,11 @@ s32 animSetMaterial_ChangeTexture(s32 count, void *idxTblV, void *texOffTblV, vo
     for (i = 0; i < count; i++) {
         u32 rev = (u32)(count - i - 1);
         s32 idx = idxTbl[rev];
+        s32 frameExt = texIdxTbl[idx * 0x18];
         s32 texIdx = texOffTbl[idx * 2] + texIdxTbl[idx * 0x18];
         if (texIdx < 0 || texIdx >= maxTex) {
             texIdx = 0;
-            printf(lbl_80326828 + 0x4ba);
+            printf(lbl_80326828 + 0x4ba, frameExt);
         }
         if (*(s32 *)(texInfoTbl + texIdx * 0x40 + 8) == matchVal) {
             if (tpl != NULL) {
