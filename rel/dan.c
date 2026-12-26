@@ -7,44 +7,46 @@
 #include <spm/eff/eff_small_star.h>
 #include <spm/eff/eff_spm_confetti.h>
 #include <spm/eff/eff_zunbaba.h>
-#include <spm/evt/evt_cam.h>
-#include <spm/evt/evt_door.h>
-#include <spm/evt/evt_eff.h>
-#include <spm/evt/evt_fairy.h>
-#include <spm/evt/evt_frame.h>
-#include <spm/evt/evt_guide.h>
-#include <spm/evt/evt_hit.h>
-#include <spm/evt/evt_img.h>
-#include <spm/evt/evt_item.h>
-#include <spm/evt/evt_map.h>
-#include <spm/evt/evt_mario.h>
-#include <spm/evt/evt_mobj.h>
-#include <spm/evt/evt_msg.h>
-#include <spm/evt/evt_npc.h>
-#include <spm/evt/evt_offscreen.h>
-#include <spm/evt/evt_paper.h>
-#include <spm/evt/evt_pouch.h>
-#include <spm/evt/evt_shop.h>
-#include <spm/evt/evt_snd.h>
-#include <spm/evt/evt_sub.h>
+#include <spm/evt_cam.h>
+#include <spm/evt_door.h>
+#include <spm/evt_eff.h>
+#include <spm/evt_fairy.h>
+#include <spm/evt_frame.h>
+#include <spm/evt_guide.h>
+#include <spm/evt_hit.h>
+#include <spm/evt_img.h>
+#include <spm/evt_item.h>
+#include <spm/evt_map.h>
+#include <spm/evt_mario.h>
+#include <spm/evt_mobj.h>
+#include <spm/evt_msg.h>
+#include <spm/evt_npc.h>
+#include <spm/evt_offscreen.h>
+#include <spm/evt_paper.h>
+#include <spm/evt_pouch.h>
+#include <spm/evt_shop.h>
+#include <spm/evt_snd.h>
+#include <spm/evt_sub.h>
 #include <spm/evtmgr.h>
 #include <spm/evtmgr_cmd.h>
 #include <spm/hitdrv.h>
 #include <spm/hud.h>
-#include <spm/item/item_data.h>
-#include <spm/item/itemdrv.h>
+#include <spm/item_data.h>
+#include <spm/itemdrv.h>
 #include <spm/lz_embedded.h>
 #include <spm/mapdrv.h>
-#include <spm/mario/mario.h>
-#include <spm/mario/mario_pouch.h>
+#include <spm/mario.h>
+#include <spm/mario_pouch.h>
 #include <spm/memory.h>
 #include <spm/mobjdrv.h>
 #include <spm/npcdrv.h>
 #include <spm/parse.h>
+#define wracktailDispCb wracktailDispCb_unused
 #include <spm/rel/dan.h>
+#undef wracktailDispCb
 #include <spm/rel/machi.h>
-#include <spm/seq/seq_title.h>
-#include <spm/seq/seqdrv.h>
+#include <spm/seq_title.h>
+#include <spm/seqdrv.h>
 #include <spm/spmario.h>
 #include <spm/system.h>
 #include <wii/cx.h>
@@ -651,11 +653,14 @@ bool danCheckKeyInMapBbox()
     for (i = 0; i < itemCount; i++, item++)
     {
         if (CHECK_ANY_MASK(item->flags, 0x1) &&
-            ((item->type == ITEM_ID_KEY_DAN_KEY) || (item->type == ITEM_ID_KEY_URA_DAN_KEY)) &&
-            (min.x <= item->position.x) && (max.x >= item->position.x) &&
-            (min.y <= item->position.y) && (max.y >= item->position.y) &&
-            (min.z <= item->position.z) && (max.z >= item->position.z))
+            ((item->type == ITEM_ID_KEY_DAN_KEY) || (item->type == ITEM_ID_KEY_URA_DAN_KEY)))
+        {
+            if (min.x > item->position.x || max.x < item->position.x ||
+                min.y > item->position.y || max.y < item->position.y ||
+                min.z > item->position.z || max.z < item->position.z)
+                continue;
             break;
+        }
     }
 
     if (i < itemCount)
@@ -691,10 +696,11 @@ bool danCheckEnemyInMapBbox()
         {
             Vec3 tempMin = {min.x, min.y, min.z};
             tempMin.y -= npc->unknown_0x3ac;
-            if ((tempMin.x <= npc->position.x) && (max.x >= npc->position.x) &&
-                (tempMin.y <= npc->position.y) && (max.y >= npc->position.y) &&
-                (tempMin.z <= npc->position.z) && (max.z >= npc->position.z))
-                break;
+            if (tempMin.x > npc->position.x || max.x < npc->position.x ||
+                tempMin.y > npc->position.y || max.y < npc->position.y ||
+                tempMin.z > npc->position.z || max.z < npc->position.z)
+                continue;
+            break;
         }
     }
 
@@ -711,7 +717,7 @@ s32 evt_dan_handle_key_failsafe(EvtEntry * entry, bool isFirstCall)
     // Check whether the key exists anywhere
     if (!danCheckEnemyInMapBbox() && !danCheckKeyInMapBbox() &&
         !pouchCheckHaveItem(ITEM_ID_KEY_DAN_KEY) && !pouchCheckHaveItem(ITEM_ID_KEY_URA_DAN_KEY) &&
-        !itemCheckForType(ITEM_ID_KEY_DAN_KEY) && !itemCheckForType(ITEM_ID_KEY_URA_DAN_KEY))
+        !itemCheckForId(ITEM_ID_KEY_DAN_KEY) && !itemCheckForId(ITEM_ID_KEY_URA_DAN_KEY))
     {
         // Spawn the key at the lock if not
         MobjEntry * lock = mobjNameToPtr("lock_00");
@@ -803,7 +809,54 @@ void func_80c839cc(const char * param_1, bool param_2)
     }
 }
 
-// NOT_DECOMPILED wracktailDispCb
+extern "C" {
+void func_800c1838(void);
+void func_800c1938(void);
+s32 wracktailDispCb(void * param, s32 animGroupIdx, s32 param_3);
+}
+
+s32 wracktailDispCb(void * param, s32 animGroupIdx, s32 param_3)
+{
+    (void)param_3;
+    NPCEntry * npc = (NPCEntry *)param;
+    AnimWork * animWp = animGetPtr();
+    AnimPoseData * data = *(AnimPoseData **)((u8 *)animWp + 0x20);
+    u8 * mat = *(u8 **)((u8 *)animWp + 0x18);
+    u32 shapeIdx = *(u32 *)((u8 *)data->groups + animGroupIdx * 0x58 + 0x48);
+    u8 * shape = (u8 *)data->shapes + shapeIdx * 0xa8;
+
+    *(u32 *)(mat + 0xf0) &= ~0x2000;
+    *(u8 *)(mat + 0xff) = 0xff;
+
+    switch ((u8)dispGetCurWork()->renderMode)
+    {
+        case 4:
+        case 7:
+            if (animGroupIdx == animPoseGetGroupIdx(npc->m_Anim.m_nPoseId, "antena_naka"))
+            {
+                *(u32 *)(mat + 0xf0) |= 0x2000;
+                *(u8 *)(mat + 0xfc) = (u8)intplGetValue(11, 190.0f, 46.0f, (s32)gp->frameCounter, 10);
+                *(u8 *)(mat + 0xfd) = (u8)intplGetValue(11, 255.0f, 61.0f, (s32)gp->frameCounter, 10);
+                *(u8 *)(mat + 0xfe) = (u8)intplGetValue(11, 0.0f, 5.0f, (s32)gp->frameCounter, 10);
+                *(u8 *)(mat + 0xff) = 0xff;
+            }
+            break;
+
+        case 10:
+            if (*(s32 *)(shape + 0xa0) != 3)
+            {
+                return 1;
+            }
+            *(u32 *)(mat + 0xf0) |= 0x2000;
+            *(u8 *)(mat + 0xfc) = 0xff;
+            *(u8 *)(mat + 0xfd) = 0xff;
+            *(u8 *)(mat + 0xfe) = 0xff;
+            *(u8 *)(mat + 0xff) = (u8)intplGetValue(11, 0.0f, 255.0f, (s32)gp->frameCounter, 60);
+            break;
+    }
+
+    return 0;
+}
 
 s32 evt_dan_set_wracktail_disp_cb(EvtEntry * entry, bool isFirstCall)
 {
@@ -812,17 +865,66 @@ s32 evt_dan_set_wracktail_disp_cb(EvtEntry * entry, bool isFirstCall)
 
     // Set wracktail's disp callback to wracktailDispCb
     NPCEntry * npc = npcNameToPtr("zun");
-    animPoseSetDispCallback(npc->m_Anim.m_nPoseId, wracktailDispCb, npc);
+    animPoseSetDispCallback(npc->m_Anim.m_nPoseId, (AnimPoseDisplayCb *)wracktailDispCb, npc);
 
     return EVT_RET_CONTINUE;
 }
 
-// NOT_DECOMPILED func_80c83c48
+s32 func_80c83c48(EvtEntry * entry, bool isFirstCall)
+{
+    (void)entry;
+    (void)isFirstCall;
+
+    ((void (*)(s32, s32, const char *))func_800c1938)(
+        ((s32 (*)(s32, f32, f32, f32))func_800c1838)(0, 0.0f, 0.0f, 0.0f), -1, "zun");
+    return EVT_RET_CONTINUE;
+}
+
+#define GXWGFifo (*(volatile f32 *)0xCC008000)
+
+static inline void GXPosition3f32(f32 x, f32 y, f32 z)
+{
+    GXWGFifo = x;
+    GXWGFifo = y;
+    GXWGFifo = z;
+}
 
 void screenBlinkDisp(s32 cameraId, void * param)
 {
-    (void) cameraId;
-    (void) param;
+    (void)param;
+
+    f32 h = evtGetFloat(NULL, GW(1));
+    CamEntry * cam = camGetPtr(cameraId);
+
+    GXSetZMode(0, 3, 0);
+    GXSetNumChans(1);
+    GXSetChanCtrl(4, 0, 0, 0, 0, 2, 2);
+    GXColor color = shadooBlinkColour;
+    GXSetChanMatColor(4, &color);
+    GXSetNumTevStages(1);
+    GXSetTevOrder(0, 0xff, 0xff, 4);
+    GXSetTevOp(0, 4);
+    GXSetTevSwapMode(0, 0, 0);
+    GXLoadPosMtxImm(cam->viewMtx, 0);
+    GXSetCurrentMtx(0);
+    GXSetCullMode(2);
+    GXClearVtxDesc();
+    GXSetVtxDesc(9, 1);
+    GXSetVtxAttrFmt(0, 9, 1, 4, 0);
+    GXBegin(0x80, 0, 8);
+
+    f32 w = 304.0f;
+    (void)w;
+    f32 x = 240.0f * cam->aspect;
+
+    GXPosition3f32(-x, 240.0f, 0.0f);
+    GXPosition3f32(x, 240.0f, 0.0f);
+    GXPosition3f32(x, (s16)(240.0f - h), 0.0f);
+    GXPosition3f32(-x, (s16)(240.0f - h), 0.0f);
+    GXPosition3f32(-x, (s16)(-240.0f + h), 0.0f);
+    GXPosition3f32(x, (s16)(-240.0f + h), 0.0f);
+    GXPosition3f32(x, -240.0f, 0.0f);
+    GXPosition3f32(-x, -240.0f, 0.0f);
 }
 
 s32 evt_dan_screen_blink(EvtEntry * entry, bool isFirstCall)
@@ -918,7 +1020,7 @@ EVT_BEGIN(dan_lock_open_evt)
     USER_FUNC(evt_dan_get_exit_door_name_l, LW(0))
     USER_FUNC(evt_door_enable_disable_map_door_desc, 1, LW(0))
     SET(LW(0), LW(0))
-    RUN_CHILD_EVT(PTR(lock_pre_open_evt))
+    RUN_CHILD_EVT(PTR(lbl_80417e10))
     RETURN()
 EVT_END()
 // clang-format on()
@@ -1357,7 +1459,7 @@ EVT_BEGIN(dan_30_chest_open_evt)
         USER_FUNC(evt_npc_set_axis_movement_unit, PTR("fairy"), 1)
     END_IF()
     USER_FUNC(func_80105b94, PTR("fairy"))
-    USER_FUNC(evt_snd_player_fadeout, 0, 1000)
+    USER_FUNC(evt_snd_channel_fadeout, 0, 1000)
     USER_FUNC(evt_msg_print, 0, PTR("mac_dungeon_008"), 0, 0)
     USER_FUNC(evt_snd_bgmon, 1, PTR("BGM_EVT_FAIRLIN_APPEAR1"))
     WAIT_MSEC(250)
@@ -1365,7 +1467,7 @@ EVT_BEGIN(dan_30_chest_open_evt)
     USER_FUNC(evt_mario_set_pose, PTR("E_5"), 0)
     USER_FUNC(evt_mario_wait_anim)
     USER_FUNC(evt_mario_set_pose, PTR("T_7"), 0)
-    USER_FUNC(evt_mario_disp_flag_onoff, 1, 2)
+    USER_FUNC(evt_mario_flag8_onoff, 1, 2)
     USER_FUNC(evt_npc_get_position, PTR("fairy"), LW(2), LW(3), LW(4))
     USER_FUNC(evt_sub_intpl_msec_init, 11, 0, 7500, 2000)
     DO(0)
@@ -1378,7 +1480,7 @@ EVT_BEGIN(dan_30_chest_open_evt)
             DO_BREAK()
         END_IF()
     WHILE()
-    USER_FUNC(evt_mario_disp_flag_onoff, 0, 2)
+    USER_FUNC(evt_mario_flag8_onoff, 0, 2)
     INLINE_EVT()
         WAIT_MSEC(500)
         USER_FUNC(evt_mobj_get_position, PTR("box"), LW(0), LW(1), LW(2))
@@ -1390,15 +1492,15 @@ EVT_BEGIN(dan_30_chest_open_evt)
         END_IF()
         USER_FUNC(evt_mario_walk_back_from_pos, LW(0), LW(5), FLOAT(80.0), 1, PTR("fairy"))
         USER_FUNC(evt_mario_set_pose, PTR("T_11"), 0)
-        USER_FUNC(evt_mario_disp_flag_onoff, 1, 2)
+        USER_FUNC(evt_mario_flag8_onoff, 1, 2)
     END_INLINE()
     USER_FUNC(evt_cam3d_evt_zoom_in, 1, 600, 95, 284, 600, 95, -16, 1000, 11)
     WAIT_MSEC(1000)
     USER_FUNC(evt_msg_print, 0, PTR("mac_dungeon_009"), 0, PTR("fairy"))
     USER_FUNC(evt_cam3d_evt_zoom_in, -1, 600, 70, 434, 600, 70, -16, 800, 11)
-    USER_FUNC(evt_mario_disp_flag_onoff, 0, 2)
+    USER_FUNC(evt_mario_flag8_onoff, 0, 2)
     USER_FUNC(evt_mario_set_pose, PTR("T_7"), 0)
-    USER_FUNC(evt_mario_disp_flag_onoff, 1, 2)
+    USER_FUNC(evt_mario_flag8_onoff, 1, 2)
     USER_FUNC(evt_mobj_get_position, PTR("box"), LW(0), LW(1), LW(2))
     USER_FUNC(evt_mario_get_pos, LW(3), LW(4), LW(5))
     IF_LARGE(LW(0), LW(3))
@@ -1446,7 +1548,7 @@ EVT_BEGIN(dan_30_chest_open_evt)
     ELSE()
         USER_FUNC(evt_cam3d_evt_zoom_in, 1, 665, 85, 534, 665, 85, -16, 3000, 11)
     END_IF()
-    USER_FUNC(evt_mario_disp_flag_onoff, 0, 2)
+    USER_FUNC(evt_mario_flag8_onoff, 0, 2)
     USER_FUNC(evt_mario_set_pose, PTR("T_11"), 0)
     USER_FUNC(evt_snd_sfxon_3d_player, PTR("SFX_EVT_FAILIN_ROUND1"))
     USER_FUNC(evt_npc_get_axis_movement_unit, PTR("fairy"), LW(9))
@@ -1471,7 +1573,7 @@ EVT_BEGIN(dan_30_chest_open_evt)
         USER_FUNC(evt_snd_bgmoff_f_d, 2, 1000)
         USER_FUNC(func_800d3644, 0, 1000)
         USER_FUNC(func_800d31a0, 1000)
-        USER_FUNC(evt_snd_player_fadein, 1, 1000)
+        USER_FUNC(func_800d22d8, 1, 1000)
     END_INLINE()
     INLINE_EVT()
         USER_FUNC(func_800e8518, 0, -1, 0, 300)
@@ -1568,9 +1670,9 @@ EVT_BEGIN(dan_wracktail_main_evt)
     USER_FUNC(evt_msg_print, 0, PTR("mac_dungeon_002_001"), 0, 0)
     USER_FUNC(func_800e6250, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
     USER_FUNC(evt_mario_set_pose, PTR("E_5"), 0)
-    USER_FUNC(evt_mario_disp_flag_onoff, 1, 2)
+    USER_FUNC(evt_mario_flag8_onoff, 1, 2)
     USER_FUNC(evt_mario_wait_anim)
-    USER_FUNC(evt_mario_disp_flag_onoff, 0, 2)
+    USER_FUNC(evt_mario_flag8_onoff, 0, 2)
     USER_FUNC(evt_mario_set_pose, PTR("S_1"), 0)
     USER_FUNC(evt_mario_direction_face, 90, 200)
     USER_FUNC(evt_mario_fairy_reset)
@@ -1821,7 +1923,7 @@ EVT_BEGIN(dan_wracktail_main_evt)
     USER_FUNC(evt_mario_key_on)
     RETURN()
     LBL(10)
-    USER_FUNC(evt_mario_wait_grounded)
+    USER_FUNC(func_800f1684)
     USER_FUNC(evt_mario_fairy_reset)
     USER_FUNC(evt_cam_look_at_door, 1, 0)
     USER_FUNC(evt_mapobj_get_position, PTR("dokan"), LW(0), LW(1), LW(2))
