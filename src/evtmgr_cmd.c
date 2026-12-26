@@ -2322,7 +2322,11 @@ s32 evt_debug_bp(EvtEntry * entry)
 s32 evtmgrCmd(EvtEntry * entry)
 {
     s32 argCount;
+#ifdef TARGET_PC
+    EvtScriptCode * p;
+#else
     s32 * p;
+#endif
     s32 ret;
 
     while (true)
@@ -2728,7 +2732,7 @@ s32 evtmgrCmd(EvtEntry * entry)
     return EVTCMD_RET_CONTINUE;
 }
 
-s32 evtGetValue(EvtEntry * entry, s32 reg)
+EvtVar evtGetValue(EvtEntry * entry, EvtVar reg)
 {
     EvtWork * wp;
     u32 mask;
@@ -2852,7 +2856,7 @@ s32 evtGetValue(EvtEntry * entry, s32 reg)
     }
 }
 
-s32 evtSetValue(EvtEntry * entry, s32 reg, s32 value)
+EvtVar evtSetValue(EvtEntry * entry, EvtVar reg, EvtVar value)
 {
     EvtWork * wp;
     s32 shift;
@@ -2960,7 +2964,7 @@ s32 evtSetValue(EvtEntry * entry, s32 reg, s32 value)
     }
 }
 
-f32 evtGetFloat(EvtEntry * entry, s32 reg)
+f32 evtGetFloat(EvtEntry * entry, EvtVar reg)
 {
     EvtWork * wp;
     u32 mask;
@@ -3036,7 +3040,7 @@ f32 evtGetFloat(EvtEntry * entry, s32 reg)
     }
 }
 
-f32 evtSetFloat(EvtEntry * entry, s32 reg, f32 value)
+f32 evtSetFloat(EvtEntry * entry, EvtVar reg, f32 value)
 {
     EvtWork * wp;
     s32 shift;

@@ -146,14 +146,20 @@ static MEMHeapHandle fallbackHeap = NULL;
 #define IS_LAST_SMART_ALLOC(allocation) (allocation->next == NULL)
 #define GET_SMART_HEAP_SIZE() (MEMGetSizeForMBlockExpHeap(swp->heapStart))
 
+#ifdef TARGET_PC
+typedef uintptr_t MemAddrInt;
+#else
+typedef u32 MemAddrInt;
+#endif
+
 void memInit()
 {
     s32 i; // Needed for regalloc
 
     // Get available memory space
-    u32 min = (u32) OSGetMEM1ArenaLo();
-    u32 max = (u32) OSGetMEM1ArenaHi();
-    u32 nextFree = min;
+    MemAddrInt min = (MemAddrInt) OSGetMEM1ArenaLo();
+    MemAddrInt max = (MemAddrInt) OSGetMEM1ArenaHi();
+    MemAddrInt nextFree = min;
 
     // Set up MEM1 absolute size heaps
     for (i = 0; i < MEM1_HEAP_COUNT; i++)
@@ -166,15 +172,20 @@ void memInit()
             wp->heapEnd[i] = (void *) (nextFree + size);
 
             // "ERROR: Excessive heap acquisition from arena"
+#ifdef TARGET_PC
+            SPM_ASSERT_(97, (uintptr_t)wp->heapEnd[i] <= max,
+                       "ERROR: アリーナからのヒープの取得オーバーです。[%d]\n", i);
+#else
             SPM_ASSERT_(97, (u32)wp->heapEnd[i] <= max,
                        "ERROR: アリーナからのヒープの取得オーバーです。[%d]\n", i);
+#endif
 
             nextFree += size;
         }
     }
 
     // Set up MEM1 relative size heaps with remaining space
-    u32 space = max - nextFree;
+    u32 space = (u32) (max - nextFree);
     for (i = 0; i < MEM1_HEAP_COUNT; i++)
     {
         if (size_table[i].type == HEAPSIZE_PERCENT_REMAINING)
@@ -192,8 +203,13 @@ void memInit()
             wp->heapEnd[i] = (void *) (nextFree + size);
 
             // "ERROR: Excessive heap acquisition from arena"
+#ifdef TARGET_PC
+            SPM_ASSERT_(117, (uintptr_t)wp->heapEnd[i] <= max,
+                       "ERROR: アリーナからのヒープの取得オーバーです。[%d]\n", i);
+#else
             SPM_ASSERT_(117, (u32)wp->heapEnd[i] <= max,
                        "ERROR: アリーナからのヒープの取得オーバーです。[%d]\n", i);
+#endif
 
             nextFree += size;
         }
@@ -202,7 +218,7 @@ void memInit()
     // Pass MEM1 heaps into MEM library
     for (i = 0; i < MEM1_HEAP_COUNT; i++)
     {
-        u32 size = (u32) wp->heapEnd[i] - (u32) wp->heapStart[i];
+        u32 size = (u32) ((MemAddrInt) wp->heapEnd[i] - (MemAddrInt) wp->heapStart[i]);
         wp->heapHandle[i] = MEMCreateExpHeapEx(wp->heapStart[i], size, 0);
     }
 
@@ -210,8 +226,8 @@ void memInit()
     OSSetMEM1ArenaLo((void *) max);
 
     // Move to MEM2
-    min = (u32) OSGetMEM2ArenaLo();
-    max = (u32) OSGetMEM2ArenaHi();
+    min = (MemAddrInt) OSGetMEM2ArenaLo();
+    max = (MemAddrInt) OSGetMEM2ArenaHi();
     nextFree = min;
 
     // Set up MEM2 absolute size heaps
@@ -225,15 +241,20 @@ void memInit()
             wp->heapEnd[i] = (void *) (nextFree + size);
 
             // "ERROR: Excessive heap acquisition from arena"
+#ifdef TARGET_PC
+            SPM_ASSERT_(148, (uintptr_t)wp->heapEnd[i] <= max,
+                       "ERROR: アリーナからのヒープの取得オーバーです。[%d]\n", i);
+#else
             SPM_ASSERT_(148, (u32)wp->heapEnd[i] <= max,
                        "ERROR: アリーナからのヒープの取得オーバーです。[%d]\n", i);
+#endif
 
             nextFree += size;
         }
     }
 
     // Set up MEM2 relative size heaps with remaining space
-    space = max - nextFree;
+    space = (u32) (max - nextFree);
     for (i = MEM1_HEAP_COUNT; i < HEAP_COUNT; i++)
     {
         if (size_table[i].type == HEAPSIZE_PERCENT_REMAINING)
@@ -251,8 +272,13 @@ void memInit()
             wp->heapEnd[i] = (void *) (nextFree + size);
 
             // "ERROR: Excessive heap acquisition from arena"
+#ifdef TARGET_PC
+            SPM_ASSERT_(168, (uintptr_t)wp->heapEnd[i] <= max,
+                       "ERROR: アリーナからのヒープの取得オーバーです。[%d]\n", i);
+#else
             SPM_ASSERT_(168, (u32)wp->heapEnd[i] <= max,
                        "ERROR: アリーナからのヒープの取得オーバーです。[%d]\n", i);
+#endif
 
             nextFree += size;
         }
@@ -261,7 +287,7 @@ void memInit()
     // Pass MEM2 heaps into MEM library
     for (i = MEM1_HEAP_COUNT; i < HEAP_COUNT; i++)
     {
-        u32 size = (u32) wp->heapEnd[i] - (u32) wp->heapStart[i];
+        u32 size = (u32) ((MemAddrInt) wp->heapEnd[i] - (MemAddrInt) wp->heapStart[i]);
         wp->heapHandle[i] = MEMCreateExpHeapEx(wp->heapStart[i], size, 0);
     }
 
@@ -281,14 +307,14 @@ void memClear(s32 heapId)
     {
         MEMDestroyExpHeap(wp->heapHandle[heapId]);
         MEMCreateExpHeapEx(wp->heapStart[heapId],
-                           (u32) wp->heapEnd[heapId] - (u32) wp->heapStart[heapId],
+                           (u32) ((MemAddrInt) wp->heapEnd[heapId] - (MemAddrInt) wp->heapStart[heapId]),
                            MEM_FLAG_THREAD_CONTROL);
     }
     else
     {
         MEMDestroyExpHeap(wp->heapHandle[heapId]);
         MEMCreateExpHeapEx(wp->heapStart[heapId],
-                           (u32) wp->heapEnd[heapId] - (u32) wp->heapStart[heapId],
+                           (u32) ((MemAddrInt) wp->heapEnd[heapId] - (MemAddrInt) wp->heapStart[heapId]),
                            MEM_FLAG_THREAD_CONTROL | MEM_FLAG_FILL_0);
     }
 }
@@ -657,6 +683,7 @@ GXTexObj * smartTexObj(GXTexObj * texObj, SmartAllocation * imageAllocation)
 }
 }
 
+#ifndef TARGET_PC
 #ifdef __CLANGD__
 void * operator new(size_t size) throw(std::bad_alloc)
 #else
@@ -687,6 +714,7 @@ void operator delete(void * ptr) throw()
     MEMHeapHandle heap = MEMFindContainHeap(ptr);
     MEMFreeToExpHeap(heap, ptr);
 }
+#endif
 
 extern "C" {
 

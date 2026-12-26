@@ -1,0 +1,2535 @@
+extern void * gp;
+extern void * lbl_805aea18;
+#include <common.h>
+#include <wii/mtx.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+extern s32 strcmp(const char *, const char *);
+
+typedef struct SndBgmPlayer {
+    const char ** bgmEntry; /* 0x00 */
+    void * soundHandle;     /* 0x04 */
+    u8 field_0x08;          /* 0x08 */
+    u8 pan;                 /* 0x09 */
+    u8 pad_0a[0x18 - 0x0a]; /* 0x0a */
+    s16 fadeState1;         /* 0x18 */
+    s16 fadeCur1;           /* 0x1a */
+    s16 fadeTarget1;        /* 0x1c */
+    s16 fadeStep1;          /* 0x1e */
+    s16 fadeState2;         /* 0x20 */
+    s16 fadeCur2;           /* 0x22 */
+    s16 fadeTarget2;        /* 0x24 */
+    s16 fadeStep2;          /* 0x26 */
+} SndBgmPlayer; /* 0x28 */
+
+typedef struct SndSfxPlayer {
+    const char ** sfxEntry; /* 0x00 */
+    void * soundHandle1;    /* 0x04 */
+    void * soundHandle2;    /* 0x08 */
+    u8 vol;                 /* 0x0c */
+    u8 pad_0d[0x12 - 0x0d];
+    s16 delay;              /* 0x12 */
+    s16 pitch;              /* 0x14 */
+    u8 pad_16[0x1c - 0x16];
+    u16 id;                 /* 0x1c */
+    u16 flags;              /* 0x1e */
+    Vec3 pos;               /* 0x20 */
+    u8 pad_2c[0x34 - 0x2c];
+    s16 fadeState;          /* 0x34 */
+    s16 fadeCur;            /* 0x36 */
+    s16 fadeTarget;         /* 0x38 */
+    s16 fadeStep;           /* 0x3a */
+} SndSfxPlayer; /* 0x3c */
+
+typedef struct SndEnvPlayer {
+    void * entry;           /* 0x00 */
+    u8 pad_04[0x09 - 0x04];
+    u8 group;               /* 0x09 */
+    u8 pad_0a[0x14 - 0x0a];
+    s16 fadeState1;         /* 0x14 */
+    s16 fadeCur1;           /* 0x16 */
+    s16 fadeTarget1;        /* 0x18 */
+    s16 fadeStep1;          /* 0x1a */
+    s16 fadeState2;         /* 0x1c */
+    s16 fadeCur2;           /* 0x1e */
+    s16 fadeTarget2;        /* 0x20 */
+    s16 fadeStep2;          /* 0x22 */
+    u8 pad_24[0x34 - 0x24];
+} SndEnvPlayer; /* 0x34 */
+
+extern u8 lbl_80532eb8[];
+extern SndBgmPlayer lbl_80532fe0[3];
+extern SndSfxPlayer lbl_80533068[32];
+extern SndEnvPlayer lbl_805337e8[10];
+extern u8 lbl_805339f0[];
+extern void * lbl_805aea1c;
+extern char * lbl_805aea24;
+
+extern s32 spsndBGMOn_f_d(u32 flags, const char * name, s32 fadeMsec);
+extern bool spsndBGMOff_f_d(s32 player, u32 fadeoutTime);
+extern s32 func_8023cab4(s32 player, s32 fadeMsec);
+extern s32 func_8023cc9c(s32 player, s32 fadeMsec);
+extern s32 spsndENVOn_f_d(u32 a, const char * b, s32 c);
+extern bool func_8023db5c(s32 player, s32 fadeMsec);
+extern u32 _spsndSFXOn(const char * name, Vec3 * position, u32 param_3);
+extern s32 __spsndSFXOn(const char * name, s8 volume, s8 pan, s32 delay, Vec3 * position, u32 param_6);
+extern void __destroy_arr(void * arr, void (*dtor)(void *, s32), u32 elemSize, u32 count);
+extern void * func_8023e2ac(void *, s32);
+extern void * func_8023e334(void *, s32);
+extern void * bsearch(const void * key, const void * base, u32 num, u32 size, s32 (*cmp)(const void *, const void *));
+extern void func_8023b38c(u32 player, u32 fadeMsec);
+extern void spsndBGMMain(void);
+extern void spsndSFXMain(void);
+extern void spsndENVMain(void);
+extern void func_80304b68(void *);
+extern void * func_802f4d0c(void);
+extern void func_802f5d64(void);
+extern void func_80307930(void);
+extern s32 OSDisableInterrupts(void);
+extern void AIRegisterDMACallback(void *);
+extern void AXQuit(void);
+extern void OSRestoreInterrupts(s32);
+extern void * func_802ff5b8(void);
+extern void * func_802ff650(void *, s32);
+extern void func_802fecb8(void *, s32);
+extern void func_802fed7c(void *, s32);
+extern u8 lbl_80532d10[];
+extern char lbl_80533c00[];
+extern void * func_80304f00(void *, s32);
+extern void func_803064c8(void *, s32, s32);
+extern void func_802f58dc(void *, s32, s32);
+
+/* Forward prototypes */
+s32 spsndBGMOn_f_d_alt(u32 flags, const char * name, s32 fadeMsec);
+bool spsndBGMOff_f_d_alt(s32 player, u32 fadeoutTime);
+s32 func_8023cc98(s32 player, s32 fadeMsec);
+s32 func_8023ce1c(s32 player, s32 fadeMsec);
+s32 spsndENVOn(u32 a, const char * b, s32 c);
+bool func_8023dc90(s32 player, s32 fadeMsec);
+u32 spsndSFXOn_3D(const char * name, Vec3 * position);
+s32 spsndBGMOn(u32 flags, const char * name);
+bool spsndBGMOff(s32 player);
+s32 func_8023cc90(s32 player);
+bool func_8023dc88(s32 player);
+void func_8023e2a0(SndBgmPlayer * p);
+void spsndSetSFXReverbMode(u8 mode);
+u16 spsndGetFlag(void);
+void func_8023e324(SndSfxPlayer * p);
+void spsndSetFlag(u16 flags);
+void spsndClearFlag(u16 flags);
+s32 spsndSFXOn(const char * name);
+s32 spsndSFXOnVol(const char * name, s8 volume);
+s32 spsndSFXOn_UnkEffect(const char * name, u32 param);
+void func_8023e308(void);
+void __arraydtor_spsndSfxPlayers(void);
+s32 func_80237a10(const void * a, const void * b);
+void * spsndGetSFXEntry(const char * name);
+s32 spsndCheckBgmPlaying(s32 player);
+void func_8023d1f8(s32 player, u8 val);
+const char * spsndGetBgmName(s32 player);
+s32 func_80237b94(const void * a, const void * b);
+void spsndSetPosDirListener(Vec3 * pos, Vec3 * dir, f32 f);
+void spsndSFX_vol(u32 handle, u8 vol);
+void func_80238868(u32 fadeMsec);
+void spsndMain(void);
+void spsndSFX_flagOn(u32 handle, u16 flag);
+void spsndSFX_flagOff(u32 handle, u16 flag);
+void spsndExit(void);
+void spsndSetSfxPlayerPos(u32 handle, Vec3 * pos);
+void spsndSFX_pit(u32 handle, s32 pitch);
+s32 spsndSFX_chk(u32 handle);
+void func_8023824c(s32 a, s32 b);
+void func_80238804(void);
+s32 spsndSFX_chkName(const char * name);
+void func_8023872c(void);
+s32 spsndSFX_getIdPlayingName(const char * name);
+void spsndSFX_delay(u32 handle, s32 delayMsec);
+s32 func_80237ae8(void);
+void spsndPause(void);
+void func_8023cf14(s32 player, s32 fadeMsec);
+void func_8023d0dc(s32 player, s32 fadeMsec);
+void func_8023b77c(s32 fadeMsec);
+void func_8023b974(u32 handle, s32 fadeMsec);
+void func_8023dda4(u8 group, s32 fadeMsec);
+void func_8023dfa0(u8 group, s32 fadeMsec);
+void func_8023ce20(s32 player, s32 vol, s32 fadeMsec);
+void func_8023cfe8(s32 player, s32 vol, s32 fadeMsec);
+void func_8023b680(s32 vol, s32 fadeMsec);
+
+s32 spsndBGMOn_f_d_alt(u32 flags, const char * name, s32 fadeMsec) {
+    return spsndBGMOn_f_d(flags, name, fadeMsec);
+}
+
+bool spsndBGMOff_f_d_alt(s32 player, u32 fadeoutTime) {
+    return spsndBGMOff_f_d(player, fadeoutTime);
+}
+
+s32 func_8023cc98(s32 player, s32 fadeMsec) {
+    return func_8023cab4(player, fadeMsec);
+}
+
+s32 func_8023ce1c(s32 player, s32 fadeMsec) {
+    return func_8023cc9c(player, fadeMsec);
+}
+
+s32 spsndENVOn(u32 a, const char * b, s32 c) {
+    return spsndENVOn_f_d(a, b, c);
+}
+
+bool func_8023dc90(s32 player, s32 fadeMsec) {
+    return func_8023db5c(player, fadeMsec);
+}
+
+u32 spsndSFXOn_3D(const char * name, Vec3 * position) {
+    return _spsndSFXOn(name, position, 0);
+}
+
+s32 spsndBGMOn(u32 flags, const char * name) {
+    return spsndBGMOn_f_d(flags, name, 100);
+}
+
+bool spsndBGMOff(s32 player) {
+    return spsndBGMOff_f_d(player, 100);
+}
+
+s32 func_8023cc90(s32 player) {
+    return func_8023cab4(player, 100);
+}
+
+bool func_8023dc88(s32 player) {
+    return func_8023db5c(player, 100);
+}
+
+void func_8023e2a0(SndBgmPlayer * p) {
+    p->soundHandle = NULL;
+}
+
+void spsndSetSFXReverbMode(u8 mode) {
+    lbl_805339f0[0x6f] = mode;
+}
+
+u16 spsndGetFlag(void) {
+    return *(u16 *)(lbl_805339f0 + 0x6c);
+}
+
+void func_8023e324(SndSfxPlayer * p) {
+    p->soundHandle1 = NULL;
+    p->soundHandle2 = NULL;
+}
+
+void spsndSetFlag(u16 flags) {
+    *(u16 *)(lbl_805339f0 + 0x6c) |= flags;
+}
+
+void spsndClearFlag(u16 flags) {
+    *(u16 *)(lbl_805339f0 + 0x6c) &= (u16)~flags;
+}
+
+s32 spsndSFXOn(const char * name) {
+    return __spsndSFXOn(name, -1, -1, 0, NULL, 0);
+}
+
+s32 spsndSFXOnVol(const char * name, s8 volume) {
+    return __spsndSFXOn(name, volume, -1, 0, NULL, 0);
+}
+
+s32 spsndSFXOn_UnkEffect(const char * name, u32 param) {
+    return __spsndSFXOn(name, -1, -1, 0, NULL, param);
+}
+
+void func_8023e308(void) {
+    __destroy_arr(lbl_80532fe0, (void (*)(void *, s32))func_8023e2ac, sizeof(SndBgmPlayer), 3);
+}
+
+void __arraydtor_spsndSfxPlayers(void) {
+    __destroy_arr(lbl_80533068, (void (*)(void *, s32))func_8023e334, sizeof(SndSfxPlayer), 32);
+}
+
+s32 func_80237a10(const void * a, const void * b) {
+    s32 r = strcmp((const char *)a, *(const char * const *)b);
+    if (r > 0) {
+        return 1;
+    }
+    if (r < 0) {
+        return -1;
+    }
+    return 0;
+}
+
+void * spsndGetSFXEntry(const char * name) {
+    return bsearch(name, lbl_805aea1c, *(u16 *)(lbl_805339f0 + 0x62), 0x14, func_80237a10);
+}
+
+s32 spsndCheckBgmPlaying(s32 player) {
+    return lbl_80532fe0[player].bgmEntry != NULL;
+}
+
+void func_8023d1f8(s32 player, u8 val) {
+    SndBgmPlayer * p = &lbl_80532fe0[player];
+    if (p->bgmEntry != NULL) {
+        p->field_0x08 = val;
+    }
+}
+
+const char * spsndGetBgmName(s32 player) {
+    const char ** e = lbl_80532fe0[player].bgmEntry;
+    if (e == NULL) {
+        return NULL;
+    }
+    return *e;
+}
+
+s32 func_80237b94(const void * a, const void * b) {
+    s32 r = strcmp(*(const char * const *)a, *(const char * const *)b);
+    if (r > 0) {
+        return 1;
+    }
+    if (r < 0) {
+        return -1;
+    }
+    return 0;
+}
+
+void spsndSetPosDirListener(Vec3 * pos, Vec3 * dir, f32 f) {
+    *(Vec3 *)(lbl_805339f0 + 0x18) = *pos;
+    *(Vec3 *)(lbl_805339f0 + 0x0c) = *dir;
+    *(f32 *)(lbl_805339f0 + 0x24) = f;
+}
+
+void spsndSFX_vol(u32 handle, u8 vol) {
+    SndSfxPlayer * p;
+    u32 hi;
+    if (handle == 0xffffffffu) {
+        return;
+    }
+    p = &lbl_80533068[handle & 0xffff];
+    if (p->sfxEntry == NULL) {
+        return;
+    }
+    hi = handle >> 16;
+    if (hi != 0xffff && p->id != hi) {
+        return;
+    }
+    p->vol = vol;
+}
+
+void func_80238868(u32 fadeMsec) {
+    s32 i;
+    for (i = 0; i < 32; i++) {
+        func_8023b38c(i | 0xffff0000u, fadeMsec);
+    }
+}
+
+void spsndMain(void) {
+    u16 f = *(u16 *)(lbl_805339f0 + 0x6c);
+    if (f & 8) {
+        if (!(f & 0x800)) {
+            spsndBGMMain();
+            spsndSFXMain();
+            spsndENVMain();
+        }
+        func_80304b68(lbl_80532eb8);
+    }
+}
+
+void spsndSFX_flagOn(u32 handle, u16 flag) {
+    SndSfxPlayer * p;
+    u32 hi;
+    if (handle == 0xffffffffu) {
+        return;
+    }
+    p = &lbl_80533068[handle & 0xffff];
+    if (p->sfxEntry == NULL) {
+        return;
+    }
+    hi = handle >> 16;
+    if (hi != 0xffff && p->id != hi) {
+        return;
+    }
+    p->flags |= flag;
+}
+
+void spsndSFX_flagOff(u32 handle, u16 flag) {
+    SndSfxPlayer * p;
+    u32 hi;
+    if (handle == 0xffffffffu) {
+        return;
+    }
+    p = &lbl_80533068[handle & 0xffff];
+    if (p->sfxEntry == NULL) {
+        return;
+    }
+    hi = handle >> 16;
+    if (hi != 0xffff && p->id != hi) {
+        return;
+    }
+    p->flags &= ~flag;
+}
+
+void spsndExit(void) {
+    s32 intr;
+    func_802f4d0c();
+    func_802f5d64();
+    func_80307930();
+    intr = OSDisableInterrupts() != 0;
+    AIRegisterDMACallback(NULL);
+    AXQuit();
+    OSRestoreInterrupts(intr);
+}
+
+void spsndSetSfxPlayerPos(u32 handle, Vec3 * pos) {
+    SndSfxPlayer * p;
+    u32 hi;
+    if (handle == 0xffffffffu) {
+        return;
+    }
+    p = &lbl_80533068[handle & 0xffff];
+    if (p->sfxEntry == NULL) {
+        return;
+    }
+    hi = handle >> 16;
+    if (hi != 0xffff && p->id != hi) {
+        return;
+    }
+    p->pos = *pos;
+}
+
+void spsndSFX_pit(u32 handle, s32 pitch) {
+    SndSfxPlayer * p;
+    u32 hi;
+    if (handle == 0xffffffffu) {
+        return;
+    }
+    p = &lbl_80533068[handle & 0xffff];
+    if (p->sfxEntry == NULL) {
+        return;
+    }
+    hi = handle >> 16;
+    if (hi != 0xffff && p->id != hi) {
+        return;
+    }
+    if (pitch <= -0x2000) {
+        pitch = -0x1fff;
+    }
+    if (pitch >= 0x2000) {
+        pitch = 0x1fff;
+    }
+    p->pitch = (s16)pitch;
+}
+
+s32 spsndSFX_chk(u32 handle) {
+    SndSfxPlayer * p;
+    u32 hi;
+    if (handle == 0xffffffffu) {
+        return 0;
+    }
+    p = &lbl_80533068[handle & 0xffff];
+    if (p->sfxEntry == NULL) {
+        return 0;
+    }
+    hi = handle >> 16;
+    if (hi != 0xffff && p->id != hi) {
+        return 0;
+    }
+    return 1;
+}
+
+void func_8023824c(s32 a, s32 b) {
+    if (b == 0) {
+        func_802fecb8(func_802ff650(func_802ff5b8(), a), 0);
+    } else if (b == -1) {
+        func_802fed7c(func_802ff650(func_802ff5b8(), a), 0);
+    }
+}
+
+void func_80238804(void) {
+    lbl_805339f0[0x6f] = 0;
+    func_8023db5c(0, 500);
+    func_8023db5c(1, 500);
+    func_8023db5c(2, 500);
+    *(u16 *)(lbl_805339f0 + 0x6c) &= ~0x07f0;
+}
+
+s32 spsndSFX_chkName(const char * name) {
+    SndSfxPlayer * p = lbl_80533068;
+    s32 i;
+    for (i = 0; i < 32; i++, p++) {
+        if (p->sfxEntry != NULL && strcmp(name, *p->sfxEntry) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+void func_8023872c(void) {
+    s32 i;
+    spsndBGMOff_f_d(0, 500);
+    spsndBGMOff_f_d(1, 500);
+    spsndBGMOff_f_d(2, 500);
+    func_8023db5c(0, 500);
+    func_8023db5c(1, 500);
+    func_8023db5c(2, 500);
+    for (i = 0; i < 32; i++) {
+        func_8023b38c(i | 0xffff0000u, 500);
+    }
+}
+
+s32 spsndSFX_getIdPlayingName(const char * name) {
+    SndSfxPlayer * p = lbl_80533068;
+    s32 i;
+    for (i = 0; i < 32; i++, p++) {
+        if (p->sfxEntry != NULL && strcmp(name, *p->sfxEntry) == 0) {
+            return (p->id << 16) | i;
+        }
+    }
+    return -1;
+}
+
+void spsndSFX_delay(u32 handle, s32 delayMsec) {
+    SndSfxPlayer * p;
+    u32 hi;
+    if (handle == 0xffffffffu) {
+        return;
+    }
+    p = &lbl_80533068[handle & 0xffff];
+    if (p->sfxEntry == NULL) {
+        return;
+    }
+    hi = handle >> 16;
+    if (hi != 0xffff && p->id != hi) {
+        return;
+    }
+    p->delay = (s16)((f32)delayMsec / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4)));
+}
+
+s32 func_80237ae8(void) {
+    s32 val = 0;
+    s32 sign = 1;
+    while (*(u8 *)lbl_805aea24 == ' ' || *(u8 *)lbl_805aea24 == '\r' || *(u8 *)lbl_805aea24 == '\n') {
+        lbl_805aea24++;
+    }
+    if (*(u8 *)lbl_805aea24 == '-') {
+        lbl_805aea24++;
+        sign = -1;
+    }
+    while (*(u8 *)lbl_805aea24 != '\n' && *(u8 *)lbl_805aea24 != 0x1a && *(u8 *)lbl_805aea24 != ',') {
+        u8 c = *(u8 *)lbl_805aea24++;
+        if (c >= '0' && c <= '9') {
+            val = val * 10 + (c - '0');
+        }
+    }
+    lbl_805aea24++;
+    return val * sign;
+}
+
+void spsndPause(void) {
+    u32 i;
+    for (i = 0; i < *(u32 *)(lbl_80532eb8 + 0x30); i++) {
+        func_803064c8(func_80304f00(lbl_80532eb8, (s32)i), 1, 18);
+    }
+    func_802f58dc(func_802f4d0c(), 0, 250);
+    func_802f58dc(func_802f4d0c(), 1, 250);
+    func_802f58dc(func_802f4d0c(), 2, 250);
+    *(u16 *)(lbl_805339f0 + 0x6c) |= 0x800;
+}
+
+void func_8023cf14(s32 player, s32 fadeMsec) {
+    SndBgmPlayer * p = &lbl_80532fe0[player];
+    if (p->bgmEntry == NULL) {
+        return;
+    }
+    if (p->fadeState1 == 0) {
+        return;
+    }
+    p->fadeState1 = 1;
+    p->fadeTarget1 = 0x6400;
+    p->fadeStep1 = (s16)((f32)(0x6400 - p->fadeCur1) / ((f32)(s32)fadeMsec / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+    if (p->fadeStep1 <= 0) {
+        p->fadeStep1 = 0;
+        p->fadeCur1 = p->fadeTarget1;
+    }
+}
+
+void func_8023d0dc(s32 player, s32 fadeMsec) {
+    SndBgmPlayer * p = &lbl_80532fe0[player];
+    if (p->bgmEntry == NULL) {
+        return;
+    }
+    if (p->fadeState2 == 0) {
+        return;
+    }
+    p->fadeState2 = 1;
+    p->fadeTarget2 = 0x6400;
+    p->fadeStep2 = (s16)((f32)(0x6400 - p->fadeCur2) / ((f32)(s32)fadeMsec / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+    if (p->fadeStep2 <= 0) {
+        p->fadeStep2 = 0;
+        p->fadeCur2 = p->fadeTarget2;
+    }
+}
+
+void func_8023b77c(s32 fadeMsec) {
+    SndSfxPlayer * p = lbl_80533068;
+    s32 i;
+    for (i = 0; i < 32; i++, p++) {
+        if (p->sfxEntry != NULL && p->fadeState != 0) {
+            p->fadeState = 1;
+            p->fadeTarget = 0x6400;
+            p->fadeStep = (s16)((f32)(0x6400 - p->fadeCur) / ((f32)(s32)fadeMsec / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+            if (p->fadeStep <= 0) {
+                p->fadeStep = 0;
+                p->fadeCur = p->fadeTarget;
+            }
+        }
+    }
+}
+
+void func_8023b974(u32 handle, s32 fadeMsec) {
+    SndSfxPlayer * p;
+    if (handle == 0xffffffffu) {
+        return;
+    }
+    p = &lbl_80533068[handle & 0xffff];
+    if (p->sfxEntry == NULL) {
+        return;
+    }
+    if (p->fadeState == 0) {
+        return;
+    }
+    p->fadeState = 1;
+    p->fadeTarget = 0x6400;
+    p->fadeStep = (s16)((f32)(0x6400 - p->fadeCur) / ((f32)(s32)fadeMsec / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+    if (p->fadeStep <= 0) {
+        p->fadeStep = 0;
+        p->fadeCur = p->fadeTarget;
+    }
+}
+
+void func_8023dda4(u8 group, s32 fadeMsec) {
+    SndEnvPlayer * p = lbl_805337e8;
+    s32 i;
+    for (i = 0; i < 10; i++, p++) {
+        if (p->entry != NULL && p->group == group) {
+            if (p->fadeState1 == 0) {
+                p->fadeCur1 = 0;
+            }
+            p->fadeState1 = 1;
+            p->fadeTarget1 = 0x6400;
+            p->fadeStep1 = (s16)((f32)(0x6400 - p->fadeCur1) / ((f32)(s32)fadeMsec / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+            if (p->fadeStep1 <= 0) {
+                p->fadeStep1 = 0;
+                p->fadeCur1 = p->fadeTarget1;
+            }
+        }
+    }
+}
+
+void func_8023dfa0(u8 group, s32 fadeMsec) {
+    SndEnvPlayer * p = lbl_805337e8;
+    s32 i;
+    for (i = 0; i < 10; i++, p++) {
+        if (p->entry != NULL && p->group == group) {
+            if (p->fadeState2 == 0) {
+                p->fadeCur2 = 0;
+            }
+            p->fadeState2 = 1;
+            p->fadeTarget2 = 0x6400;
+            p->fadeStep2 = (s16)((f32)(0x6400 - p->fadeCur2) / ((f32)(s32)fadeMsec / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+            if (p->fadeStep2 <= 0) {
+                p->fadeStep2 = 0;
+                p->fadeCur2 = p->fadeTarget2;
+            }
+        }
+    }
+}
+
+void func_8023ce20(s32 player, s32 vol, s32 fadeMsec) {
+    s32 target;
+    SndBgmPlayer * p = &lbl_80532fe0[player];
+    if (p->bgmEntry == NULL) {
+        return;
+    }
+    if (p->fadeState1 == 0) {
+        p->fadeCur1 = 0x6400;
+    }
+    target = vol << 8;
+    if (p->fadeCur1 < (s16)target) {
+        p->fadeCur1 = (s16)target;
+    }
+    p->fadeState1 = 2;
+    p->fadeTarget1 = (s16)target;
+    p->fadeStep1 = (s16)((f32)((s16)target - p->fadeCur1) / ((f32)(s32)fadeMsec / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+    if (p->fadeStep1 >= 0) {
+        p->fadeStep1 = 0;
+        p->fadeCur1 = p->fadeTarget1;
+    }
+}
+
+void func_8023cfe8(s32 player, s32 vol, s32 fadeMsec) {
+    s32 target;
+    SndBgmPlayer * p = &lbl_80532fe0[player];
+    if (p->bgmEntry == NULL) {
+        return;
+    }
+    if (p->fadeState2 == 0) {
+        p->fadeCur2 = 0x6400;
+    }
+    target = vol << 8;
+    if (p->fadeCur2 < (s16)target) {
+        p->fadeCur2 = (s16)target;
+    }
+    p->fadeState2 = 2;
+    p->fadeTarget2 = (s16)target;
+    p->fadeStep2 = (s16)((f32)((s16)target - p->fadeCur2) / ((f32)(s32)fadeMsec / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+    if (p->fadeStep2 >= 0) {
+        p->fadeStep2 = 0;
+        p->fadeCur2 = p->fadeTarget2;
+    }
+}
+
+void func_8023b680(s32 vol, s32 fadeMsec) {
+    SndSfxPlayer * p = lbl_80533068;
+    s16 target = (s16)(vol << 8);
+    s32 i;
+    for (i = 0; i < 32; i++, p++) {
+        if (p->sfxEntry != NULL) {
+            if (p->fadeState == 0) {
+                p->fadeCur = 0x6400;
+            }
+            if (p->fadeCur < target) {
+                p->fadeCur = target;
+            }
+            p->fadeState = 2;
+            p->fadeTarget = target;
+            p->fadeStep = (s16)((f32)(target - p->fadeCur) / ((f32)(s32)fadeMsec / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+            if (p->fadeStep >= 0) {
+                p->fadeStep = 0;
+                p->fadeCur = p->fadeTarget;
+            }
+        }
+    }
+}
+
+
+extern void func_802f56d8(void * a0, s32 a1, void * a2);
+
+void spsndUnpause(void);
+char * func_80237a48(void);
+void spsndSFXOff(u32 id);
+u8 func_8023d2b8(u8 * p);
+
+void spsndUnpause(void) {
+    u32 i;
+    for (i = 0; i < *(u32 *)(lbl_80532d10 + 0x1a8 + 0x30); i++) {
+        void * handle = func_80304f00(lbl_80532d10 + 0x1a8, (s32)i);
+        func_803064c8(handle, 0, 0x12);
+    }
+    func_802f56d8(func_802f4d0c(), 0, lbl_80532d10 + 0xd60);
+    *(u16 *)(lbl_80532d10 + 0xce0 + 0x6c) &= (u16)~0x0800U;
+}
+
+char * func_80237a48(void) {
+    char * dst = lbl_80533c00;
+    while (*(u8 *)lbl_805aea24 == ' ' || *(u8 *)lbl_805aea24 == 0x0dU || *(u8 *)lbl_805aea24 == 0x0aU) {
+        lbl_805aea24++;
+    }
+    while (*(u8 *)lbl_805aea24 != 0x0aU && *(u8 *)lbl_805aea24 != 0x1aU) {
+        if (*(u8 *)lbl_805aea24 != 0x0dU && *(u8 *)lbl_805aea24 != ' ') {
+            *dst++ = (char)*lbl_805aea24++;
+        } else {
+            lbl_805aea24++;
+        }
+    }
+    *dst = '\0';
+    lbl_805aea24++;
+    return lbl_80533c00;
+}
+
+typedef void (*SndVtableStopFn)(void * self, s32 frames);
+
+void spsndSFXOff(u32 id) {
+    if (id == 0xffffffffU) {
+        return;
+    }
+    const char ** entry;
+    SndSfxPlayer * p = &lbl_80533068[id & 0xffffU];
+    entry = p->sfxEntry;
+    if (entry == NULL) {
+        return;
+    }
+    u32 upper = id >> 16;
+    if (upper != 0xffffU && p->id != upper) {
+        return;
+    }
+    if (p->flags & 0x0200U) {
+        return;
+    }
+    if (p->flags & 1U) {
+        p->sfxEntry = NULL;
+        return;
+    }
+    if (p->soundHandle1 != NULL) {
+        void * h = p->soundHandle1;
+        if (h != NULL) {
+            (*(SndVtableStopFn *)(*(u8 **)h + 0x18))(h, 1);
+        }
+    }
+    if (*(u16 *)((u8 *)entry + 6) != 0) {
+        if (p->soundHandle2 != NULL) {
+            void * h = p->soundHandle2;
+            if (h != NULL) {
+                SndVtableStopFn fn = *(SndVtableStopFn *)(*(u8 **)h + 0x18);
+                fn(h, 1);
+            }
+        }
+    }
+    p->sfxEntry = NULL;
+}
+
+extern u8 *marioGetPtr(void);
+static inline void spsndSFXSetVol_inline(u8 *sfxBase, u32 id, u8 vol) {
+    if (id != 0xffffffffU) {
+        u8 *sp = sfxBase + (id & 0xffffU) * 0x3c;
+        if (*(u32 *)sp != 0) {
+            u32 hi = id >> 16;
+            if (hi == 0xffffU || *(u16 *)(sp + 0x1c) == hi) {
+                sp[0xc] = vol;
+            }
+        }
+    }
+}
+
+void spsndENVMain(void);
+void spsndENVMain(void) {
+    u8 *base = (u8 *)lbl_80532d10;
+    u8 *env = base + 0xad8;
+    u8 *sfxBase = base + 0x358;
+    u16 *workFlags = (u16 *)(base + 0xce0);
+    s32 i;
+
+    for (i = 0; i < 10; i++, env += 0x34) {
+        if (*(s32 *)(env + 0) != 0) {
+            s32 active;
+            if (*(s32 *)(env + 0) == 0) {
+                active = 0;
+            } else {
+                active = *(u32 *)(sfxBase + (*(u32 *)(env + 4) & 0xffffU) * 0x3c) != 0;
+            }
+            if (active == 0) {
+                *(s32 *)(env + 0) = 0;
+                continue;
+            }
+            {
+                u8 vol = (u8)func_8023d2b8(env);
+                u32 id = *(u32 *)(env + 4);
+                if (id != 0xffffffffU) {
+                    u8 *sp = sfxBase + (id & 0xffffU) * 0x3c;
+                    if (*(u32 *)sp != 0) {
+                        u32 hi = id >> 16;
+                        if (hi == 0xffffU || *(u16 *)(sp + 0x1c) == hi) {
+                            sp[0xc] = vol;
+                        }
+                    }
+                }
+            }
+
+            if (*(s16 *)(env + 0xc) == 1) {
+                *(s16 *)(env + 0xe) = (s16)(*(s16 *)(env + 0xe) + *(s16 *)(env + 0x12));
+                if (*(s16 *)(env + 0xe) >= *(s16 *)(env + 0x10)) {
+                    *(s16 *)(env + 0xe) = *(s16 *)(env + 0x10);
+                    *(s16 *)(env + 0xc) = 0;
+                }
+            }
+            if (*(s16 *)(env + 0xc) == 2) {
+                *(s16 *)(env + 0xe) = (s16)(*(s16 *)(env + 0xe) + *(s16 *)(env + 0x12));
+                if (*(s16 *)(env + 0xe) <= 0) {
+                    *(s16 *)(env + 0xe) = 0;
+                    spsndSFXOff(*(u32 *)(env + 4));
+                }
+            }
+            if (*(s16 *)(env + 0xc) == 3) {
+                *(s16 *)(env + 0xe) = (s16)(*(s16 *)(env + 0xe) + *(s16 *)(env + 0x12));
+                if (*(s16 *)(env + 0xe) <= 0) {
+                    *(s16 *)(env + 0xe) = 0;
+                }
+            }
+
+            if (*(s16 *)(env + 0x14) == 1) {
+                *(s16 *)(env + 0x16) = (s16)(*(s16 *)(env + 0x16) + *(s16 *)(env + 0x1a));
+                if (*(s16 *)(env + 0x16) >= *(s16 *)(env + 0x18)) {
+                    *(s16 *)(env + 0x16) = *(s16 *)(env + 0x18);
+                }
+            }
+            if (*(s16 *)(env + 0x14) == 2) {
+                *(s16 *)(env + 0x16) = (s16)(*(s16 *)(env + 0x16) + *(s16 *)(env + 0x1a));
+                if (*(s16 *)(env + 0x16) <= *(s16 *)(env + 0x18)) {
+                    *(s16 *)(env + 0x16) = *(s16 *)(env + 0x18);
+                }
+            }
+
+            if (*(s16 *)(env + 0x1c) == 1) {
+                *(s16 *)(env + 0x1e) = (s16)(*(s16 *)(env + 0x1e) + *(s16 *)(env + 0x22));
+                if (*(s16 *)(env + 0x1e) >= *(s16 *)(env + 0x20)) {
+                    *(s16 *)(env + 0x1e) = *(s16 *)(env + 0x20);
+                }
+            }
+            if (*(s16 *)(env + 0x1c) == 2) {
+                *(s16 *)(env + 0x1e) = (s16)(*(s16 *)(env + 0x1e) + *(s16 *)(env + 0x22));
+                if (*(s16 *)(env + 0x1e) <= *(s16 *)(env + 0x20)) {
+                    *(s16 *)(env + 0x1e) = *(s16 *)(env + 0x20);
+                }
+            }
+
+            if (*(s16 *)(env + 0x2c) == 1) {
+                *(s16 *)(env + 0x2e) = (s16)(*(s16 *)(env + 0x2e) + *(s16 *)(env + 0x32));
+                if (*(s16 *)(env + 0x2e) >= *(s16 *)(env + 0x30)) {
+                    *(s16 *)(env + 0x2e) = *(s16 *)(env + 0x30);
+                }
+            }
+            if (*(s16 *)(env + 0x2c) == 2) {
+                *(s16 *)(env + 0x2e) = (s16)(*(s16 *)(env + 0x2e) + *(s16 *)(env + 0x32));
+                if (*(s16 *)(env + 0x2e) <= *(s16 *)(env + 0x30)) {
+                    *(s16 *)(env + 0x2e) = *(s16 *)(env + 0x30);
+                }
+            }
+
+            if (!(workFlags[0x36] & 4U)) {
+                {
+                u32 id = *(u32 *)(env + 4);
+                if (id != 0xffffffffU) {
+                    u8 *sp = sfxBase + (id & 0xffffU) * 0x3c;
+                    if (*(u32 *)sp != 0) {
+                        u32 hi = id >> 16;
+                        if (hi == 0xffffU || *(u16 *)(sp + 0x1c) == hi) {
+                            sp[0xc] = 0;
+                        }
+                    }
+                }
+            }
+            }
+
+            if (env[9] == 2 && (workFlags[0x36] & 0x10U)) {
+                if (*(u32 *)(marioGetPtr() + 4) & 0x100U) {
+                    *(s16 *)(env + 0x26) = (s16)(*(s16 *)(env + 0x26) + 0x500);
+                    if (*(s16 *)(env + 0x26) >= 0x6400) {
+                        *(s16 *)(env + 0x26) = 0x6400;
+                    }
+                } else {
+                    *(s16 *)(env + 0x26) = (s16)(*(s16 *)(env + 0x26) - 0x500);
+                    if (*(s16 *)(env + 0x26) <= 0) {
+                        *(s16 *)(env + 0x26) = 0;
+                    }
+                }
+            }
+        }
+    }
+}
+
+
+#pragma dont_inline on
+u8 func_8023d2b8(u8 * p) {
+    u8 vol = (u8)((s32)(p[8] * *(s8 *)(*(u8 **)p + 8)) / 127);
+    if (*(s16 *)(p + 0xc) != 0) {
+        vol = (u8)((((s32)vol * *(s16 *)(p + 0xe)) / 100) >> 8);
+    }
+    if (*(s16 *)(p + 0x14) != 0) {
+        vol = (u8)((((s32)vol * *(s16 *)(p + 0x16)) / 100) >> 8);
+    }
+    if (*(s16 *)(p + 0x1c) != 0) {
+        vol = (u8)((((s32)vol * *(s16 *)(p + 0x1e)) / 100) >> 8);
+    }
+    if (p[9] == 2) {
+        vol = (u8)((((s32)vol * *(s16 *)(p + 0x26)) / 100) >> 8);
+    }
+    if (*(s16 *)(p + 0x2c) != 0) {
+        vol = (u8)((((s32)vol * *(s16 *)(p + 0x2e)) / 100) >> 8);
+    }
+    return vol;
+}
+#pragma dont_inline reset
+
+
+extern void func_803076d4(void *, void *, u32, s32, s32, s32);
+
+typedef void (*SndVtablePauseFn)(void *, s32, s32);
+typedef void (*SndVtableVolFn)(void *, f32, s32);
+typedef void (*SndVtableFloatFn)(void *, f32);
+
+s32 spsndBGMOn_f_d(u32 flags, const char * name, s32 fadeTime) {
+    u8 * base = (u8 *)&lbl_80532d10;
+    u16 ctrlFlags = *(u16 *)((base + 0xce0) + 0x6c);
+    u32 opt;
+    u32 ch;
+    u8 * tbl;
+    s32 i;
+    u8 * bgm;
+
+    if (!(ctrlFlags & 8)) {
+        return 0;
+    }
+    if (ctrlFlags & 0x400) {
+        return 0;
+    }
+
+    opt = (u32)flags & 0xf0U;
+    ch = (u32)flags & 0x0fU;
+    if (name == NULL) {
+        *(u32 *)((base + 0xce0) + ch * 4 + 0x34) = 0;
+        *(u32 *)((base + 0xce0) + ch * 4 + 0x28) = 0;
+        return 0;
+    }
+
+    tbl = (u8 *)lbl_805aea18;
+    for (i = 0; i < 0x96; i++, tbl += 0xc) {
+        if (*(const char **)tbl == NULL) {
+            tbl = NULL;
+            break;
+        }
+        if (strcmp(*(const char **)tbl, name) == 0) {
+            break;
+        }
+    }
+    if (i >= 0x96) {
+        tbl = NULL;
+    }
+    if (tbl == NULL) {
+        return 0;
+    }
+
+    bgm = base + 0x2d0 + ch * 0x28;
+    if (*(u8 **)bgm != NULL) {
+        if (*(u8 **)bgm == tbl && (opt & 0x20) && *(s16 *)(bgm + 0x10) == 3) {
+            func_8023cc9c((s32)ch, 1000);
+            return 1;
+        }
+        if (*(u8 **)bgm == tbl && !(opt & 0x10)) {
+            return 1;
+        }
+        {
+            void * h = *(void **)(bgm + 4);
+            s32 frames = (s32)(500.0f / (1000.0f / (f32)(*(s32 *)((u8 *)gp + 4))));
+            if (h != NULL) {
+                SndVtableStopFn fn = *(SndVtableStopFn *)(*(u8 **)h + 0x18);
+                fn(h, frames);
+            }
+        }
+        *(u32 *)((base + 0xce0) + ch * 4 + 0x34) = *(u32 *)(*(u8 **)bgm);
+    }
+
+    *(u8 **)bgm = tbl;
+    bgm[8] = 0x7f;
+    bgm[9] = tbl[9];
+    *(u32 *)((base + 0xce0) + ch * 4 + 0x28) = *(u32 *)tbl;
+    *(u16 *)(bgm + 0xe) = 1;
+    if (tbl[10] & 8) {
+        *(u16 *)(bgm + 0xe) |= 0x800;
+    }
+
+    func_803076d4(base + 0x1a8 + 0xc, bgm + 4, *(u16 *)(tbl + 4), 0, 0, 0);
+    if (*(void **)(bgm + 4) == NULL) {
+        *(u32 *)bgm = 0;
+        *(u32 *)((base + 0xce0) + ch * 4 + 0x28) = 0;
+        return 0;
+    }
+
+    {
+        void * h = *(void **)(bgm + 4);
+        if (h != NULL) {
+            SndVtablePauseFn fn = *(SndVtablePauseFn *)(*(u8 **)h + 0x1c);
+            fn(h, 1, 0);
+        }
+    }
+
+    if (*(u16 *)((base + 0xce0) + 0x6c) & 1) {
+        s32 v = tbl[8];
+        if (v < 0) v = 0;
+        if (v > 0x7f) v = 0x7f;
+        {
+            void * h = *(void **)(bgm + 4);
+            f32 vf = (f32)v / 127.0f;
+            if (h != NULL) {
+                SndVtableVolFn fn = *(SndVtableVolFn *)(*(u8 **)h + 0x38);
+                fn(h, vf, 0);
+            }
+        }
+    } else {
+        void * h = *(void **)(bgm + 4);
+        f32 vf = (f32)0 / 127.0f;
+        if (h != NULL) {
+            SndVtableVolFn fn = *(SndVtableVolFn *)(*(u8 **)h + 0x38);
+            fn(h, vf, 0);
+        }
+    }
+
+    {
+        s32 pan = bgm[9];
+        void * h;
+        f32 pf;
+        if (pan < 0) pan = 0;
+        if (pan > 0x7f) pan = 0x7f;
+        pf = (f32)(pan - 0x40) * 0.015625f;
+        h = *(void **)(bgm + 4);
+        if (h != NULL) {
+            SndVtableFloatFn fn = *(SndVtableFloatFn *)(*(u8 **)h + 0x40);
+            fn(h, pf);
+        }
+    }
+
+    {
+        f32 sf = (f32)(0 - 0x40) * 0.015625f;
+        void * h = *(void **)(bgm + 4);
+        if (h != NULL) {
+            SndVtableFloatFn fn = *(SndVtableFloatFn *)(*(u8 **)h + 0x44);
+            fn(h, sf);
+        }
+    }
+
+    if (fadeTime != 0) {
+        *(s16 *)(bgm + 0x10) = 1;
+        *(s16 *)(bgm + 0x12) = 0;
+        *(s16 *)(bgm + 0x14) = 0x6400;
+        *(s16 *)(bgm + 0x16) = (s16)((f32)0x6400 / ((f32)fadeTime / (1000.0f / (f32)(*(s32 *)((u8 *)gp + 4)))));
+        if (*(s16 *)(bgm + 0x16) == 0) {
+            *(s16 *)(bgm + 0x16) = (s16)(*(s16 *)(bgm + 0x14) - *(s16 *)(bgm + 0x12));
+        }
+    } else {
+        *(s16 *)(bgm + 0x10) = 0;
+    }
+
+    *(s16 *)(bgm + 0x18) = 0;
+    *(s16 *)(bgm + 0x20) = 0;
+    return 1;
+}
+
+
+extern u8 lbl_80532d10[];
+extern void *__memAlloc(s32 heap, u32 size);
+extern void func_802fbf10(void *arc, const char *path);
+extern void func_802fc1f8(void *arc, void *buf, u32 sz);
+extern void func_802fc280(void *arc, void *buf, u32 sz);
+extern u32 func_803045bc(void *player, void *arc);
+extern u32 func_803046ec(void *player, void *arc);
+extern void func_803044e4(void *player, void *arc, void *p1, u32 s1, void *p2, u32 s2);
+extern void func_8030613c(void *heap, void *buf, u32 sz);
+extern void func_80305c34(void *player, const char *group, void *heap, s32 flag);
+
+s32 func_802380b8(void);
+s32 func_802380b8(void) {
+    u8 *base = lbl_80532d10;
+    u8 *arc = base + 0xc;
+    u32 sz1, sz2, s3, s4;
+    void *p4, *p3;
+    u8 *sub;
+
+    func_802fbf10(arc, "/sound/wiimario_snd.brsar");
+    sz1 = *(u32 *)(arc + 0x124);
+    func_802fc1f8(arc, __memAlloc(6, sz1), sz1);
+    sz2 = *(u32 *)(arc + 0x11c);
+    func_802fc280(arc, __memAlloc(6, sz2), sz2);
+    s3 = func_803045bc(base + 0x1a8, arc);
+    s4 = func_803046ec(base + 0x1a8, arc);
+    p4 = __memAlloc(6, s4);
+    p3 = __memAlloc(6, s3);
+    func_803044e4(base + 0x1a8, arc, p3, s3, p4, s4);
+    func_8030613c(base + 0x294, __memAlloc(6, 0xea6000), 0xea6000);
+    func_80305c34(base + 0x1a8, "GROUP_OPN", base + 0x294, 0);
+    sub = base + 0xce0;
+    *(u16 *)(sub + 0x6c) |= 0x1008;
+    func_80305c34(base + 0x1a8, "GROUP_SE1", base + 0x294, 0);
+    func_80305c34(base + 0x1a8, "GROUP_SE4", base + 0x294, 0);
+    func_80305c34(base + 0x1a8, "GROUP_SE6", base + 0x294, 0);
+    func_80305c34(base + 0x1a8, "GROUP_SE3", base + 0x294, 0);
+    func_80305c34(base + 0x1a8, "GROUP_SE5", base + 0x294, 0);
+    *(u16 *)(sub + 0x6c) |= 8;
+    return 0;
+}
+
+
+void func_8023dc94(u8 group, s32 vol, s32 fadeMsec);
+void func_8023de90(u8 group, s32 vol, s32 fadeMsec);
+void func_8023e08c(u8 group, s32 vol, s32 fadeMsec);
+void func_8023b858(u32 handle, s32 vol, s32 fadeMsec);
+
+void func_8023dc94(u8 group, s32 vol, s32 fadeMsec) {
+    SndEnvPlayer * p = lbl_805337e8;
+    s32 i;
+    vol <<= 8;
+    for (i = 0; i < 10; i++, p++) {
+        if (p->entry != NULL && p->group == group) {
+            if (p->fadeState1 == 0) {
+                p->fadeCur1 = 0x6400;
+            }
+            if (p->fadeCur1 < (s16)vol) {
+                p->fadeCur1 = (s16)vol;
+            }
+            p->fadeState1 = 2;
+            p->fadeTarget1 = (s16)vol;
+            p->fadeStep1 = (s16)((f32)((s16)vol - p->fadeCur1) / ((f32)(s32)fadeMsec / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+            if (p->fadeStep1 >= 0) {
+                p->fadeStep1 = 0;
+                p->fadeCur1 = p->fadeTarget1;
+            }
+        }
+    }
+}
+
+void func_8023de90(u8 group, s32 vol, s32 fadeMsec) {
+    SndEnvPlayer * p = lbl_805337e8;
+    s32 i;
+    vol <<= 8;
+    for (i = 0; i < 10; i++, p++) {
+        if (p->entry != NULL && p->group == group) {
+            if (p->fadeState2 == 0) {
+                p->fadeCur2 = 0x6400;
+            }
+            if (p->fadeCur2 < (s16)vol) {
+                p->fadeCur2 = (s16)vol;
+            }
+            p->fadeState2 = 2;
+            p->fadeTarget2 = (s16)vol;
+            p->fadeStep2 = (s16)((f32)((s16)vol - p->fadeCur2) / ((f32)(s32)fadeMsec / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+            if (p->fadeStep2 >= 0) {
+                p->fadeStep2 = 0;
+                p->fadeCur2 = p->fadeTarget2;
+            }
+        }
+    }
+}
+
+void func_8023e08c(u8 group, s32 vol, s32 fadeMsec) {
+    SndEnvPlayer * p = lbl_805337e8;
+    s32 i;
+    vol <<= 8;
+    for (i = 0; i < 10; i++, p++) {
+        if (p->entry != NULL && p->group == group) {
+            if (*(s16 *)((u8 *)p + 0x2c) == 0) {
+                *(s16 *)((u8 *)p + 0x2e) = 0x6400;
+            }
+            if (*(s16 *)((u8 *)p + 0x2e) < (s16)vol) {
+                *(s16 *)((u8 *)p + 0x2e) = (s16)vol;
+            }
+            *(s16 *)((u8 *)p + 0x2c) = 2;
+            *(s16 *)((u8 *)p + 0x30) = (s16)vol;
+            *(s16 *)((u8 *)p + 0x32) = (s16)((f32)((s16)vol - *(s16 *)((u8 *)p + 0x2e)) / ((f32)(s32)fadeMsec / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+            if (*(s16 *)((u8 *)p + 0x32) >= 0) {
+                *(s16 *)((u8 *)p + 0x32) = 0;
+                *(s16 *)((u8 *)p + 0x2e) = *(s16 *)((u8 *)p + 0x30);
+            }
+        }
+    }
+}
+
+bool func_8023db5c(s32 player, s32 fadeMsec) {
+    SndEnvPlayer * p = lbl_805337e8;
+    s32 i;
+    for (i = 0; i < 10; i++, p++) {
+        if (p->entry != NULL && p->group == (u32)player) {
+            if (fadeMsec != 0) {
+                if (*(s16 *)((u8 *)p + 0xc) != 2) {
+                    *(s16 *)((u8 *)p + 0xc) = 2;
+                    *(s16 *)((u8 *)p + 0xe) = 0x6400;
+                    *(s16 *)((u8 *)p + 0x10) = 0;
+                }
+                *(s16 *)((u8 *)p + 0x12) = (s16)((f32)(0 - *(s16 *)((u8 *)p + 0xe)) / ((f32)(s32)fadeMsec / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+                if (*(s16 *)((u8 *)p + 0x12) >= 0) {
+                    *(s16 *)((u8 *)p + 0x12) = 0;
+                    *(s16 *)((u8 *)p + 0xe) = *(s16 *)((u8 *)p + 0x10);
+                }
+            } else {
+                *(s16 *)((u8 *)p + 0xc) = 2;
+                *(s16 *)((u8 *)p + 0xe) = 0x6400;
+                *(s16 *)((u8 *)p + 0x10) = 0;
+                *(s16 *)((u8 *)p + 0x12) = -0x6400;
+                if (*(s16 *)((u8 *)p + 0x12) >= 0) {
+                    *(s16 *)((u8 *)p + 0x12) = 0;
+                    *(s16 *)((u8 *)p + 0xe) = *(s16 *)((u8 *)p + 0x10);
+                }
+            }
+        }
+    }
+    return true;
+}
+
+void func_8023b858(u32 handle, s32 vol, s32 fadeMsec) {
+    s32 target;
+    SndSfxPlayer * p;
+    u32 id;
+    if (handle == 0xffffffffU) {
+        return;
+    }
+    p = &lbl_80533068[handle & 0xffffU];
+    if (p->sfxEntry == NULL) {
+        return;
+    }
+    id = handle >> 16;
+    if (id != 0xffffU && p->id != id) {
+        return;
+    }
+    if (p->fadeState == 0) {
+        p->fadeCur = 0x6400;
+    }
+    target = vol << 8;
+    if (p->fadeCur < (s16)target) {
+        p->fadeCur = (s16)target;
+    }
+    p->fadeState = 2;
+    p->fadeTarget = (s16)target;
+    p->fadeStep = (s16)((f32)((s16)target - p->fadeCur) / ((f32)(s32)fadeMsec / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+    if (p->fadeStep >= 0) {
+        p->fadeStep = 0;
+        p->fadeCur = p->fadeTarget;
+    }
+}
+
+bool spsndBGMOff_f_d(s32 player, u32 fadeoutTime) {
+    u16 flags = *(u16 *)(lbl_805339f0 + 0x6c);
+    SndBgmPlayer * p;
+    if (!(flags & 8)) {
+        return false;
+    }
+    if (flags & 0x400) {
+        return false;
+    }
+    p = &lbl_80532fe0[player];
+    if (p->bgmEntry == NULL) {
+        return false;
+    }
+    if (fadeoutTime != 0) {
+        if (*(s16 *)((u8 *)p + 0x10) != 2) {
+            *(s16 *)((u8 *)p + 0x12) = 0x6400;
+        }
+        *(s16 *)((u8 *)p + 0x10) = 2;
+        *(s16 *)((u8 *)p + 0x14) = 0;
+        *(s16 *)((u8 *)p + 0x16) = (s16)((f32)(0 - *(s16 *)((u8 *)p + 0x12)) / ((f32)(s32)fadeoutTime / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+        if (*(s16 *)((u8 *)p + 0x16) >= 0) {
+            *(s16 *)((u8 *)p + 0x16) = 0;
+            *(s16 *)((u8 *)p + 0x12) = *(s16 *)((u8 *)p + 0x14);
+        }
+    } else {
+        if (*(s16 *)((u8 *)p + 0x10) != 2) {
+            *(s16 *)((u8 *)p + 0x12) = 0x6400;
+        }
+        *(s16 *)((u8 *)p + 0x10) = 2;
+        *(s16 *)((u8 *)p + 0x14) = 0;
+        *(s16 *)((u8 *)p + 0x16) = (s16)(0 - *(s16 *)((u8 *)p + 0x12));
+        if (*(s16 *)((u8 *)p + 0x16) >= 0) {
+            *(s16 *)((u8 *)p + 0x16) = 0;
+            *(s16 *)((u8 *)p + 0x12) = *(s16 *)((u8 *)p + 0x14);
+        }
+    }
+    return true;
+}
+
+
+extern u8 *marioGetPtr(void);
+
+
+extern s32 func_803026a4(void *a, u16 b);
+extern void func_8030afec(void *outHandle, void *soundHandlePtr);
+extern void func_80309160(void *strm, void *outInfo);
+extern void func_8030b0f4(void *handle);
+
+static inline s32 bgmIsPrepared(void *h) {
+    if (h != NULL && ((s32 (*)(void *))(*(void ***)h)[0x2c / 4])(h)) {
+        return 1;
+    }
+    return 0;
+}
+
+static inline s32 bgmIsPaused(void *h) {
+    if (h != NULL && ((s32 (*)(void *))(*(void ***)h)[0x30 / 4])(h)) {
+        return 1;
+    }
+    return 0;
+}
+
+static inline void bgmPause(void *h, s32 pause, s32 fade) {
+    if (h != NULL) {
+        ((void (*)(void *, s32, s32))(*(void ***)h)[0x1c / 4])(h, pause, fade);
+    }
+}
+
+static inline void bgmStop(void *h, s32 fade) {
+    if (h != NULL) {
+        ((void (*)(void *, s32))(*(void ***)h)[0x18 / 4])(h, fade);
+    }
+}
+
+static inline void bgmSetVolume(void *h, f32 vol, s32 frames) {
+    if (h != NULL) {
+        ((void (*)(void *, f32, s32))(*(void ***)h)[0x38 / 4])(h, vol, frames);
+    }
+}
+
+static inline void bgmSetPitch(void *h, f32 pitch) {
+    if (h != NULL) {
+        ((void (*)(void *, f32))(*(void ***)h)[0x3c / 4])(h, pitch);
+    }
+}
+
+
+typedef struct SndSubWork {
+    u8 pad[0x68];
+    u16 pitch;    /* 0x68 */
+    u16 volScale; /* 0x6a */
+    u16 flags;    /* 0x6c */
+} SndSubWork;
+
+typedef struct SndGlobalLayout {
+    u8 pad0[0x2d0];
+    u8 bgm[3 * 0x28];  /* 0x2d0 */
+    u8 pad1[0x10];
+    u8 sfx[32 * 0x3c]; /* 0x358 */
+    u8 env[10 * 0x34]; /* 0xad8 */
+    SndSubWork work;   /* 0xce0 */
+} SndGlobalLayout;
+
+void spsndBGMMain(void);
+void spsndBGMMain(void) {
+    SndGlobalLayout *g = (SndGlobalLayout *)lbl_80532d10;
+    u8 *base = (u8 *)g;
+    u8 *bgm;
+    s32 i;
+    u32 mFlags = *(u32 *)((u8 *)marioGetPtr() + 0x10);
+
+    if (mFlags & 0x400U) {
+        u16 v = (u16)(g->work.pitch + 500);
+        g->work.pitch = v;
+        if (v >= 0xac44U) {
+            g->work.pitch = 0xac44U;
+        }
+    } else if (mFlags & 0x800U) {
+        u16 v = (u16)(g->work.pitch - 500);
+        g->work.pitch = v;
+        if (v < 0x2b11U) {
+            g->work.pitch = 0x2b11U;
+        }
+        {
+            u16 v2 = (u16)(g->work.volScale + 1);
+            g->work.volScale = v2;
+            if (v2 > 120U) {
+                g->work.volScale = 120U;
+            }
+        }
+    } else {
+        if (g->work.pitch < 0x5622U) {
+            u16 v = (u16)(g->work.pitch + 500);
+            g->work.pitch = v;
+            if (v > 0x5622U) {
+                g->work.pitch = 0x5622U;
+            }
+        }
+        if (g->work.pitch > 0x5622U) {
+            u16 v = (u16)(g->work.pitch - 500);
+            g->work.pitch = v;
+            if (v < 0x5622U) {
+                g->work.pitch = 0x5622U;
+            }
+        }
+        if (g->work.volScale > 100U) {
+            u16 v = (u16)(g->work.volScale - 1);
+            g->work.volScale = v;
+            if (v < 100U) {
+                g->work.volScale = 100U;
+            }
+        }
+    }
+
+    bgm = base + 0x2d0;
+    for (i = 0; i < 3; i++, bgm += 0x28) {
+        if (*(void **)bgm == NULL) {
+            continue;
+        }
+        {
+            s32 active;
+            if (*(void **)bgm == NULL) {
+                active = 0;
+            } else {
+                active = *(void **)(bgm + 4) != NULL;
+            }
+            if (!active) {
+                *(void **)bgm = NULL;
+                continue;
+            }
+        }
+        if (!bgmIsPrepared(*(void **)(bgm + 4))) {
+            continue;
+        }
+        if (*(u16 *)(bgm + 0xe) & 1U) {
+            if (func_803026a4(base + 0xc, *(u16 *)(*(u8 **)bgm + 4)) == 2) {
+                void *strmHandle;
+                func_8030afec(&strmHandle, bgm + 4);
+                if (strmHandle != NULL) {
+                    u32 info[4];
+                    func_80309160((u8 *)strmHandle + 0xd8, info);
+                    if (info[1] == 0xac44U) {
+                        bgmSetPitch(*(void **)(bgm + 4), (0.5f * (f32)(s32)0x5622) / 22050.0f);
+                    }
+                    func_8030b0f4(&strmHandle);
+                }
+                *(u16 *)(bgm + 0xe) = (u16)(*(u16 *)(bgm + 0xe) & ~1U);
+                func_8030b0f4(&strmHandle);
+            } else {
+                *(u16 *)(bgm + 0xe) = (u16)(*(u16 *)(bgm + 0xe) & ~1U);
+            }
+        }
+
+        if (*(s16 *)(bgm + 0x10) != 3 && bgmIsPaused(*(void **)(bgm + 4))) {
+            bgmPause(*(void **)(bgm + 4), 0, 0);
+        }
+
+        if (*(s16 *)(bgm + 0x10) == 1) {
+            *(s16 *)(bgm + 0x12) = (s16)(*(s16 *)(bgm + 0x12) + *(s16 *)(bgm + 0x16));
+            if (*(s16 *)(bgm + 0x12) >= *(s16 *)(bgm + 0x14)) {
+                *(s16 *)(bgm + 0x12) = *(s16 *)(bgm + 0x14);
+                *(s16 *)(bgm + 0x10) = 0;
+            }
+        }
+        if (*(s16 *)(bgm + 0x10) == 2) {
+            *(s16 *)(bgm + 0x12) = (s16)(*(s16 *)(bgm + 0x12) + *(s16 *)(bgm + 0x16));
+            if (*(s16 *)(bgm + 0x12) <= 0) {
+                *(s16 *)(bgm + 0x12) = 0;
+                if (*(void **)bgm != NULL) {
+                    bgmStop(*(void **)(bgm + 4), 1);
+                    *(void **)bgm = NULL;
+                }
+                continue;
+            }
+        }
+        if (*(s16 *)(bgm + 0x10) == 3) {
+            *(s16 *)(bgm + 0x12) = (s16)(*(s16 *)(bgm + 0x12) + *(s16 *)(bgm + 0x16));
+            if (*(s16 *)(bgm + 0x12) <= 0) {
+                *(s16 *)(bgm + 0x12) = 0;
+                bgmPause(*(void **)(bgm + 4), 1, 0);
+                continue;
+            }
+        }
+        if (*(s16 *)(bgm + 0x10) == 4) {
+            if (bgmIsPaused(*(void **)(bgm + 4))) {
+                bgmPause(*(void **)(bgm + 4), 0, 0);
+            }
+            *(s16 *)(bgm + 0x12) = (s16)(*(s16 *)(bgm + 0x12) + *(s16 *)(bgm + 0x16));
+            if (*(s16 *)(bgm + 0x12) >= *(s16 *)(bgm + 0x14)) {
+                *(s16 *)(bgm + 0x12) = *(s16 *)(bgm + 0x14);
+                *(s16 *)(bgm + 0x10) = 0;
+            }
+        }
+
+        if (*(s16 *)(bgm + 0x18) == 1) {
+            *(s16 *)(bgm + 0x1a) = (s16)(*(s16 *)(bgm + 0x1a) + *(s16 *)(bgm + 0x1e));
+            if (*(s16 *)(bgm + 0x1a) >= *(s16 *)(bgm + 0x1c)) {
+                *(s16 *)(bgm + 0x1a) = *(s16 *)(bgm + 0x1c);
+            }
+        }
+        if (*(s16 *)(bgm + 0x18) == 2) {
+            *(s16 *)(bgm + 0x1a) = (s16)(*(s16 *)(bgm + 0x1a) + *(s16 *)(bgm + 0x1e));
+            if (*(s16 *)(bgm + 0x1a) <= *(s16 *)(bgm + 0x1c)) {
+                *(s16 *)(bgm + 0x1a) = *(s16 *)(bgm + 0x1c);
+            }
+        }
+
+        if (*(s16 *)(bgm + 0x20) == 1) {
+            *(s16 *)(bgm + 0x22) = (s16)(*(s16 *)(bgm + 0x22) + *(s16 *)(bgm + 0x26));
+            if (*(s16 *)(bgm + 0x22) >= *(s16 *)(bgm + 0x24)) {
+                *(s16 *)(bgm + 0x22) = *(s16 *)(bgm + 0x24);
+            }
+        }
+        if (*(s16 *)(bgm + 0x20) == 2) {
+            *(s16 *)(bgm + 0x22) = (s16)(*(s16 *)(bgm + 0x22) + *(s16 *)(bgm + 0x26));
+            if (*(s16 *)(bgm + 0x22) <= *(s16 *)(bgm + 0x24)) {
+                *(s16 *)(bgm + 0x22) = *(s16 *)(bgm + 0x24);
+            }
+        }
+
+        {
+            s32 volScale = 100;
+            if (*(u16 *)(bgm + 0xe) & 0x800U) {
+                s32 pitchVal = g->work.pitch;
+                if (pitchVal < 0x2b11) {
+                    pitchVal = 0x2b11;
+                }
+                if (pitchVal > 0xac44) {
+                    pitchVal = 0xac44;
+                }
+                bgmSetPitch(*(void **)(bgm + 4), (0.5f * (f32)pitchVal) / 22050.0f);
+                volScale = g->work.volScale;
+            }
+            if (g->work.flags & 1U) {
+                u8 vol = bgm[8];
+                if (*(u8 **)bgm != NULL) {
+                    vol = (u8)(((s32)vol * (*(u8 **)bgm)[8]) / 127);
+                }
+                if (*(s16 *)(bgm + 0x10) != 0) {
+                    vol = (u8)((((s32)vol * *(s16 *)(bgm + 0x12)) / 100) >> 8);
+                }
+                if (*(s16 *)(bgm + 0x18) != 0) {
+                    vol = (u8)((((s32)vol * *(s16 *)(bgm + 0x1a)) / 100) >> 8);
+                }
+                if (*(s16 *)(bgm + 0x20) != 0) {
+                    vol = (u8)((((s32)vol * *(s16 *)(bgm + 0x22)) / 100) >> 8);
+                }
+                {
+                    s32 finalVol = (volScale * (s32)vol) / 100;
+                    s32 clamped = finalVol;
+                    if (clamped < 0) clamped = 0;
+                    if (clamped > 127) clamped = 127;
+                    bgmSetVolume(*(void **)(bgm + 4), (f32)clamped / 127.0f, 0);
+                    if (finalVol == 0) {
+                        bgmPause(*(void **)(bgm + 4), 1, 0);
+                    } else if (bgmIsPaused(*(void **)(bgm + 4))) {
+                        bgmPause(*(void **)(bgm + 4), 0, 0);
+                    }
+                }
+            } else {
+                s32 zero = 0;
+                bgmSetVolume(*(void **)(bgm + 4), (f32)zero / 127.0f, 0);
+                bgmPause(*(void **)(bgm + 4), 1, 0);
+            }
+        }
+    }
+}
+
+
+extern u8 WPADGetSpeakerVolume(void);
+extern struct { const char *name; s32 vol; } lbl_80344148[];
+extern u8 * lbl_805aea20;
+extern u8 lbl_805aea28[4];
+extern void * lbl_80508868[];
+extern void * camGetPtr(s32);
+extern s32 camCheck3d(s32);
+extern double sqrt(double);
+extern double sin(double);
+extern double cos(double);
+extern void func_80306034(void *);
+extern void __dl__FPv(void *);
+
+s8 func_802388f4(u8 *ch);
+u32 func_80238b04(u8 *ch);
+void func_8023b38c(u32 id, u32 fadeMs);
+void * func_8023c484(void *p, s32 del);
+s32 func_8023cab4(s32 idx, s32 fadeMs);
+s32 func_8023cc9c(s32 idx, s32 fadeMs);
+void func_8023d218(s32 idx, s32 rate);
+s32 spsndENVOn_f_d(u32 id, const char *name, s32 fadeMs);
+void * func_8023e2ac(void *p, s32 del);
+void * func_8023e334(void *p, s32 del);
+void * func_8023e3b8(void *p, s32 del);
+
+s8 func_802388f4(u8 *ch) {
+    u16 flags = *(u16 *)(ch + 0x1e);
+    s32 vol = ((s32)ch[0xc] * (s32)*(s8 *)(*(u8 **)ch + 9)) / 127;
+    vol = ((s32)ch[0xd] * vol) / 100;
+    if (!(flags & 4) && *(s16 *)(ch + 0x2c) != 0) {
+        vol = ((vol * (s32)*(s16 *)(ch + 0x2e)) / 100) >> 8;
+    }
+    if (!(flags & 0x80) && *(s16 *)(ch + 0x34) != 0) {
+        vol = ((vol * (s32)*(s16 *)(ch + 0x36)) / 100) >> 8;
+    }
+    if (flags & 0x400) {
+        vol = ((vol * (s32)*(s16 *)(((u8 *)lbl_805339f0) + 0x42)) / 100) >> 8;
+    }
+    if (flags & 0x4000) {
+        vol = ((vol * (s32)*(s16 *)(((u8 *)lbl_805339f0) + 0x52)) / 100) >> 8;
+    }
+    if (flags & 0x8000) {
+        vol = ((vol * (s32)*(s16 *)(((u8 *)lbl_805339f0) + 0x5a)) / 100) >> 8;
+    }
+    if (flags & 0x100) {
+        vol = (vol * 0x73) / 100;
+    }
+    if ((flags & 8) && WPADGetSpeakerVolume() == 0) {
+        u8 *ent;
+        u32 i;
+        for (i = 0; i < 0x1c; i++) {
+            ent = *(u8 **)ch;
+            if (strcmp(*(const char **)ent, lbl_80344148[i].name) == 0) {
+                vol = (vol * lbl_80344148[i].vol) / (s32)*(s8 *)(ent + 9);
+            }
+        }
+    }
+    if (vol > 0x7f) {
+        vol = 0x7f;
+    }
+    return (s8)vol;
+}
+
+u32 func_80238b04(u8 *ch) {
+    u8 *mp = (u8 *)marioGetPtr();
+    u8 *cam = (u8 *)camGetPtr(5);
+    f32 posX = *(f32 *)(ch + 0x20);
+    f32 posY = *(f32 *)(ch + 0x24);
+    f32 posZ = *(f32 *)(ch + 0x28);
+    f32 p1x = *(f32 *)(((u8 *)lbl_805339f0) + 0xc);
+    f32 p1y = *(f32 *)(((u8 *)lbl_805339f0) + 0x10);
+    f32 p1z = *(f32 *)(((u8 *)lbl_805339f0) + 0x14);
+    f32 p2x = *(f32 *)(((u8 *)lbl_805339f0) + 0x18);
+    f32 p2y = *(f32 *)(((u8 *)lbl_805339f0) + 0x1c);
+    f32 p2z = *(f32 *)(((u8 *)lbl_805339f0) + 0x20);
+    f32 yaw = *(f32 *)(((u8 *)lbl_805339f0) + 0x24);
+    s32 vol, pan, surr;
+
+    if (*(u16 *)(ch + 0x1e) & 0x40) {
+        pan = 0x40;
+        surr = 0x40;
+        vol = func_802388f4(ch);
+    } else {
+        f32 maxDist = (f32)*(s16 *)(ch + 0x1a);
+        s32 useWide = 1;
+        f32 midX, midY, midZ, d, panRange, rad, dx, dz, rx, rz, dist;
+
+        if (!camCheck3d(5)) {
+            maxDist = (60.0f * maxDist) / 100.0f;
+            if ((s32)yaw < 2 || (s32)yaw > 0x166) {
+                if (!(*(u16 *)(ch + 0x1e) & 0x1000)) {
+                    posZ = p1z;
+                }
+            } else if ((s32)yaw < 0xb6 && (s32)yaw > 0xb2) {
+                if (!(*(u16 *)(ch + 0x1e) & 0x1000)) {
+                    posZ = p1z;
+                }
+            } else if ((s32)yaw < 0x5c && (s32)yaw > 0x58) {
+                if (!(*(u16 *)(ch + 0x1e) & 0x1000)) {
+                    posX = p1x;
+                }
+            } else if ((s32)yaw < 0x110 && (s32)yaw > 0x10c) {
+                if (!(*(u16 *)(ch + 0x1e) & 0x1000)) {
+                    posX = p1x;
+                }
+            }
+            if (*(f32 *)(cam + 0xec) < 0.9f) {
+                useWide = 0;
+            }
+        }
+
+        midX = p1x + (p2x - p1x) * 0.5f;
+        midY = p1y + (p2y - p1y) * 0.5f;
+        midZ = p1z + (p2z - p1z) * 0.5f;
+        d = (f32)sqrt((f32)((p1x - p2x) * (p1x - p2x) + (p1y - p2y) * (p1y - p2y) + (p1z - p2z) * (p1z - p2z)));
+        if (d < 660.0f) {
+            d = 660.0f;
+        }
+        panRange = (300.0f * d) / 660.0f;
+        rad = 0.01745329238474369f * yaw;
+        dx = posX - midX;
+        dz = posZ - midZ;
+        rx = dx * (f32)cos(rad) + dz * (f32)sin(rad);
+        rz = -dx * (f32)sin(rad) + dz * (f32)cos(rad);
+        pan = (s32)(64.0f + (64.0f * rx) / panRange);
+        surr = (s32)(64.0f + (64.0f * rz) / panRange);
+        if (pan < 0) pan = 0;
+        if (pan > 0x7f) pan = 0x7f;
+        if (surr < 0) surr = 0;
+        if (surr > 0x7f) surr = 0x7f;
+
+        if (*(u32 *)mp & 0x40000000U) {
+            f32 scale;
+            switch (*(s8 *)(mp + 0x38)) {
+                case 0: scale = 200.0f; break;
+                case 3: scale = 200.0f; break;
+                case 1: scale = 300.0f; break;
+                case 2: scale = 500.0f; break;
+                default: scale = 100.0f; break;
+            }
+            maxDist = (maxDist * scale) / 100.0f;
+        }
+
+        vol = func_802388f4(ch);
+        if (!camCheck3d(5) && useWide != 0) {
+            dist = (f32)sqrt((f32)((posX - midX) * (posX - midX) + (posY - midY) * (posY - midY) + (posZ - midZ) * (posZ - midZ))) - 350.0f;
+            if (dist < 0.0f && dist > -350.0f) {
+                dist = 0.0f;
+            }
+            if (dist <= -350.0f) {
+                dist += 350.0f;
+            }
+        } else {
+            dist = (f32)sqrt((f32)((posX - midX) * (posX - midX) + (posY - midY) * (posY - midY) + (posZ - midZ) * (posZ - midZ))) - 150.0f;
+            if (dist < 0.0f && dist > -150.0f) {
+                dist = 0.0f;
+            }
+            if (dist <= -150.0f) {
+                dist += 150.0f;
+            }
+        }
+
+        if (*(s16 *)(ch + 0x1a) != 0) {
+            if (dist < 0.0f) {
+                dist = -dist;
+            }
+            if (dist > maxDist) {
+                dist = maxDist;
+            }
+            vol = (s32)(((f32)vol * ((127.0f * (maxDist - dist)) / maxDist)) / 127.0f);
+            if (vol > 0x7f) vol = 0x7f;
+            if (vol < 0) vol = 0;
+        }
+    }
+    lbl_805aea28[0] = (u8)vol;
+    lbl_805aea28[1] = (u8)pan;
+    lbl_805aea28[2] = (u8)surr;
+    return *(u32 *)lbl_805aea28;
+}
+
+void func_8023b38c(u32 id, u32 fadeMs) {
+    u8 *ch;
+    if (id == 0xffffffffU) {
+        return;
+    }
+    ch = ((u8 *)lbl_80533068) + (id & 0xffffU) * 0x3c;
+    if (*(void **)ch == NULL) {
+        return;
+    }
+    if ((id >> 16) != 0xffffU && *(u16 *)(ch + 0x1c) != (id >> 16)) {
+        return;
+    }
+    if (*(u16 *)(ch + 0x1e) & 0x200) {
+        return;
+    }
+    if (*(u16 *)(ch + 0x1e) & 1) {
+        *(void **)ch = NULL;
+        return;
+    }
+    if (fadeMs != 0) {
+        if (*(s16 *)(ch + 0x2c) != 2) {
+            *(s16 *)(ch + 0x2e) = 0x6400;
+        }
+        *(s16 *)(ch + 0x2c) = 2;
+        *(s16 *)(ch + 0x30) = 0;
+        *(s16 *)(ch + 0x32) = (s16)((f32)(-(s32)*(s16 *)(ch + 0x2e)) / ((f32)(s32)fadeMs / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+        if (*(s16 *)(ch + 0x32) >= 0) {
+            *(s16 *)(ch + 0x32) = 0;
+            *(s16 *)(ch + 0x2e) = *(s16 *)(ch + 0x30);
+        }
+    } else {
+        *(s16 *)(ch + 0x2c) = 2;
+        *(s16 *)(ch + 0x2e) = 0x6400;
+        *(s16 *)(ch + 0x30) = 0;
+        *(s16 *)(ch + 0x32) = -0x6400;
+    }
+}
+
+void * func_8023c484(void *p, s32 del) {
+    if (p != NULL) {
+        func_8030b0f4(p);
+        if (del > 0) {
+            __dl__FPv(p);
+        }
+    }
+    return p;
+}
+
+s32 func_8023cab4(s32 idx, s32 fadeMs) {
+    u16 fl = *(u16 *)(((u8 *)lbl_805339f0) + 0x6c);
+    u8 *bgm;
+    if (!(fl & 8)) return 0;
+    if (fl & 0x400) return 0;
+    bgm = ((u8 *)lbl_80532fe0) + idx * 0x28;
+    if (*(void **)bgm == NULL) return 0;
+    if (*(s16 *)(bgm + 0x10) == 2) {
+        *(s16 *)(bgm + 0x14) = 0;
+        *(s16 *)(bgm + 0x16) = (s16)((f32)(-(s32)*(s16 *)(bgm + 0x12)) / ((f32)(s32)fadeMs / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+        if (*(s16 *)(bgm + 0x16) >= 0) {
+            *(s16 *)(bgm + 0x16) = 0;
+            *(s16 *)(bgm + 0x12) = *(s16 *)(bgm + 0x14);
+        }
+        return 0;
+    }
+    if (fadeMs != 0) {
+        if (*(s16 *)(bgm + 0x10) != 4) {
+            *(s16 *)(bgm + 0x12) = 0x6400;
+        }
+        *(s16 *)(bgm + 0x10) = 3;
+        *(s16 *)(bgm + 0x14) = 0;
+        *(s16 *)(bgm + 0x16) = (s16)((f32)(-(s32)*(s16 *)(bgm + 0x12)) / ((f32)(s32)fadeMs / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+        if (*(s16 *)(bgm + 0x16) >= 0) {
+            *(s16 *)(bgm + 0x16) = 0;
+            *(s16 *)(bgm + 0x12) = *(s16 *)(bgm + 0x14);
+        }
+    } else {
+        *(s16 *)(bgm + 0x10) = 3;
+        *(s16 *)(bgm + 0x12) = 0x6400;
+        *(s16 *)(bgm + 0x14) = 0;
+        *(s16 *)(bgm + 0x16) = -0x6400;
+        if (*(s16 *)(bgm + 0x16) >= 0) {
+            *(s16 *)(bgm + 0x16) = 0;
+            *(s16 *)(bgm + 0x12) = *(s16 *)(bgm + 0x14);
+        }
+    }
+    return 1;
+}
+
+s32 func_8023cc9c(s32 idx, s32 fadeMs) {
+    u16 fl = *(u16 *)(((u8 *)lbl_805339f0) + 0x6c);
+    u8 *bgm;
+    if (!(fl & 8)) return 0;
+    if (fl & 0x400) return 0;
+    bgm = ((u8 *)lbl_80532fe0) + idx * 0x28;
+    if (*(void **)bgm == NULL) return 0;
+    if (*(s16 *)(bgm + 0x10) == 2) return 0;
+    if (fadeMs != 0) {
+        if (*(s16 *)(bgm + 0x10) != 4 && *(s16 *)(bgm + 0x10) != 3) {
+            *(s16 *)(bgm + 0x12) = 0;
+        }
+        *(s16 *)(bgm + 0x10) = 4;
+        *(s16 *)(bgm + 0x14) = 0x6400;
+        *(s16 *)(bgm + 0x16) = (s16)((f32)(0x6400 - (s32)*(s16 *)(bgm + 0x12)) / ((f32)(s32)fadeMs / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+        if (*(s16 *)(bgm + 0x16) <= 0) {
+            *(s16 *)(bgm + 0x16) = 0;
+            *(s16 *)(bgm + 0x12) = *(s16 *)(bgm + 0x14);
+        }
+    } else {
+        if (*(s16 *)(bgm + 0x10) != 4 && *(s16 *)(bgm + 0x10) != 3) {
+            *(s16 *)(bgm + 0x12) = 0;
+        }
+        *(s16 *)(bgm + 0x10) = 4;
+        *(s16 *)(bgm + 0x14) = 0x6400;
+        *(s16 *)(bgm + 0x16) = (s16)(0x6400 - (s32)*(s16 *)(bgm + 0x12));
+        if (*(s16 *)(bgm + 0x16) <= 0) {
+            *(s16 *)(bgm + 0x16) = 0;
+            *(s16 *)(bgm + 0x12) = *(s16 *)(bgm + 0x14);
+        }
+    }
+    return 1;
+}
+
+void func_8023d218(s32 idx, s32 rate) {
+    u8 *bgm = ((u8 *)lbl_80532fe0) + idx * 0x28;
+    if (*(void **)bgm != NULL) {
+        void *obj;
+        *(s16 *)(bgm + 0xc) = (s16)rate;
+        if (rate < 0x2b11) rate = 0x2b11;
+        if (rate > 0xac44) rate = 0xac44;
+        f32 pitch = (f32)rate / 22050.0f;
+        obj = *(void **)(bgm + 4);
+        if (obj != NULL) {
+            void (*fn)(void *, f32) = *(void (**)(void *, f32))((*(u8 **)obj) + 0x3c);
+            fn(obj, pitch);
+        }
+    }
+}
+
+s32 spsndENVOn_f_d(u32 id, const char *name, s32 fadeMs) {
+    u8 *envTbl = ((u8 *)lbl_80532d10) + 0xad8;
+    const char *found = NULL;
+    s32 i;
+    for (i = 0; i < 10; i++) {
+        u8 *e = envTbl + i * 0x34;
+        if (*(void **)e != NULL && e[9] == id) {
+            found = *(const char **)(*(u8 **)e);
+            break;
+        }
+    }
+    if (found != NULL && strcmp(name, found) == 0) {
+        return 1;
+    }
+    func_8023db5c((s32)id, 100);
+    {
+        u8 *entry = lbl_805aea20;
+        for (i = 0; i < 400; i++, entry += 0x10) {
+            if (*(const char **)entry != NULL && strcmp(*(const char **)entry, name) == 0) {
+                u8 *slot = envTbl;
+                s32 j;
+                for (j = 0; j < 10; j++, slot += 0x34) {
+                    if (*(void **)slot == NULL) {
+                        break;
+                    }
+                }
+                if (j < 10) {
+                    f32 pos[3];
+                    u32 sfxId;
+                    pos[0] = (f32)*(s16 *)(entry + 0xa);
+                    pos[1] = (f32)*(s16 *)(entry + 0xc);
+                    pos[2] = (f32)*(s16 *)(entry + 0xe);
+                    *(u8 **)slot = entry;
+                    slot[9] = (u8)id;
+                    slot[8] = 0x7f;
+                    sfxId = (u32)_spsndSFXOn(*(const char **)(entry + 4), (Vec3 *)pos, 0);
+                    *(u32 *)(slot + 4) = sfxId;
+                    if (sfxId != 0xffffffffU) {
+                        u8 *ch = ((u8 *)lbl_80533068) + (sfxId & 0xffffU) * 0x3c;
+                        if (*(void **)ch != NULL) {
+                            if ((sfxId >> 16) == 0xffffU || *(u16 *)(ch + 0x1c) == (sfxId >> 16)) {
+                                ch[0xc] = 0;
+                            }
+                        }
+                    }
+                    {
+                        u8 *ch = ((u8 *)lbl_80533068) + (*(u32 *)(slot + 4) & 0xffffU) * 0x3c;
+                        if (*(void **)ch != NULL && *(s8 *)(entry + 9) == 0) {
+                            *(u16 *)(ch + 0x1e) |= 0x40;
+                        }
+                    }
+                    if (fadeMs != 0) {
+                        *(s16 *)(slot + 0xc) = 1;
+                        *(s16 *)(slot + 0xe) = 0;
+                        *(s16 *)(slot + 0x10) = 0x6400;
+                        *(s16 *)(slot + 0x12) = (s16)((f32)0x6400 / ((f32)(s32)fadeMs / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+                        if (*(s16 *)(slot + 0x12) <= 0) {
+                            *(s16 *)(slot + 0x12) = 0;
+                            *(s16 *)(slot + 0xe) = *(s16 *)(slot + 0x10);
+                        }
+                    } else {
+                        *(s16 *)(slot + 0xc) = 0;
+                    }
+                    {
+                        u16 gfl = *(u16 *)(((u8 *)lbl_80532d10) + 0xce0 + 0x6c);
+                        if (gfl & 0x100) {
+                            *(s16 *)(slot + 0x14) = 2;
+                            *(s16 *)(slot + 0x16) = 0;
+                            *(s16 *)(slot + 0x18) = 0;
+                            *(s16 *)(slot + 0x1a) = 0;
+                        } else if ((gfl & 0x200) && id == 1) {
+                            *(s16 *)(slot + 0x14) = 2;
+                            *(s16 *)(slot + 0x16) = 0;
+                            *(s16 *)(slot + 0x18) = 0;
+                            *(s16 *)(slot + 0x1a) = 0;
+                        } else {
+                            *(s16 *)(slot + 0x14) = 0;
+                        }
+                    }
+                    *(s16 *)(slot + 0x1c) = 0;
+                    *(s16 *)(slot + 0x24) = 0;
+                    if (id == 2) {
+                        *(s16 *)(slot + 0x24) = 8;
+                        *(s16 *)(slot + 0x26) = 0;
+                        *(s16 *)(slot + 0x2c) = 0;
+                    }
+                }
+            }
+        }
+    }
+    return 1;
+}
+
+void * func_8023e2ac(void *p, s32 del) {
+    if (p != NULL) {
+        if ((u8 *)p + 4 != NULL) {
+            func_80306034((u8 *)p + 4);
+        }
+        if (del > 0) {
+            __dl__FPv(p);
+        }
+    }
+    return p;
+}
+
+void * func_8023e334(void *p, s32 del) {
+    if (p != NULL) {
+        if ((u8 *)p + 8 != NULL) {
+            func_80306034((u8 *)p + 8);
+        }
+        if ((u8 *)p + 4 != NULL) {
+            func_80306034((u8 *)p + 4);
+        }
+        if (del > 0) {
+            __dl__FPv(p);
+        }
+    }
+    return p;
+}
+
+void * func_8023e3b8(void *p, s32 del) {
+    if (p != NULL) {
+        *(void **)p = lbl_80508868;
+        ((void (*)(void *))lbl_80508868[4])(p);
+        ((void (*)(void *))(*(void ***)p)[7])(p);
+        if (del > 0) {
+            __dl__FPv(p);
+        }
+    }
+    return p;
+}
+
+
+extern const u8 lbl_80343ea0[];
+extern const char lbl_80344238[];
+extern void AIInit(void *stack);
+extern void AXInit(void);
+extern void WPADSetConnectCallback(s32 chan, void *cb);
+extern u32 func_80307740(void *cfg);
+extern void func_803077a4(void *cfg, void *buf, u32 size);
+extern void OSCreateThread(void *thread, void *func, void *param, void *stack, u32 stackSize, s32 prio, u16 attr);
+extern void OSResumeThread(void *thread);
+extern void func_802fd018(void *obj, const void *cfg);
+extern u32 func_802fcec0(void *obj);
+extern void func_802fceec(void *obj, void *buf, u32 size);
+extern void *memset(void *dst, int v, u32 n);
+extern void __assert2(const char *file, s32 line, const char *cond, const char *msg, ...);
+extern void func_80237bd0(void);
+
+void spsndInit(void);
+
+void spsndInit(void) {
+    u32 cfg[4];
+    u32 sz;
+    void *buf;
+    u8 *base = lbl_80532d10;
+    u8 *p;
+
+    AIInit(NULL);
+    AXInit();
+    WPADSetConnectCallback(0, (void *)func_8023824c);
+    cfg[0] = 4;
+    cfg[1] = 0x8000;
+    cfg[2] = 3;
+    cfg[3] = 0x8000;
+    sz = func_80307740(cfg);
+    buf = __memAlloc(6, sz);
+    func_803077a4(cfg, buf, sz);
+    OSCreateThread(base + 0xf70, (void *)func_802380b8, NULL, (base + 0x1288) + 0x1000, 0x1000, 0x10, 1);
+    OSResumeThread(base + 0xf70);
+    func_802fd018(base + 0xd60, lbl_80343ea0);
+    sz = func_802fcec0(base + 0xd60);
+    buf = __memAlloc(6, sz);
+    func_802fceec(base + 0xd60, buf, sz);
+    func_802f56d8(func_802f4d0c(), 0, base + 0xd60);
+    memset(base + 0xce0, 0, 0x70);
+    memset(base + 0x2d0, 0, 0x78);
+    memset(base + 0x358, 0, 0x780);
+    memset(base + 0xad8, 0, 0x208);
+
+    p = base + 0xce0;
+    *(u16 *)(p + 0x6c) |= 7;
+    *(u16 *)(p + 0x40) = 0;
+    *(u16 *)(p + 0x42) = 0x6400;
+    *(u16 *)(p + 0x4a) = 0x6400;
+    *(u16 *)(p + 0x4c) = 0;
+    *(u16 *)(p + 0x50) = 0;
+    *(u16 *)(p + 0x52) = 0x6400;
+    *(u16 *)(p + 0x58) = 0;
+    *(u16 *)(p + 0x5a) = 0x6400;
+    *(u16 *)(p + 0x68) = 0x5622;
+    *(u16 *)(p + 0x6a) = 100;
+
+    lbl_805aea18 = (u8 *)__memAlloc(6, 0x708);
+    if (lbl_805aea18 == NULL) {
+        __assert2(lbl_80344238 + 0x1a, 0x26f, lbl_80344238 + 0x28, lbl_80344238 + 0x160);
+    }
+    lbl_805aea1c = (u8 *)__memAlloc(6, 0xa000);
+    if (lbl_805aea1c == NULL) {
+        __assert2(lbl_80344238 + 0x1a, 0x273, lbl_80344238 + 0x28, lbl_80344238 + 0x187);
+    }
+    lbl_805aea20 = (u8 *)__memAlloc(6, 0x1900);
+    if (lbl_805aea20 == NULL) {
+        __assert2(lbl_80344238 + 0x1a, 0x277, lbl_80344238 + 0x28, lbl_80344238 + 0x1ae);
+    }
+    *(void **)(base + 0xce0) = __memAlloc(6, 0x10000);
+    if (*(void **)(base + 0xce0) == NULL) {
+        __assert2(lbl_80344238 + 0x1a, 0x27d, lbl_80344238 + 0x28, lbl_80344238 + 0x1d5);
+    }
+    *(u8 **)(p + 4) = *(u8 **)(base + 0xce0);
+    *(u8 **)(p + 8) = *(u8 **)(base + 0xce0) + 0xffff;
+    func_80237bd0();
+}
+
+
+extern const char *getSpmarioDVDRoot(void);
+extern int sprintf(char *buf, const char *fmt, ...);
+extern void *DVDMgrOpen(const char *path, s32 prio, s32 unused);
+extern u32 DVDMgrGetLength(void *entry);
+extern s32 DVDMgrRead(void *entry, void *buf, u32 len, u32 offset);
+extern void DVDMgrClose(void *entry);
+extern void __memFree(s32 heap, void *ptr);
+extern int strncmp(const char *s1, const char *s2, u32 n);
+extern void qqsort(void *base, u32 num, u32 size, s32 (*cmp)(const void *, const void *));
+
+static inline char *sndPoolAppend(char *src) {
+    char *start = *(char **)(lbl_805339f0 + 4);
+    while (*src != '\0') {
+        char *dst = *(char **)(lbl_805339f0 + 4);
+        *dst++ = *src++;
+        *(char **)(lbl_805339f0 + 4) = dst;
+        if (dst >= *(char **)(lbl_805339f0 + 8)) {
+            __assert2(lbl_80344238 + 0x1a, 0x129, lbl_80344238 + 0x28, lbl_80344238 + 0x5f);
+        }
+    }
+    *(*(char **)(lbl_805339f0 + 4))++ = '\0';
+    return start;
+}
+
+static inline char *sndPoolIntern(char *src) {
+    char *p = *(char **)lbl_805339f0;
+    char *end = *(char **)(lbl_805339f0 + 8);
+    while (1) {
+        if (p >= end) {
+            break;
+        }
+        if (strcmp(p, src) == 0) {
+            return p;
+        }
+        while (*p != '\0') {
+            p++;
+        }
+        p++;
+    }
+    return sndPoolAppend(src);
+}
+
+void func_80237bd0(void) {
+    char path[0x80];
+    u8 *buf;
+    u8 *bgm = (u8 *)lbl_805aea18;
+    u8 *sfx = (u8 *)lbl_805aea1c;
+    u8 *env = (u8 *)lbl_805aea20;
+    void *dvd;
+    u32 len;
+    u32 alignedLen;
+
+    sprintf(path, lbl_80344238, getSpmarioDVDRoot());
+    dvd = DVDMgrOpen(path, 2, 0);
+    if (dvd == NULL) {
+        return;
+    }
+    len = DVDMgrGetLength(dvd);
+    if (len == 0) {
+        return;
+    }
+    alignedLen = (len + 0x1f) & ~0x1fU;
+    buf = (u8 *)__memAlloc(6, alignedLen);
+    if (buf == NULL) {
+        __assert2(lbl_80344238 + 0x1a, 0x166, lbl_80344238 + 0x28, lbl_80344238 + 0x2a);
+    }
+    if (DVDMgrRead(dvd, buf, alignedLen, 0) <= 0) {
+        return;
+    }
+    DVDMgrClose(dvd);
+
+    lbl_805aea24 = (char *)buf;
+    while (1) {
+        if (strncmp(lbl_805aea24, lbl_80344238 + 0x5b, 3) == 0) {
+            break;
+        }
+        switch ((s32)func_80237ae8()) {
+            case 0: {
+                char *str = func_80237a48();
+                *(char **)bgm = sndPoolAppend(str);
+                *(u16 *)(bgm + 6) = (u8)func_80237ae8();
+                *(u8 *)(bgm + 8) = (u8)func_80237ae8();
+                *(u8 *)(bgm + 9) = (u8)func_80237ae8();
+                *(u8 *)(bgm + 10) = (u8)func_80237ae8();
+                *(u8 *)(bgm + 11) = (u8)func_80237ae8();
+                *(u16 *)(bgm + 4) = (u16)func_80237ae8();
+                bgm += 0xc;
+                *(u16 *)(lbl_805339f0 + 0x60) += 1;
+                if (*(u16 *)(lbl_805339f0 + 0x60) >= 0x96U) {
+                    __assert2(lbl_80344238 + 0x1a, 0x183, lbl_80344238 + 0x28, lbl_80344238 + 0x86);
+                }
+                break;
+            }
+            case 1: {
+                char *str = func_80237a48();
+                *(char **)sfx = sndPoolAppend(str);
+                *(u8 *)(sfx + 8) = (u8)func_80237ae8();
+                *(u8 *)(sfx + 9) = (u8)func_80237ae8();
+                *(u8 *)(sfx + 10) = (u8)func_80237ae8();
+                *(u16 *)(sfx + 4) = (u16)func_80237ae8();
+                *(u16 *)(sfx + 6) = (u16)func_80237ae8();
+                *(u8 *)(sfx + 11) = (u8)func_80237ae8();
+                *(u8 *)(sfx + 12) = (u8)func_80237ae8();
+                *(u16 *)(sfx + 14) = (u16)func_80237ae8();
+                *(u16 *)(sfx + 16) = (u16)func_80237ae8();
+                *(u16 *)(sfx + 18) = (u16)func_80237ae8();
+                *(u8 *)(sfx + 13) = (u8)func_80237ae8();
+                sfx += 0x14;
+                *(u16 *)(lbl_805339f0 + 0x62) += 1;
+                if (*(u16 *)(lbl_805339f0 + 0x62) >= 0x800U) {
+                    __assert2(lbl_80344238 + 0x1a, 0x19a, lbl_80344238 + 0x28, lbl_80344238 + 0xb2);
+                }
+                break;
+            }
+            case 2: {
+                char *str = func_80237a48();
+                *(char **)env = sndPoolIntern(str);
+                str = func_80237a48();
+                *(char **)(env + 4) = sndPoolIntern(str);
+                *(u8 *)(env + 8) = (u8)func_80237ae8();
+                *(u8 *)(env + 9) = (u8)func_80237ae8();
+                *(u16 *)(env + 10) = (u16)func_80237ae8();
+                *(u16 *)(env + 12) = (u16)func_80237ae8();
+                *(u16 *)(env + 14) = (u16)func_80237ae8();
+                env += 0x10;
+                *(u16 *)(lbl_805339f0 + 0x64) += 1;
+                if (*(u16 *)(lbl_805339f0 + 0x64) >= 0x190U) {
+                    __assert2(lbl_80344238 + 0x1a, 0x1ab, lbl_80344238 + 0x28, lbl_80344238 + 0xde);
+                }
+                break;
+            }
+            case 3:
+            default:
+                break;
+        }
+    }
+
+    __memFree(6, buf);
+    qqsort(lbl_805aea1c, *(u16 *)(lbl_805339f0 + 0x62), 0x14, func_80237b94);
+}
+
+
+extern s32 irand(s32);
+u32 _spsndSFXOn(const char *name, Vec3 *position, u32 param_3) {
+    f32 *pos = (f32 *)position;
+    u32 arg2 = param_3;
+    u8 *mp = marioGetPtr();
+    u16 flags = *(u16 *)(lbl_805339f0 + 0x6c);
+    s8 vol = -1;
+    u32 ret;
+    if (!(flags & 8)) {
+        return (u32)-1;
+    }
+    if (flags & 0x400) {
+        return (u32)-1;
+    }
+    if ((*(u32 *)mp & 0x02000000U) && pos[2] <= -164.0f) {
+        vol = 0x59;
+    }
+    ret = (u32)__spsndSFXOn(name, vol, -1, 0, position, arg2);
+    if (*(u32 *)(mp + 4) & 0x100U) {
+        if (irand(100) < 50) {
+            __spsndSFXOn(lbl_80344238 + 0x20c, -1, -1, 0, position, arg2);
+        } else {
+            __spsndSFXOn(lbl_80344238 + 0x21c, -1, -1, 0, position, arg2);
+        }
+        if (ret != 0xffffffffU) {
+            u8 *entry = (u8 *)lbl_80533068 + (ret & 0xffffU) * 0x3c;
+            if (*(s32 *)entry != 0) {
+                *(u16 *)(entry + 0x1e) |= 0x100;
+            }
+        }
+    }
+    return ret;
+}
+
+
+extern f32 lbl_804e4fd0[];
+extern u32 func_8030269c(void * mgr, u16 id);
+
+static s16 spsndCalcPitch(s32 note) {
+    if (note < 0x24) {
+        note = 0x24;
+    }
+    if (note > 0x54) {
+        note = 0x54;
+    }
+    if (note >= 0x48) {
+        return (s16)(4096.0f * lbl_804e4fd0[note - 0x48] + 4096.0f);
+    } else if (note >= 0x3c) {
+        return (s16)(4096.0f * lbl_804e4fd0[note - 0x3c]);
+    } else if (note >= 0x30) {
+        return (s16)(-4096.0f * lbl_804e4fd0[0x3c - note]);
+    } else {
+        return (s16)(-4096.0f - 4096.0f * lbl_804e4fd0[0x30 - note]);
+    }
+}
+
+static s32 spsndCheckPlayingName(const char * name) {
+    u8 * p = lbl_80532d10 + 0x358;
+    s32 i;
+    for (i = 0; i < 0x20; i++, p += 0x3c) {
+        u8 * ent = *(u8 **)p;
+        if (ent != NULL && strcmp(name, *(const char **)ent) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+s32 __spsndSFXOn(const char * name, s8 volume, s8 pan, s32 delay, Vec3 * position, u32 param_6) {
+    u8 * base = lbl_80532d10;
+    u8 * sub = base + 0xce0;
+    u16 gflags = *(u16 *)(sub + 0x6c);
+    u8 * slot = NULL;
+    u8 * info;
+    s32 i;
+    s32 volScale;
+    s32 delaySum;
+    s32 absDelay;
+    s32 slotIdx;
+    u32 pitchInfo;
+    u16 seq;
+
+    if (!(gflags & 8U)) {
+        return -1;
+    }
+    if (gflags & 0x0400U) {
+        return -1;
+    }
+    if (strcmp(name, lbl_80344238 + 0x1f9) == 0) {
+        if (spsndCheckPlayingName(lbl_80344238 + 0x1f9) != 0) {
+            return -1;
+        }
+    }
+
+    info = (u8 *)bsearch(name, lbl_805aea1c, *(u16 *)(sub + 0x62), 0x14, func_80237a10);
+    if (info == NULL) {
+        return -1;
+    }
+
+    volScale = 100;
+    delaySum = 0;
+    {
+        u8 * p = base + 0x358;
+        for (i = 0; i < 0x20; i++, p += 0x3c) {
+            if (*(u8 **)p == info && (*(u16 *)(p + 0x1e) & 1U) && *(s16 *)(p + 0x12) <= 5) {
+                volScale -= 20;
+                delaySum += 50;
+                if (volScale < 0) {
+                    volScale = 0;
+                }
+            }
+        }
+    }
+
+    absDelay = (delaySum < 0) ? -delaySum : delaySum;
+    if (absDelay >= 500) {
+        return -1;
+    }
+    if (volScale <= 0) {
+        return -1;
+    }
+
+    {
+        u8 * p = base + 0x358;
+        for (slotIdx = 0; slotIdx < 0x20; slotIdx++, p += 0x3c) {
+            if (*(u8 **)p == NULL) {
+                slot = p;
+                break;
+            }
+        }
+    }
+    if (slot == NULL) {
+        u8 * p = base + 0x358;
+        for (i = 0; i < 0x20; i++, p += 0x3c) {
+            if (*(u8 *)(p + 0x10) > *(s8 *)(info + 0xc)) {
+                spsndSFXOff((u32)i);
+                slot = p;
+                slotIdx = i;
+                break;
+            }
+        }
+        if (slot == NULL) {
+            return -1;
+        }
+    }
+
+    if (volume < 0) {
+        volume = 0x7f;
+    }
+    if (pan < 0) {
+        pan = *(s8 *)(info + 0xa);
+    }
+
+    *(u8 **)slot = info;
+    *(u16 *)(slot + 0x1e) = 3;
+    if (*(u8 *)(info + 0xd) & 1U) {
+        *(u16 *)(slot + 0x1e) |= 0x1000U;
+    }
+    if (*(u8 *)(info + 0xd) & 2U) {
+        *(u16 *)(slot + 0x1e) |= 0x2000U;
+    }
+    if (*(u8 *)(info + 0xd) & 4U) {
+        *(u16 *)(slot + 0x1e) |= 0x4000U;
+    }
+    if (*(u8 *)(info + 0xd) & 4U) {
+        *(u16 *)(slot + 0x1e) |= 0x8000U;
+    }
+    if (*(u8 *)(info + 0xd) & 8U) {
+        *(u16 *)(slot + 0x1e) |= 0x0800U;
+    }
+    if (*(u8 *)(info + 0xd) & 0x10U) {
+        *(u16 *)(slot + 0x1e) |= 8U;
+    }
+
+    *(s8 *)(slot + 0xc) = volume;
+    *(u8 *)(slot + 0xd) = (u8)volScale;
+    *(s8 *)(slot + 0xe) = pan;
+    *(s16 *)(slot + 0x12) = (s16)((f32)(*(s16 *)(info + 0xe) + (absDelay + delay)) / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4)));
+    *(s16 *)(slot + 0x14) = *(s16 *)(info + 0x10);
+    *(s16 *)(slot + 0x16) = 0;
+    *(s16 *)(slot + 0x18) = 0;
+    *(s16 *)(slot + 0x1a) = *(s16 *)(info + 0x12);
+
+    if (position != NULL) {
+        *(f32 *)(slot + 0x20) = position->x;
+        *(f32 *)(slot + 0x24) = position->y;
+        *(f32 *)(slot + 0x28) = position->z;
+        *(u16 *)(slot + 0x1e) |= 0x10U;
+    } else {
+        *(u16 *)(slot + 0x1e) |= 0x20U;
+    }
+
+    *(u8 *)(slot + 0xf) = *(u8 *)(info + 0xb);
+    pitchInfo = func_8030269c(base + 0xc, *(u16 *)(*(u8 **)slot + 4));
+    if (pitchInfo & 0x00010000U) {
+        u32 lo = (pitchInfo >> 8) & 0xffU;
+        u32 hi = pitchInfo & 0xffU;
+        s32 r = irand((s32)(lo + hi));
+        *(s16 *)(slot + 0x18) = spsndCalcPitch((r + 0x3c) - (s32)lo);
+    }
+    if (pitchInfo & 0x00020000U) {
+        u32 lo = (pitchInfo >> 8) & 0xffU;
+        u32 hi = pitchInfo & 0xffU;
+        if (lo != 0) {
+            *(s16 *)(slot + 0x18) = spsndCalcPitch(0x3c - (s32)lo);
+        } else {
+            *(s16 *)(slot + 0x18) = spsndCalcPitch(0x3c + (s32)hi);
+        }
+    }
+
+    if (param_6 != 0) {
+        s16 step;
+        *(s16 *)(slot + 0x2c) = 1;
+        *(s16 *)(slot + 0x2e) = 0;
+        *(s16 *)(slot + 0x30) = 0x6400;
+        step = (s16)((f32)0x6400 / ((f32)(s32)param_6 / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+        *(s16 *)(slot + 0x32) = step;
+        if (step <= 0) {
+            *(s16 *)(slot + 0x32) = 0;
+            *(s16 *)(slot + 0x2e) = *(s16 *)(slot + 0x30);
+        }
+    } else {
+        *(s16 *)(slot + 0x2c) = 0;
+    }
+
+    *(s16 *)(slot + 0x34) = 0;
+    seq = (u16)(*(u16 *)(sub + 0x66) + 1);
+    *(u16 *)(sub + 0x66) = seq;
+    if (seq > 0x7fffU) {
+        *(u16 *)(sub + 0x66) = 1;
+    }
+    *(u16 *)(slot + 0x1c) = *(u16 *)(sub + 0x66);
+    return slotIdx | ((s32)*(u16 *)(sub + 0x66) << 16);
+}
+
+
+extern u8 lbl_80532d10[];
+extern void func_802fbe44(void *);
+extern void func_802fbe90(void *, s32);
+extern void func_80304118(void *);
+extern void func_8030442c(void *, s32);
+extern void func_80306084(void *);
+extern void func_803060cc(void *, s32);
+extern void func_802fce34(void *);
+extern void __register_global_object(void * obj, void * dtor, void * reg);
+extern void __construct_array(void * ptr, void * ctor, void * dtor, u32 size, u32 count);
+
+void __sinit_spmario_snd_c(void);
+void __sinit_spmario_snd_c(void) {
+    u8 * base = lbl_80532d10;
+    func_802fbe44(base + 0xc);
+    __register_global_object(base + 0xc, (void *)func_802fbe90, base + 0);
+    func_80304118(base + 0x1a8);
+    __register_global_object(base + 0x1a8, (void *)func_8030442c, base + 0x198);
+    func_80306084(base + 0x294);
+    __register_global_object(base + 0x294, (void *)func_803060cc, base + 0x288);
+    __construct_array(base + 0x2d0, (void *)func_8023e2a0, (void *)func_8023e2ac, 0x28, 3);
+    __register_global_object(NULL, (void *)func_8023e308, base + 0x2c0);
+    __construct_array(base + 0x358, (void *)func_8023e324, (void *)func_8023e334, 0x3c, 0x20);
+    __register_global_object(NULL, (void *)__arraydtor_spsndSfxPlayers, base + 0x348);
+    func_802fce34(base + 0xd60);
+    __register_global_object(base + 0xd60, (void *)func_8023e3b8, base + 0xd50);
+}
+
+#ifdef __cplusplus
+}
+#endif

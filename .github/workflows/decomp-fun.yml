@@ -1,0 +1,60 @@
+name: Build & decomp.fun Report (EU1)
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-eu1:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Checkout private orig/EU1
+        uses: actions/checkout@v4
+        with:
+          repository: jbcgames/spm-orig-private
+          ssh-key: ${{ secrets.ORIG_DEPLOY_KEY }}
+          path: orig/EU1
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install build dependencies (ninja + wine)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build wine64
+
+      - name: Cache tools
+        uses: actions/cache@v4
+        with:
+          path: |
+            build/tools
+            build/compilers
+            build/binutils
+          key: ${{ runner.os }}-spm-tools-${{ hashFiles('configure.py') }}
+          restore-keys: |
+            ${{ runner.os }}-spm-tools-
+
+      - name: Configure and generate EU1 objdiff report
+        run: |
+          python3 configure.py --version EU1
+          ninja build/EU1/report.json
+
+      - name: Upload objdiff progress report
+        uses: actions/upload-artifact@v4
+        with:
+          name: EU1_report
+          path: build/EU1/report.json
+          retention-days: 90
+
+      - name: Update decomp.fun
+        if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+        run: curl -fsS "https://decomp.fun/api/fresh?repo=${{ github.repository }}" || true

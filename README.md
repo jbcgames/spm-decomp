@@ -1,4 +1,6 @@
 # spm-decomp
+
+![decomp.fun](https://img.shields.io/endpoint?url=https://decomp.fun/v1/badge/jbcgames/spm-decomp.json)
 [![Code Progress]][progress] [![Data Progress]][progress] [![Discord Badge]][discord]
 =============
 

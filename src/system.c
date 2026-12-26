@@ -1,8 +1,3 @@
-/*
-    WARNING: Not fully decompiled
-    This file is currently not linked into the final dol
-*/
-
 #include <common.h>
 #include <spm/mapdrv.h>
 #include <spm/spmario.h>
@@ -23,21 +18,13 @@ extern "C" {
 
 // .bss
 static OSMutex sysMutex;
-static char * tmp0[0xc00];
-static char tmp1[0x100];
 
 // .sdata
 static OSMutex * sysMutexP = &sysMutex;
 static u32 randomSeed = 1;
 
 // .sbss
-static u32 comp;
-static u32 lo;
-static u32 hi;
-static u32 gt;
-static u32 tail;
-static u32 p;
-static u32 token;
+static s32 (*comp)(const void * a, const void * b);
 
 // .rodata
 static f32 angleABTBL[] = {
@@ -67,6 +54,12 @@ const char * getSpmarioDVDRoot()
 const char * getMapdataDvdRoot()
 {
     return "./map";
+}
+
+STRIPPED(const char * getUnusedDvdRoot())
+const char * getUnusedDvdRoot()
+{
+    return "./a";
 }
 
 s32 __assert(const char * filename, s32 line, const char * assertion)
@@ -210,9 +203,321 @@ void movePos(f32 distance, f32 angle, f32 * x, f32 * z)
     *z -= distance * c;
 }
 
-// NOT_DECOMPILED fsort
+#define MAX_ELEMENT 0xc00
+#define MAX_ELEMENT_SIZE 0x40
 
-// NOT_DECOMPILED qqsort
+static void fsort(char ** base, size_t n)
+{
+    static char ** lo;
+    static char ** hi;
+    static char ** gt;
+    static char ** tail;
+    static char * p;
+    char ** end;
+    char ** mid;
+    char ** start;
+    char ** pv;
+    s32 c;
+    s32 s;
+    s32 b;
+    s32 half;
+    u32 g;
+    u32 t;
+    s32 k;
+    s32 step;
+    u32 mask;
+
+    do
+    {
+        end = &base[n - 1];
+        tail = end;
+
+        if (n == 2)
+        {
+            if (comp(base[0], *tail) > 0)
+            {
+                p = base[0];
+                base[0] = *tail;
+                *tail = (char *) p;
+            }
+            return;
+        }
+
+        if (n == 4)
+        {
+            lo = base;
+            mid = tail;
+            gt = tail;
+            hi = tail - 1;
+        }
+        else if (n < 40)
+        {
+            mid = &base[n >> 1];
+            if (comp(base[0], *tail) > 0)
+            {
+                if (comp(base[0], *mid) < 0)
+                {
+                    p = *tail;
+                    *tail = *mid;
+                    *mid = base[0];
+                    base[0] = (char *) p;
+                }
+                else if (comp(*mid, *tail) < 0)
+                {
+                    p = base[0];
+                    base[0] = *mid;
+                    *mid = *tail;
+                    *tail = (char *) p;
+                }
+                else
+                {
+                    p = base[0];
+                    base[0] = *tail;
+                    *tail = (char *) p;
+                }
+            }
+            else
+            {
+                if (comp(base[0], *mid) > 0)
+                {
+                    p = base[0];
+                    base[0] = *mid;
+                    *mid = (char *) p;
+                }
+                else if (comp(*mid, *tail) > 0)
+                {
+                    p = *mid;
+                    *mid = *tail;
+                    *tail = (char *) p;
+                }
+            }
+            if (n == 3)
+            {
+                return;
+            }
+            lo = base + 1;
+            gt = tail;
+            hi = tail - 1;
+        }
+        else
+        {
+            mask = 0xFFFFFFFF;
+            step = 32;
+            k = 63;
+            while (mask != 0)
+            {
+                t = mask & n;
+                half = step >> 1;
+                mask &= mask << ((half == 0) ? 1 : half);
+                if (t != 0)
+                    k -= step;
+                if (t == 0)
+                    mask >>= step;
+                step = half;
+            }
+            b = (k > 32) ? 0 : (32 - k);
+
+            if (b & 1)
+            {
+                s = 1 << (b >> 1);
+            }
+            else
+            {
+                s = (s32) n >> (b >> 1);
+            }
+
+            g = n / (u32) s;
+            mid = &base[(s / 2) * g];
+            tail = &base[(s - 1) * g];
+            start = base;
+
+            for (;;)
+            {
+                lo = start;
+                gt = tail;
+                hi = tail;
+                pv = &start[(u32) ((tail - start) / 2) / g * g];
+
+            sel_scan:
+                while (hi >= lo)
+                {
+                    c = comp(*hi, *pv);
+                    if (c > 0)
+                        gt = hi;
+                    else if (c < 0)
+                        goto sel_lscan;
+                    hi -= g;
+                }
+                goto sel_done;
+            sel_lscan:
+                while (lo < hi)
+                {
+                    c = comp(*lo, *pv);
+                    if (c >= 0)
+                    {
+                        p = *lo;
+                        *lo = *hi;
+                        *hi = (char *) p;
+                        if (c > 0)
+                            gt = hi;
+                        if (!(c > 0))
+                            pv = hi;
+                        lo += g;
+                        hi -= g;
+                        goto sel_scan;
+                    }
+                    lo += g;
+                }
+            sel_done:
+                if (gt < pv)
+                {
+                    p = *gt;
+                    *gt = *pv;
+                    *pv = (char *) p;
+                    gt += g;
+                }
+
+                if (gt <= mid)
+                    start = gt;
+                else if (hi >= mid)
+                    tail = hi;
+                else
+                    break;
+
+                if (start >= tail)
+                    break;
+            }
+
+            lo = base;
+            tail = end;
+            gt = end;
+            hi = end;
+        }
+
+    scan:
+        while (hi >= lo)
+        {
+            c = comp(*hi, *mid);
+            if (c > 0)
+                gt = hi;
+            else if (c < 0)
+                goto lscan;
+            hi--;
+        }
+        goto done;
+    lscan:
+        while (lo < hi)
+        {
+            c = comp(*lo, *mid);
+            if (c >= 0)
+            {
+                p = *lo;
+                *lo = *hi;
+                *hi = (char *) p;
+                if (c > 0)
+                    gt = hi;
+                if (!(c > 0))
+                    mid = hi;
+                lo++;
+                hi--;
+                goto scan;
+            }
+            lo++;
+        }
+    done:
+        if (gt < mid)
+        {
+            p = *gt;
+            *gt++ = *mid;
+            *mid = (char *) p;
+        }
+
+        if (hi - base < tail - gt)
+        {
+            lo = hi;
+            hi = base;
+            base = gt;
+        }
+        else
+        {
+            lo = tail;
+            tail = hi;
+            hi = gt;
+        }
+        n = (size_t) ((tail - base) + 1);
+        if (lo > hi)
+        {
+            fsort(hi, (size_t) ((lo - hi) + 1));
+        }
+    } while (n > 1);
+}
+
+void qqsort(char * list, size_t nel, size_t size, void * compare)
+{
+    static char * tmp0[0xc00];
+    static char tmp1[0x100];
+    char * dst;
+    char ** idx;
+    u32 i;
+    char ** slot;
+    char * cur;
+    char * elem;
+    u32 j;
+    char ** pp;
+    char * src;
+    char ** work0 = tmp0;
+    char * work1 = tmp1;
+
+    SPM_ASSERT_(534, nel < MAX_ELEMENT, "要素数が多すぎてバッファが足りません");
+    SPM_ASSERT_(535, size < MAX_ELEMENT_SIZE, "１要素のサイズが大きくてバッファが足りません");
+    comp = (s32 (*)(const void *, const void *)) compare;
+    if (nel > 1)
+    {
+        src = list;
+        pp = work0;
+        j = 0;
+        while (j++ < nel)
+        {
+            *pp++ = src;
+            src += size;
+        }
+
+        fsort(work0, nel);
+
+        dst = list;
+        idx = work0;
+        i = 0;
+        while (i++ < nel)
+        {
+            elem = *idx;
+            if (elem != NULL)
+            {
+                slot = idx;
+                if (elem != dst)
+                {
+                    memcpy(work1, cur = dst, size);
+                    do
+                    {
+                        memcpy(cur, *slot, size);
+                        cur = *slot;
+                        *slot = NULL;
+                        slot = &work0[(u32) (cur - list) / size];
+                    } while ((elem = *slot) != dst);
+                    memcpy(cur, work1, size);
+                    *slot = NULL;
+                }
+            }
+            dst += size;
+            idx++;
+        }
+    }
+}
+
+STRIPPED(const char * _sysUnusedDebugFormat())
+const char * _sysUnusedDebugFormat()
+{
+    return "[%8s:% 4d] %s";
+}
 
 static u32 _rand_advance()
 {
@@ -222,7 +527,7 @@ static u32 _rand_advance()
 
 static f32 _frand()
 {
-    return irand(SYSTEM_RAND_MAX) / (f32) SYSTEM_RAND_MAX;
+    return irand(RAND_MAX) / (f32) RAND_MAX;
 }
 
 static s32 _rand(s32 max) // always inlined
@@ -246,7 +551,7 @@ static s32 _rand(s32 max) // always inlined
 
 s32 rand()
 {
-    return irand(SYSTEM_RAND_MAX);
+    return irand(RAND_MAX);
 }
 
 s32 irand(s32 max)
@@ -320,6 +625,31 @@ void sysWaitDrawSync()
     }
 }
 
+#ifdef TARGET_PC
+s32 memcmp_as4(const void * a, const void * b, u32 n)
+{
+    const u32 * pa = (const u32 *) a;
+    const u32 * pb = (const u32 *) b;
+    u32 count = n >> 2;
+    for (u32 i = 0; i < count; i++)
+    {
+        if (pa[i] != pb[i])
+            return 1;
+    }
+    return 0;
+}
+
+void memcpy_as4(void * dest, const void * source, u32 n)
+{
+    u32 * pd = (u32 *) dest;
+    const u32 * ps = (const u32 *) source;
+    u32 count = n >> 2;
+    for (u32 i = 0; i < count; i++)
+    {
+        pd[i] = ps[i];
+    }
+}
+#else
 // The use of r11/12 and placement of the return 1 pretty much guarantee inline asm
 asm s32 memcmp_as4(register const void * a, register const void * b, register u32 n)
 {
@@ -378,6 +708,7 @@ top:
 
     // clang-format on
 }
+#endif
 
 void mtxGetRotationElement(Mtx34 src, Mtx34 dest, char axis1, char axis2)
 {

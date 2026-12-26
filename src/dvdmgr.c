@@ -92,7 +92,11 @@ s32 DVDMgrRead(DVDEntry * entry, void * dest, s32 length, s32 offset)
 
         entry->lengthRemaining -= lengthToRead;
         entry->lengthRead += lengthToRead;
+#ifdef TARGET_PC
+        entry->dest = (void *) ((uintptr_t) entry->dest + lengthToRead);
+#else
         entry->dest = (void *) ((s32) entry->dest + lengthToRead);
+#endif
     }
 
     // Output error code or number of bytes read
@@ -124,7 +128,11 @@ void DVDMgrReadAsync(DVDEntry * entry, void * dest, s32 length, s32 offset,
     entry->lengthRemaining = length;
     entry->lengthRemaining -= length; // what
     entry->lengthRead = length;
+#ifdef TARGET_PC
+    entry->dest = (void *) ((uintptr_t) dest + length);
+#else
     entry->dest = (void *) ((s32) dest + length);
+#endif
 
     // Setup callback context
     entry->fileInfo.commandBlock.userData = entry;
@@ -144,7 +152,11 @@ static void readAsync(DVDEntry * entry, s32 lengthToRead, DVDFICallback * callba
 
     entry->lengthRemaining -= lengthToRead;
     entry->lengthRead += lengthToRead;
+#ifdef TARGET_PC
+    entry->dest = (void *) ((uintptr_t) entry->dest + lengthToRead);
+#else
     entry->dest = (void *) ((u32) entry->dest + lengthToRead);
+#endif
 }
 
 static void _cb(s32 result, DVDFileInfo * fileInfo)
