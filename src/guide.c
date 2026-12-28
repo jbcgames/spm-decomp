@@ -51,20 +51,22 @@ void func_80121ba4(f32 *out) {
 }
 
 s32 func_80121d84(void) {
-    if (!(*(u16 *)lbl_80510398 & 1U)) {
+    u8 *g = lbl_80510398;
+    if (!(*(u16 *)g & 1)) {
         return 0;
     }
-    return (*(u16 *)lbl_80510398 & 0x80U) == 0;
+    return !(*(volatile u16 *)g & 0x80);
 }
 
 void guideEnterRunMode1(void) {
-    s32 mode = *(s32 *)(lbl_80510398 + 0x20);
+    u8 *g = lbl_80510398;
+    s32 mode = *(s32 *)(g + 0x20);
     if (mode != 1) {
         if (mode != 5) {
-            *(s32 *)(lbl_80510398 + 0x24) = mode;
+            *(s32 *)(g + 0x24) = mode;
         }
-        *(s32 *)(lbl_80510398 + 0x20) = 1;
-        lbl_80510398[3] |= 1;
+        *(s32 *)(g + 0x20) = 1;
+        g[3] |= 1;
     }
 }
 
@@ -92,30 +94,33 @@ f32 func_80121948(void) {
 }
 
 void guideEnterRunMode2(void) {
-    if (!(*(u16 *)lbl_80510398 & 0x100U)) {
-        s32 mode = *(s32 *)(lbl_80510398 + 0x20);
+    u8 *g = lbl_80510398;
+    if (!(*(u16 *)g & 0x100U)) {
+        s32 mode = *(s32 *)(g + 0x20);
         if (mode == 1) {
             if (mode != 2) {
                 if (mode != 5) {
-                    *(s32 *)(lbl_80510398 + 0x24) = mode;
+                    *(s32 *)(g + 0x24) = mode;
                 }
-                *(s32 *)(lbl_80510398 + 0x20) = 2;
-                lbl_80510398[3] |= 1;
+                *(s32 *)(g + 0x20) = 2;
+                g[3] |= 1;
             }
         }
     }
 }
 
 s32 guideCanSearch(void) {
+    u8 *g = lbl_80510398;
     if (!func_80121d84()) {
         return 0;
     }
-    return (*(u16 *)lbl_80510398 & 0x100U) == 0;
+    return !(*(volatile u16 *)g & 0x100);
 }
 
 void func_80121db4(void) {
+    u8 *g = lbl_80510398;
     if (guideCanSearch()) {
-        lbl_80510398[3] |= 4;
+        g[3] |= 4;
     }
 }
 

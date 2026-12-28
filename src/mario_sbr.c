@@ -126,7 +126,7 @@ void func_801501c4(void) {
 }
 
 void func_80150250(void) {
-    func_80150288(1.0f);
+    *(f32 *)(marioGetPtr() + 0x248) = 1.0f;
 }
 
 void func_80150288(f32 val) {
@@ -183,16 +183,15 @@ f32 func_801504e8(f32 angle) {
 
 f32 func_80150688(f32 angle) {
     u8 *mp = marioGetPtr();
-    f32 diff = (270.0f - angle) + *(f32 *)(mp + 0x170);
-    f32 round = (diff >= 0.0f) ? 0.5f : -0.5f;
-    f32 res = (f32)(s32)(1000.0f * ((270.0f - angle) + *(f32 *)(mp + 0x170)) + round) / 1000.0f;
-    while (res < 0.0f) {
-        res += 360.0f;
+    f32 round = ((270.0f - angle) + *(f32 *)(mp + 0x170) >= 0.0f) ? 0.5f : -0.5f;
+    angle = (f32)(s32)(1000.0f * ((270.0f - angle) + *(f32 *)(mp + 0x170)) + round) / 1000.0f;
+    while (angle < 0.0f) {
+        angle += 360.0f;
     }
-    while (res >= 360.0f) {
-        res -= 360.0f;
+    while (angle >= 360.0f) {
+        angle -= 360.0f;
     }
-    return res;
+    return angle;
 }
 
 void func_80150ad4(void) {
@@ -528,15 +527,16 @@ s32 func_801527e0(u8 * hit) {
     }
     attr = hitGetAttr(hit);
     if (attr & 0x80000000U) {
+        u32 flags;
         u8 * mobj = *(u8 **)(hit + 0x100);
-        u32 flags = *(u32 *)(mobj + 0);
+        flags = *(u32 *)(mobj + 0);
         if (flags & 0x80U) {
             return 0;
         }
         if (flags & 0x00400000U) {
             return 2;
         }
-        if (mobj == NULL ? 0 : ((*(u32 *)(mobj + 4) & 1U) == 0)) {
+        if (mobj == NULL ? 0 : (s32)!(*(u32 *)(mobj + 4) & 1U)) {
             return 3;
         }
     } else if (attr & 0x08000000U) {
@@ -1168,19 +1168,23 @@ void func_80153f4c(s32 *outX, s32 *outY, s32 *outW, s32 *outH);
 void func_80153f4c(s32 *outX, s32 *outY, s32 *outW, s32 *outH) {
     u8 *mp = (u8 *)marioGetPtr();
     s8 ch = *(s8 *)(mp + 0x38);
-    f32 w = *(f32 *)(mp + 0xbc) * lbl_80427680[ch].w;
-    f32 h = *(f32 *)(mp + 0xc0) * lbl_80427680[ch].h;
-    u8 *cam = camGetPtr(5);
-    f32 camScale = (camCheck3d(5) ? 315.8f : 660.0f) / *(f32 *)(cam + 0x184);
+    f32 h, w;
+    u8 *cam;
+    f32 camScale;
     f32 extraH;
     f32 sx, sy, sz;
     SbrVec3 pos;
-    SbrVec3 pts[4];
     f32 m[3][4];
     f32 sMtx[3][4];
     f32 tMtx[3][4];
+    SbrVec3 pts[4];
     f32 minX, maxX, minY, maxY;
     s32 i;
+
+    w = *(f32 *)(mp + 0xbc) * lbl_80427680[ch].w;
+    h = *(f32 *)(mp + 0xc0) * lbl_80427680[ch].h;
+    cam = camGetPtr(5);
+    camScale = (camCheck3d(5) ? 315.8f : 660.0f) / *(f32 *)(cam + 0x184);
 
     w *= camScale;
     h *= camScale;
@@ -1211,12 +1215,13 @@ void func_80153f4c(s32 *outX, s32 *outY, s32 *outW, s32 *outH) {
     PSMTXTrans(tMtx, sx, sy, 0.0f);
     PSMTXConcat(tMtx, m, m);
 
-    for (i = 0; i < 4; i++) {
-        PSMTXMultVec(m, &pts[i], &pts[i]);
-    }
+    PSMTXMultVec(m, &pts[0], &pts[0]);
+    PSMTXMultVec(m, &pts[1], &pts[1]);
+    PSMTXMultVec(m, &pts[2], &pts[2]);
+    PSMTXMultVec(m, &pts[3], &pts[3]);
 
-    minX = maxX = pts[0].x;
-    minY = maxY = pts[0].y;
+    maxX = minX = pts[0].x;
+    maxY = minY = pts[0].y;
     for (i = 1; i < 4; i++) {
         if (pts[i].x < minX) minX = pts[i].x;
         if (pts[i].x > maxX) maxX = pts[i].x;
@@ -1402,8 +1407,8 @@ extern u8 lbl_80427660[];
 s32 func_80152a44(s32 maxParts, void *texTbl, void (*initCb)(s32), void *cb1, void *cb2);
 
 s32 func_80152a44(s32 maxParts, void *texTbl, void (*initCb)(s32), void *cb1, void *cb2) {
-    s32 i, nTex, j;
     u8 *slot = 0;
+    s32 i, nTex, j;
     u8 *p;
     for (i = 0; i < 4; i++) {
         if (!((i >= 0 && i < 4) ? 1 : 0)) {
@@ -1428,13 +1433,9 @@ s32 func_80152a44(s32 maxParts, void *texTbl, void (*initCb)(s32), void *cb1, vo
     *(s32 *)(slot + 8) = maxParts;
     *(void **)(slot + 0x14) = __memAlloc(3, (u32)(nTex * 0x34));
     *(s32 *)(slot + 0x10) = nTex;
-    if (cb1 == 0) {
-        cb1 = (void *)func_8015293c;
-    }
+    cb1 = (cb1 != 0) ? cb1 : (void *)func_8015293c;
     *(void **)(slot + 0x30) = cb1;
-    if (cb2 == 0) {
-        cb2 = (void *)func_80152940;
-    }
+    cb2 = (cb2 != 0) ? cb2 : (void *)func_80152940;
     *(void **)(slot + 0x34) = cb2;
     *(void **)(slot + 0x18) = __memAlloc(3, (u32)(maxParts * 0x30));
     *(void **)(slot + 0x1c) = __memAlloc(3, (u32)((nTex * 0xc) << 2));
@@ -1491,8 +1492,7 @@ void func_80153188(void) {
                     if (!(*(u32 *)p & 2U)) {
                         f32 s, c;
                         sincosf(*(f32 *)(p + 0xc) - camAngle, &s, &c);
-                        *(f32 *)(*(u8 **)(p + 4) + 0) = -c;
-                        *(f32 *)(*(u8 **)(p + 4) + 0x28) = -c;
+                        *(f32 *)(*(u8 **)(p + 4) + 0x28) = *(f32 *)(*(u8 **)(p + 4) + 0) = -c;
                         *(f32 *)(*(u8 **)(p + 4) + 8) = s;
                         *(f32 *)(*(u8 **)(p + 4) + 0x20) = -s;
                     }

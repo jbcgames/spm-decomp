@@ -45,7 +45,7 @@ extern void GXSetTexCoordGen2(s32 dst, s32 func, s32 src, u32 mtx, s32 norm, u32
 u16 kanjiSearch(u32 code);
 void FontDrawRainbowColorOff(void);
 u32 FontGetDrawColor(void);
-u16 hankakuSearch(u8 code);
+u16 hankakuSearch(u32 code);
 u16 FontGetMessageWidth(const char *msg);
 u8 func_801a2ebc(void);
 void FontDrawEdge(void);
@@ -57,7 +57,7 @@ void FontDrawString(f32 x, f32 y, const char *str);
 u8 kanjiGetWidth(s32 code);
 void FontDrawColor_(void);
 void FontDrawColorIDX(s32 idx);
-void FontDrawColor(GXColorLocal *color);
+void FontDrawColor(GXColorLocal color);
 void FontDrawRainbowColor(void);
 void FontDrawStart_alpha(u8 alpha);
 void FontDrawStart(void);
@@ -75,8 +75,8 @@ u32 FontGetDrawColor(void) {
     return *(u32 *)&fontColor_805AE988;
 }
 
-u16 hankakuSearch(u8 code) {
-    return JUTFont_CodeToGlyph((u32)code);
+u16 hankakuSearch(u32 code) {
+    return JUTFont_CodeToGlyph((u8)code);
 }
 
 u16 FontGetMessageWidth(const char *msg) {
@@ -126,7 +126,6 @@ u8 kanjiGetWidth(s32 code) {
     u8 *block = p + 0x20;
     u32 i;
     u8 *found;
-    code = (u16)code;
     for (i = 0; i < count; i++) {
         switch (*(u32 *)block) {
         case 0x57494431U: {
@@ -140,44 +139,23 @@ u8 kanjiGetWidth(s32 code) {
         }
         block += *(u32 *)(block + 4);
     }
+    found = NULL;
 done:
     return found[1];
 }
 
 void FontDrawColor_(void) {
-    GXColorLocal c;
-    u8 r = fontColor_805AE988.r;
-    u8 g = fontColor_805AE988.g;
-    u8 b = fontColor_805AE988.b;
-    u8 a = fontColor_805AE988.a;
-    c.r = r;
-    c.g = g;
-    c.b = b;
-    c.a = (u8)((a * fontAlpha_805AE98C) / 0xff);
-    fontColor_805AE988.r = r;
-    fontColor_805AE988.g = g;
-    fontColor_805AE988.b = b;
-    fontColor_805AE988.a = a;
-    GXSetTevColor(1, c);
+    FontDrawColor(fontColor_805AE988);
 }
 
 void FontDrawColorIDX(s32 idx) {
-    GXColorLocal c;
-    GXColorLocal src = lbl_8042a368[idx];
-    c.r = src.r;
-    c.g = src.g;
-    c.b = src.b;
-    c.a = (u8)((src.a * fontAlpha_805AE98C) / 0xff);
-    fontColor_805AE988 = src;
-    GXSetTevColor(1, c);
+    FontDrawColor(lbl_8042a368[idx]);
 }
 
-void FontDrawColor(GXColorLocal *color) {
-    GXColorLocal c;
-    fontColor_805AE988 = *color;
-    c = *color;
-    c.a = (u8)((c.a * fontAlpha_805AE98C) / 0xff);
-    GXSetTevColor(1, c);
+void FontDrawColor(GXColorLocal color) {
+    fontColor_805AE988 = color;
+    color.a = (u8)((color.a * fontAlpha_805AE98C) / 0xff);
+    GXSetTevColor(1, color);
 }
 
 void FontDrawRainbowColor(void) {
@@ -190,33 +168,20 @@ void FontDrawRainbowColor(void) {
 }
 
 void FontDrawStart_alpha(u8 alpha) {
-    GXColorLocal c;
-    GXColorLocal src = lbl_8042a368[0];
+    GXColorLocal start;
     VecLocal scale = lbl_8042a3b8;
+    fontColor_805AE988 = start = lbl_8042a368[0];
     fontAlpha_805AE98C = alpha;
-    c.r = src.r;
-    c.g = src.g;
-    c.b = src.b;
-    c.a = (u8)((src.a * alpha) / 0xff);
-    fontColor_805AE988 = src;
-    lbl_805173a0 = scale;
+    start.a = (u8)((start.a * alpha) / 0xff);
+    lbl_805173a0.x = scale.x;
+    lbl_805173a0.y = scale.y;
+    lbl_805173a0.z = scale.z;
     fontEdge_805AE990 = 0;
-    JUTFont_DrawStart(c);
+    JUTFont_DrawStart(start);
 }
 
 void FontDrawStart(void) {
-    GXColorLocal c;
-    GXColorLocal src = lbl_8042a368[0];
-    VecLocal scale = lbl_8042a3b8;
-    c.r = src.r;
-    c.g = src.g;
-    c.b = src.b;
-    c.a = (u8)((src.a * 0xff) / 0xff);
-    fontColor_805AE988 = src;
-    fontAlpha_805AE98C = 0xff;
-    lbl_805173a0 = scale;
-    fontEdge_805AE990 = 0;
-    JUTFont_DrawStart(c);
+    FontDrawStart_alpha(0xff);
 }
 
 void FontDrawNoise(void) {
@@ -320,18 +285,12 @@ void FontDrawCodeMtx(f32 mtx[3][4], u32 code) {
     GXSetCurrentMtx(0);
     if (fontEdge_805AE990) {
         GXColorLocal saved = fontColor_805AE988;
-        GXColorLocal c = lbl_8042a368[0];
-        fontColor_805AE988 = c;
-        c.a = (u8)((c.a * fontAlpha_805AE98C) / 255);
-        GXSetTevColor(1, c);
+        FontDrawColorIDX(0);
         _JUTFont_DrawPos(code, -2, 0);
         _JUTFont_DrawPos(code, 2, 0);
         _JUTFont_DrawPos(code, 0, -2);
         _JUTFont_DrawPos(code, 0, 2);
-        c = saved;
-        fontColor_805AE988 = c;
-        c.a = (u8)((c.a * fontAlpha_805AE98C) / 255);
-        GXSetTevColor(1, c);
+        FontDrawColor(saved);
     }
     _JUTFont_DrawPos(code, 0, 0);
 }
@@ -655,10 +614,7 @@ static inline u8 _kanjiGetWidth_inl(u16 code) {
 }
 
 static inline void _FontDrawColor_inl(GXColorLocal *color) {
-    GXColorLocal c = *color;
-    fontColor_805AE988 = c;
-    c.a = (u8)((c.a * fontAlpha_805AE98C) / 0xff);
-    GXSetTevColor(1, c);
+    FontDrawColor(*color);
 }
 
 u16 FontGetMessageWidthLine(const char *str, u16 *outLines) {
@@ -771,12 +727,12 @@ void FontDrawStringVecPitch(VecLocal *pos, const char *str, f32 pitch) {
             GXLoadPosMtxImm(mvMtx, 0);
             if (fontEdge_805AE990 != 0) {
                 GXColorLocal saved = fontColor_805AE988;
-                _FontDrawColor_inl(&lbl_8042a368[0]);
+                FontDrawColorIDX(0);
                 _JUTFont_DrawPos(glyph, -2, 0);
                 _JUTFont_DrawPos(glyph, 2, 0);
                 _JUTFont_DrawPos(glyph, 0, -2);
                 _JUTFont_DrawPos(glyph, 0, 2);
-                _FontDrawColor_inl(&saved);
+                FontDrawColor(saved);
             }
             _JUTFont_DrawPos(glyph, 0, 0);
             if (pitch < 0.0f) {
@@ -838,12 +794,12 @@ void FontDrawStringMtx(const f32 mtx[3][4], const char *str) {
         if (glyph != 0xffff) {
             if (fontEdge_805AE990 != 0) {
                 GXColorLocal saved = fontColor_805AE988;
-                _FontDrawColor_inl(&lbl_8042a368[0]);
+                FontDrawColorIDX(0);
                 _JUTFont_DrawPos(glyph, (s16)((s32)x - 2), (s16)(s32)y);
                 _JUTFont_DrawPos(glyph, (s16)((s32)x + 2), (s16)(s32)y);
                 _JUTFont_DrawPos(glyph, (s16)(s32)x, (s16)((s32)y - 2));
                 _JUTFont_DrawPos(glyph, (s16)(s32)x, (s16)((s32)y + 2));
-                _FontDrawColor_inl(&saved);
+                FontDrawColor(saved);
             }
             _JUTFont_DrawPos(glyph, (s16)(s32)x, (s16)(s32)y);
             x += (f32)(_kanjiGetWidth_inl(glyph) + lbl_8042a378[*(s32 *)((u8 *)gp + 8)]);

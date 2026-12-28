@@ -226,10 +226,10 @@ extern void func_8007634c(s32 camId, void *param);
 void imgMain(void);
 
 void imgMain(void) {
+    s32 isMode = (*(s32 *)((u8 *)gp + 0xc4) != 0);
     s32 i;
     s32 count = lbl_805adfd8->count;
     u8 *e = (u8 *)lbl_805adfd8->entries;
-    s32 isMode = (*(s32 *)((u8 *)gp + 0xc4) != 0);
     for (i = 0; i < count; i++, e += 0x160) {
         u32 fl = *(u32 *)(e + 0xcc);
         s32 k;
@@ -237,14 +237,10 @@ void imgMain(void) {
         if (*(s32 *)(e + 0x104) == -1) continue;
         if (fl & 2U) continue;
         if (*(s32 *)(e + 0xd0) != 2 && *(s32 *)(e + 0xd0) != isMode) continue;
-        if (*(u32 *)(e + 0) & 4U) {
-            k = 0;
-        } else if (*(u32 *)(e + 0x44) & 4U) {
-            k = 1;
-        } else if (*(u32 *)(e + 0x88) & 4U) {
-            k = 2;
-        } else {
-            k = 3;
+        for (k = 0; k < 3; k++) {
+            if (*(u32 *)(e + k * 0x44) & 4U) {
+                break;
+            }
         }
         if (k == 3) continue;
         dispEntry(*(s32 *)(e + 0x150), 7, (void *)func_80075554, e, *(f32 *)(e + 0xfc));
@@ -447,13 +443,9 @@ void func_8007634c(s32 camId, void *param) {
         mapSetMaterialLight(0, pos);
     }
     {
-        static const ImgColor kW1 = { 0xff, 0xff, 0xff, 0xff };
-        static const ImgColor kW2 = { 0xff, 0xff, 0xff, 0xff };
-        ImgColor c2;
-        ImgColor c1;
-        c1 = kW1;
-        c2 = kW2;
-        mapSetMaterialLastStageBlend(matFlags, 0, &c2, &c1, 0xff, 0, 0);
+        ImgColor c1 = { 0xff, 0xff, 0xff, 0xff };
+        ImgColor c2 = { 0xff, 0xff, 0xff, 0xff };
+        mapSetMaterialLastStageBlend(matFlags, 0, &c1, &c2, 0xff, 0, 0);
     }
     mapSetMaterialTev(0, 0, matFlags, 0, mtx58, 0);
     PSMTXConcat((f32 (*)[4])(camGetCurPtr() + 0x54), mtx58, mtx28);
@@ -596,7 +588,7 @@ void func_80075290(void) {
     f32 fov = 0.017453292f * *(f32 *)(cam + 0x188);
     h = (*(f32 *)(cam + 0x190) + *(f32 *)(cam + 0x194)) * 0.5f;
     z = -1000.0f;
-    h = h * (f32)tan(0.5f * fov);
+    h = h * (f32)tan(fov * 0.5f);
     w = h * *(f32 *)(cam + 0x18c);
     negH = -h;
     negW = -w;
@@ -667,9 +659,9 @@ extern char *strcpy(char *dst, const char *src);
 s32 func_80076c8c(const char *name, s32 type);
 s32 func_80076c8c(const char *name, s32 type) {
     u8 *wp = (u8 *)lbl_805adfd8;
-    s32 i;
     s32 n = *(s32 *)wp;
     u8 *p = *(u8 **)(wp + 4);
+    s32 i;
     for (i = 0; i < n; i++, p += 0x160) {
         if ((*(u32 *)(p + 0xcc) & 1U) && *(s32 *)(p + 0xd0) == type && strcmp((const char *)(p + 0xd4), name) == 0) {
             break;
@@ -792,8 +784,8 @@ void func_80075554(s32 camId, void *param) {
     e->flags &= ~0x10000000U;
     animSetPaperTexMtx(texMtxPtr[0], texMtxPtr[1], texMtxPtr[2]);
     {
-        s32 b1 = *(s32 *)((u8 *)e + 0x54) != -1;
         s32 b0 = *(s32 *)((u8 *)e + 0x10) != -1;
+        s32 b1 = *(s32 *)((u8 *)e + 0x54) != -1;
         animSetPaperTexObj(
             texObj[0], texObj[1], texObj[2],
             tlutObj[0], tlutObj[1], tlutObj[2],

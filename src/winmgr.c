@@ -1011,4 +1011,317 @@ void func_8003c9d8(u8 * arg) {
     }
 }
 
+typedef struct WinVec3 {
+    f32 x;
+    f32 y;
+    f32 z;
+} WinVec3;
+
+extern void GXSetFog(s32 type, f32 startz, f32 endz, f32 nearz, f32 farz, WinGXColor color);
+extern void GXGetScissor(u32* left, u32* top, u32* wd, u32* ht);
+extern void GXSetScissor(u32 left, u32 top, u32 wd, u32 ht);
+extern void animPoseSetAnim(s32 id, const char* anim, s32 forceReset);
+extern void animPoseMain(s32 id);
+extern void animPoseDrawMtx(s32 id, void* mtx, s32 mode, f32 rotY, f32 scale);
+extern void iconDispGxCol(void* mtx, s32 flags, u16 iconId, WinGXColor color);
+extern void iconDispGx2(void* mtx, s32 flags, u16 iconId);
+extern void iconDispGx(WinVec3* pos, s32 flags, f32 scale, u16 iconId);
+extern u16 FontGetMessageWidth(const char* msg);
+extern void gxsubDrawLine(WinVec3* p0, WinVec3* p1, s32 width, WinGXColor color);
+extern void PSMTXRotRad(void* mtx, char axis, f32 rad);
+
+static const f32 lbl_winmgr_arrow_bounce[20] = {
+    0.0f, 0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 2.25f,
+    2.5f, 2.75f, 3.0f, 3.25f, 3.5f, 3.75f, 4.0f, 3.0f, 2.0f, 1.0f
+};
+
+void func_8003d2ac(WinMgrEntry* entry);
+void func_8003d2ac(WinMgrEntry* entry) {
+    u8* sel = (u8*)entry->param;
+    u32 left, top, wd, ht;
+    WinGXColor black = {0x00, 0x00, 0x00, 0xff};
+    WinGXColor white = {0xff, 0xff, 0xff, 0xff};
+    u8* pouch = pouchGetPtr();
+    s32 alpha = *(s32*)((u8*)entry + 0xc);
+    f32 nameXOfs = 0.0f;
+    f32 ofs;
+    s32 i;
+    char buf[0x20];
+    f32 mtx[3][4];
+    f32 scale[3][4];
+    f32 bobMtx[3][4];
+    f32 rotMtx[3][4];
+    const char* msg;
+
+    if (alpha == 0) {
+        return;
+    }
+
+    black.a = (u8)alpha;
+    white.a = (u8)alpha;
+    {
+        WinGXColor fogCol = {0xff, 0xff, 0xff, 0xff};
+        GXSetFog(0, 0.0f, 0.0f, 0.0f, 0.0f, fogCol);
+    }
+
+    GXGetScissor(&left, &top, &wd, &ht);
+    GXSetScissor((u32)(entry->x + 304), (u32)(274 - entry->y), (u32)entry->w, (u32)(entry->h - 50));
+
+    ofs = 0.0f;
+    for (i = 0; i < *(s32*)(sel + 0x3c); i++) {
+        f32 py = *(f32*)(sel + 0x20) + (ofs + ((f32)(entry->y - 44) - 25.0f * (f32)i));
+        if ((f32)entry->y < py - 32.0f || (f32)(entry->y - entry->h) > py + 32.0f) {
+            continue;
+        }
+        if (*(s32*)(sel + 0x40) != 0) {
+            ofs = 0.0f;
+        }
+
+        PSMTXTrans(mtx, (f32)(entry->x + 25), (*(f32*)(sel + 0x20) + (ofs + ((f32)(entry->y - 44) - 25.0f * (f32)i))) - 14.0f, 0.0f);
+        PSMTXScale(scale, 0.6f, 0.6f, 1.0f);
+        PSMTXConcat(mtx, scale, mtx);
+
+        if ((*(WinMgrSubItem**)(sel + 0x38))[i].animId != -1) {
+            PSMTXTrans(scale, 0.0f, 5.0f, 0.0f);
+            PSMTXConcat(scale, mtx, mtx);
+            animPoseSetAnim((*(WinMgrSubItem**)(sel + 0x38))[i].animId, lbl_80326468 + 0xc3, 0);
+            animPoseMain((*(WinMgrSubItem**)(sel + 0x38))[i].animId);
+            animPoseDrawMtx((*(WinMgrSubItem**)(sel + 0x38))[i].animId, mtx, 1, 0.0f, 3.0f);
+            animPoseDrawMtx((*(WinMgrSubItem**)(sel + 0x38))[i].animId, mtx, 2, 0.0f, 3.0f);
+            animPoseDrawMtx((*(WinMgrSubItem**)(sel + 0x38))[i].animId, mtx, 3, 0.0f, 3.0f);
+        } else {
+            u16 iconId = *(u16*)(itemDataTable + (*(WinMgrSubItem**)(sel + 0x38))[i].unk00 * 0x2c + 4);
+            if (iconId != 0x1b6) {
+                iconDispGxCol(mtx, 0x10, iconId, white);
+            }
+        }
+
+        switch (*(s32*)(sel + 8)) {
+            case 5: {
+                f32 tw;
+                sprintf(buf, lbl_80326468 + 0xc7,
+                        *(s32*)(gp + 8) == 0 ? (lbl_80326468 + 0xce) : (lbl_80326468 + 0xd1),
+                        *(u8*)(pouch + (*(WinMgrSubItem**)(sel + 0x38))[i].unk00 + 0xf2));
+                f32 maxW = 30.0f;
+                tw = (f32)FontGetMessageWidth(buf);
+                if (tw > maxW) {
+                    PSMTXScale(scale, maxW / tw, 0.5f, 0.5f);
+                    tw = maxW;
+                } else {
+                    PSMTXScale(scale, 1.0f, 0.5f, 0.5f);
+                }
+                PSMTXTrans(mtx, (f32)(entry->x + 67) - tw, *(f32*)(sel + 0x20) + (ofs + ((f32)(entry->y - 42) - 25.0f * (f32)i)), 0.0f);
+                PSMTXConcat(mtx, scale, mtx);
+                FontDrawStart();
+                FontDrawColor(black);
+                FontDrawMessageMtx(mtx, buf);
+                nameXOfs = 15.0f;
+                break;
+            }
+            case 6: {
+                f32 tw;
+                sprintf(buf, lbl_80326468 + 0xc7,
+                        *(s32*)(gp + 8) == 0 ? (lbl_80326468 + 0xce) : (lbl_80326468 + 0xd1),
+                        *(u8*)(pouch + (*(WinMgrSubItem**)(sel + 0x38))[i].unk00 - 0xe));
+                f32 maxW = 30.0f;
+                tw = (f32)FontGetMessageWidth(buf);
+                if (tw > maxW) {
+                    PSMTXScale(scale, maxW / tw, 0.5f, 0.5f);
+                    tw = maxW;
+                } else {
+                    PSMTXScale(scale, 1.0f, 0.5f, 0.5f);
+                }
+                PSMTXTrans(mtx, (f32)(entry->x + 67) - tw, *(f32*)(sel + 0x20) + (ofs + ((f32)(entry->y - 42) - 25.0f * (f32)i)), 0.0f);
+                PSMTXConcat(mtx, scale, mtx);
+                FontDrawStart();
+                FontDrawColor(black);
+                FontDrawMessageMtx(mtx, buf);
+                nameXOfs = 15.0f;
+                break;
+            }
+        }
+
+        msg = msgSearch(*(const char**)(itemDataTable + (*(WinMgrSubItem**)(sel + 0x38))[i].unk00 * 0x2c + 0x10));
+        PSMTXTrans(mtx, (f32)(entry->x + 60) + nameXOfs, *(f32*)(sel + 0x20) + (ofs + ((f32)(entry->y - 32) - 25.0f * (f32)i)), 0.0f);
+        {
+            f32 mw = (f32)FontGetMessageWidth(msg);
+            f32 maxW = (((f32)entry->w - 60.0f) - 50.0f) - nameXOfs;
+            if (mw > maxW) {
+                PSMTXScale(scale, maxW / mw, 1.0f, 1.0f);
+            } else {
+                PSMTXScale(scale, 1.0f, 1.0f, 1.0f);
+            }
+        }
+        PSMTXConcat(mtx, scale, mtx);
+        FontDrawStart();
+        FontDrawColor(black);
+        FontDrawMessageMtx(mtx, msg);
+
+        if (*(s32*)(sel + 8) == 2 || *(s32*)(sel + 8) == 6) {
+            f32 pw;
+            sprintf(buf, lbl_80326468 + 0xd3, *(u16*)(itemDataTable + (*(WinMgrSubItem**)(sel + 0x38))[i].unk00 * 0x2c + 0x1a));
+            f32 maxW = 30.0f;
+            pw = (f32)FontGetMessageWidth(buf);
+            if (pw > maxW) {
+                PSMTXScale(scale, maxW / pw, 1.0f, 1.0f);
+                pw = maxW;
+            } else {
+                PSMTXScale(scale, 1.0f, 1.0f, 1.0f);
+            }
+            PSMTXTrans(mtx, ((f32)(entry->x + entry->w) - 10.0f) - pw, *(f32*)(sel + 0x20) + (ofs + ((f32)(entry->y - 32) - 25.0f * (f32)i)), 0.0f);
+            PSMTXConcat(mtx, scale, mtx);
+            FontDrawStart();
+            FontDrawColor(black);
+            FontDrawMessageMtx(mtx, buf);
+        } else if (*(u32*)(sel + 0) & 0x10e) {
+            f32 pw;
+            sprintf(buf, lbl_80326468 + 0xd3, *(u16*)(itemDataTable + (*(WinMgrSubItem**)(sel + 0x38))[i].unk00 * 0x2c + 0x18));
+            f32 maxW = 30.0f;
+            pw = (f32)FontGetMessageWidth(buf);
+            if (pw > maxW) {
+                PSMTXScale(scale, maxW / pw, 1.0f, 1.0f);
+                pw = maxW;
+            } else {
+                PSMTXScale(scale, 1.0f, 1.0f, 1.0f);
+            }
+            PSMTXTrans(mtx, ((f32)(entry->x + entry->w) - 10.0f) - pw, *(f32*)(sel + 0x20) + (ofs + ((f32)(entry->y - 32) - 25.0f * (f32)i)), 0.0f);
+            PSMTXConcat(mtx, scale, mtx);
+            FontDrawStart();
+            FontDrawColor(black);
+            FontDrawMessageMtx(mtx, buf);
+        } else if (*(u32*)(sel + 0) & 0x400) {
+            f32 pw;
+            sprintf(buf, lbl_80326468 + 0xd3, (*(WinMgrSubItem**)(sel + 0x38))[i].unk08);
+            f32 maxW = 30.0f;
+            pw = (f32)FontGetMessageWidth(buf);
+            if (pw > maxW) {
+                PSMTXScale(scale, maxW / pw, 1.0f, 1.0f);
+                pw = maxW;
+            } else {
+                PSMTXScale(scale, 1.0f, 1.0f, 1.0f);
+            }
+            PSMTXTrans(mtx, ((f32)(entry->x + entry->w) - 10.0f) - pw, *(f32*)(sel + 0x20) + (ofs + ((f32)(entry->y - 32) - 25.0f * (f32)i)), 0.0f);
+            PSMTXConcat(mtx, scale, mtx);
+            FontDrawStart();
+            FontDrawColor(black);
+            FontDrawMessageMtx(mtx, buf);
+        }
+    }
+
+    if (*(s32*)(sel + 0x40) != 0) {
+        s32 k;
+        gxsubInit();
+        for (k = 2; k < 30; k++) {
+            WinVec3 p2 = {0.0f, 0.0f, 0.0f};
+            p2.x = (f32)(entry->x + k * entry->w / 31 + 4);
+            p2.y = ((f32)(entry->y - 32) - 25.0f) + *(f32*)(sel + 0x20);
+            WinVec3 p1 = {0.0f, 0.0f, 0.0f};
+            p1.x = (f32)(entry->x + k * entry->w / 31);
+            p1.y = ((f32)(entry->y - 32) - 25.0f) + *(f32*)(sel + 0x20);
+            gxsubDrawLine(&p1, &p2, 6, black);
+        }
+    }
+
+    GXSetScissor(left, top, wd, ht);
+
+    switch (*(s32*)(sel + 8)) {
+        case 7: {
+            const char* cookTitles[8] = {
+                "cooknavi_00", "cooknavi_01", "cooknavi_02", "cooknavi_03",
+                "cooknavi_04", "cooknavi_05", "cooknavi_06", "cooknavi_07"
+            };
+            msg = msgSearch(cookTitles[*(s32*)(sel + 0x4c + *(s32*)(sel + 0x44) * 4) - 0x38]);
+            break;
+        }
+        default:
+            if (*(u32*)(sel + 0) & 0x100) {
+                msg = msgSearch(lbl_80326468 + 0xd6);
+            } else if (*(u32*)(sel + 0) & 8) {
+                msg = msgSearch(lbl_80326468 + 0xe9);
+            } else if (*(u32*)(sel + 0) & 4) {
+                msg = msgSearch(lbl_80326468 + 0xfc);
+            } else if (*(u32*)(sel + 0) & 0x400) {
+                msg = msgSearch(lbl_80326468 + 0x10f);
+            } else {
+                msg = msgSearch(lbl_80326468 + 0x122);
+            }
+            break;
+    }
+
+    {
+        f32 maxW = 120.0f;
+        f32 tw = (f32)FontGetMessageWidth(msg);
+        if (tw > maxW) {
+            PSMTXScale(scale, maxW / tw, 1.0f, 1.0f);
+            tw = maxW;
+        } else {
+            PSMTXScale(scale, 1.0f, 1.0f, 1.0f);
+        }
+        PSMTXTrans(mtx, ((f32)entry->w - tw) * 0.5f + (f32)entry->x, (f32)(entry->y + 14), 0.0f);
+        PSMTXConcat(mtx, scale, mtx);
+        FontDrawStart();
+        FontDrawColor(white);
+        FontDrawMessageMtx(mtx, msg);
+    }
+
+    if (*(s32*)(sel + 8) == 2 || (*(u32*)(sel + 0) & 0x10e)) {
+        PSMTXTrans(mtx, (f32)(entry->x + entry->w) - 25.0f, (f32)(entry->y - 12), 0.0f);
+        PSMTXScale(scale, 0.3f, 0.3f, 0.3f);
+        PSMTXConcat(mtx, scale, mtx);
+        iconDispGx2(mtx, 0x10, 0x97);
+    } else if (*(u32*)(sel + 0) & 0x400) {
+        PSMTXTrans(mtx, (f32)(entry->x + entry->w) - 25.0f, (f32)(entry->y - 22), 0.0f);
+        PSMTXScale(scale, 0.8f, 0.8f, 0.8f);
+        PSMTXConcat(mtx, scale, mtx);
+        iconDispGx2(mtx, 0x10, 0x18b);
+    }
+
+    if (*(s32*)(sel + 0x3c) > 8) {
+        PSMTXTrans(bobMtx, 0.0f, lbl_winmgr_arrow_bounce[*(u32*)(gp + 0x14) % 20], 0.0f);
+        if (*(s32*)(sel + 0x14) != 0) {
+            PSMTXTrans(mtx, (f32)entry->w * 0.5f + (f32)entry->x, (f32)(entry->y - 20), 0.0f);
+            PSMTXRotRad(rotMtx, 'z', 3.1415927f);
+            PSMTXScale(scale, 0.6f, 0.6f, 0.6f);
+            PSMTXConcat(mtx, rotMtx, mtx);
+            PSMTXConcat(mtx, bobMtx, mtx);
+            PSMTXConcat(mtx, scale, mtx);
+            iconDispGxCol(mtx, 0x4010, 0x14e, white);
+        }
+        if (*(s32*)(sel + 0x14) != *(s32*)(sel + 0x3c) - 8) {
+            PSMTXTrans(mtx, (f32)entry->w * 0.5f + (f32)entry->x, (f32)(entry->y - entry->h), 0.0f);
+            PSMTXScale(scale, 0.6f, 0.6f, 0.6f);
+            PSMTXConcat(mtx, bobMtx, mtx);
+            PSMTXConcat(mtx, scale, mtx);
+            iconDispGxCol(mtx, 0x4010, 0x14e, white);
+        }
+    }
+
+    if (*(s32*)(sel + 0x48) > 1) {
+        f32 bobMtx2[3][4];
+        f32 rotMtx2[3][4];
+        PSMTXTrans(bobMtx2, 0.0f, lbl_winmgr_arrow_bounce[*(u32*)(gp + 0x14) % 20], 0.0f);
+        PSMTXTrans(mtx, ((f32)entry->w * 0.5f + (f32)entry->x) - 120.0f, (f32)entry->y, 0.0f);
+        PSMTXRotRad(rotMtx2, 'z', -1.5707964f);
+        PSMTXScale(scale, 0.6f, 0.6f, 0.6f);
+        PSMTXConcat(mtx, rotMtx2, mtx);
+        PSMTXConcat(mtx, bobMtx2, mtx);
+        PSMTXConcat(mtx, scale, mtx);
+        iconDispGxCol(mtx, 0x4010, 0x14e, white);
+
+        PSMTXTrans(mtx, 120.0f + ((f32)entry->w * 0.5f + (f32)entry->x), (f32)entry->y, 0.0f);
+        PSMTXRotRad(rotMtx2, 'z', 1.5707964f);
+        PSMTXScale(scale, 0.6f, 0.6f, 0.6f);
+        PSMTXConcat(mtx, rotMtx2, mtx);
+        PSMTXConcat(mtx, bobMtx2, mtx);
+        PSMTXConcat(mtx, scale, mtx);
+        iconDispGxCol(mtx, 0x4010, 0x14e, white);
+    }
+
+    {
+        WinVec3 cursorPos = {0.0f, 0.0f, 1.0f};
+        cursorPos.x = *(f32*)(sel + 0x18);
+        cursorPos.y = *(f32*)(sel + 0x1c);
+        iconDispGx(&cursorPos, 0x14, 1.0f, 0xb3);
+    }
+}
 }

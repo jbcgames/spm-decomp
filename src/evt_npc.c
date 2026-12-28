@@ -310,13 +310,13 @@ s32 func_8010c440(EvtEntry * entry, bool firstRun);
 s32 evt_npc_get_position(EvtEntry * entry, bool firstRun)
 {
     EvtVar * args = entry->pCurData;
-    const char * name = (const char *)evtGetValue(entry, args[0]);
-    EvtVar xVar = args[1];
-    EvtVar yVar = args[2];
-    EvtVar zVar = args[3];
+    const char * name = (const char *)evtGetValue(entry, *args++);
+    EvtVar xVar = *args++;
+    EvtVar yVar = *args++;
+    EvtVar zVar = *args++;
 
     (void)firstRun;
-    if (strcmp(name, "target") == 0 || strcmp(name, "mario") == 0) {
+    if (strcmp(name, lbl_80330f4c + 3) == 0 || strcmp(name, lbl_80330f4c + 0x31) == 0) {
         u8 * mario = marioGetPtr();
         evtSetFloat(entry, xVar, *(f32 *)(mario + 0x5c));
         evtSetFloat(entry, yVar, *(f32 *)(mario + 0x60));
@@ -2000,12 +2000,13 @@ s32 evt_npc_get_coin_drop_count(EvtEntry * entry, bool firstRun)
     const char * name = (const char *)evtGetValue(entry, args[0]);
     EvtVar outVar = args[1];
     u8 * npc = evtNpcNameToPtr(entry, name);
-    s32 count = 0;
+    s32 count;
     u8 * tmpl;
 
     (void)firstRun;
     marioGetPtr();
     tmpl = lbl_8043bf30 + *(s32 *)(npc + 0x4a0) * 0x68;
+    count = 0;
     if (irand(99) < *(u16 *)(tmpl + 0x46)) {
         s32 extra;
         count = *(u16 *)(tmpl + 0x48);
@@ -2423,7 +2424,6 @@ s32 func_801082f0(EvtEntry * entry, bool firstRun)
     s32 cur = evtGetValue(entry, var);
     s32 delta = evtGetValue(entry, args[2]);
     s32 dir;
-    s32 val;
 
     (void)firstRun;
     if (strcmp(name, lbl_80330f4c + 3) == 0) {
@@ -2439,8 +2439,12 @@ s32 func_801082f0(EvtEntry * entry, bool firstRun)
         }
         dir = *(s32 *)(npc + 0x508);
     }
-    val = (dir >= 0) ? (cur + delta) : (cur - delta);
-    evtSetValue(entry, var, val);
+    if (dir >= 0) {
+        cur += delta;
+    } else {
+        cur -= delta;
+    }
+    evtSetValue(entry, var, cur);
     return EVT_RET_CONTINUE;
 }
 
@@ -2463,16 +2467,22 @@ s32 func_80108440(EvtEntry * entry, bool firstRun)
     EvtVar * args = entry->pCurData;
     s32 arg1;
     s32 arg2;
-    Vec3 pos;
+    f32 x, y, z;
 
     (void)firstRun;
     evtGetValue(entry, args[0]);
     arg1 = args[1];
     arg2 = evtGetValue(entry, args[2]);
-    pos.x = evtGetFloat(entry, args[3]);
-    pos.y = evtGetFloat(entry, args[4]);
-    pos.z = evtGetFloat(entry, args[5]);
-    marioTakeDamage(&pos, arg1, arg2);
+    x = evtGetFloat(entry, args[3]);
+    y = evtGetFloat(entry, args[4]);
+    z = evtGetFloat(entry, args[5]);
+    {
+        Vec3 pos;
+        pos.x = x;
+        pos.y = y;
+        pos.z = z;
+        marioTakeDamage(&pos, arg1, arg2);
+    }
     return EVT_RET_CONTINUE;
 }
 
@@ -2617,9 +2627,10 @@ s32 func_80108b8c(EvtEntry * entry, bool firstRun)
 
 s32 func_80108bd4(EvtEntry * entry, bool firstRun)
 {
+    s32 arg1;
     EvtVar * args = entry->pCurData;
     const char * name = (const char *)evtGetValue(entry, args[0]);
-    s32 arg1 = args[1];
+    arg1 = args[1];
 
     (void)firstRun;
     if (strcmp(name, lbl_80330f4c + 0x1f7) != 0) {
@@ -2643,20 +2654,21 @@ s32 func_80108bd4(EvtEntry * entry, bool firstRun)
 
 s32 func_80108cc0(EvtEntry * entry, bool firstRun)
 {
-    const char * name;
     EvtVar * args = entry->pCurData;
-    name = (const char *)evtGetValue(entry, args[0]);
+    u8 * npc;
+    const char * name = (const char *)evtGetValue(entry, args[0]);
+    u8 * wp;
+    s32 i;
 
     (void)firstRun;
     if (strcmp(name, lbl_80330f4c + 0x1f7) != 0) {
-        u8 * npc = evtNpcNameToPtr(entry, name);
+        npc = evtNpcNameToPtr(entry, name);
         if (npc != NULL) {
             func_801cc0cc(npc);
         }
     } else {
-        u8 * wp = npcGetWorkPtr();
-        u8 * npc = *(u8 **)(wp + 8);
-        s32 i;
+        wp = npcGetWorkPtr();
+        npc = *(u8 **)(wp + 8);
         for (i = 0; i < *(s32 *)(wp + 4); i++, npc += 0x748) {
             u32 f8 = *(u32 *)(npc + 8);
             if ((f8 & 1) && !(f8 & 0x40000000u) && *(s32 *)(npc + 0x2f8) != 7 && *(s32 *)(npc + 0x2f8) != 6) {
@@ -3127,9 +3139,9 @@ s32 func_8010a298(EvtEntry * entry, bool firstRun)
 s32 evt_npc_try_catch_card(EvtEntry * entry, bool firstRun)
 {
     EvtVar * args = entry->pCurData;
-    u8 * npc = evtNpcNameToPtr(entry, (const char *)evtGetValue(entry, args[0]));
-    s32 arg1 = args[1];
-    EvtVar outVar = args[2];
+    u8 * npc = evtNpcNameToPtr(entry, (const char *)evtGetValue(entry, *args++));
+    s32 arg1 = *args++;
+    EvtVar outVar = *args++;
 
     (void)firstRun;
     if (npcTryCatchCard(npc, arg1) != 0) {
@@ -3585,12 +3597,12 @@ s32 func_8010a808(EvtEntry* entry, bool isFirstCall) {
     (void)isFirstCall;
     switch (type) {
         case 0:
-            dist = 10.0f;
             y = 30.0f;
+            dist = 10.0f;
             break;
         case 1:
-            dist = 15.0f;
             y = 20.0f;
+            dist = 15.0f;
             break;
         case 2:
             y = 20.0f;
@@ -3944,12 +3956,13 @@ s32 func_800ff6f4(EvtEntry * evt, s32 isFirstCall);
 s32 func_80106300(EvtEntry * evt, s32 isFirstCall) {
     (void)isFirstCall;
     s32 * args = evt->pCurData;
-    const char * name = (const char *)evtGetValue(evt, args[0]);
+    const char * name = (const char *)evtGetValue(evt, *args++);
     u8 * npc = (u8 *)evtNpcNameToPtr(evt, name);
+    s32 outVar = *args++;
     s64 ticks = *(s64 *)(npc + 0x430);
     u32 busClock = *(u32 *)0x800000f8;
     s32 ms = (s32)(ticks / (s64)((busClock / 4) / 1000));
-    evtSetValue(evt, args[1], ms);
+    evtSetValue(evt, outVar, ms);
     return 2;
 }
 

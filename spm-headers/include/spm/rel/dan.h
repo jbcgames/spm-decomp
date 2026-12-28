@@ -2,8 +2,8 @@
 
 #include <common.h>
 #include <evt_cmd.h>
-#include <spm/evt/evt_door.h>
-#include <spm/evt/evt_shop.h>
+#include <spm/evt_door.h>
+#include <spm/evt_shop.h>
 #include <spm/npcdrv.h>
 
 CPP_WRAPPER(spm::dan)
@@ -36,8 +36,8 @@ SIZE_ASSERT(DanEnemy, 0xc)
 // A definition of one pit room, read from pitText
 typedef struct
 {
-    // flags for parts of the map to enable
-    // ( https://cdn.discordapp.com/attachments/498246688130203658/858790159141830716/pitparts.png )
+        // flags for parts of the map to enable
+        // ( https://cdn.discordapp.com/attachments/498246688130203658/858790159141830716/pitparts.png )
     u32 map;
     s32 item; // only used in chest rooms
     s32 doorCount; // amount of used entries in the doors array
@@ -74,41 +74,41 @@ SIZE_ASSERT(DanWork, 0x590)
 
 DECOMP_STATIC(DanWork * dan_wp)
 
-DECOMP_STATIC(const char * danMapParts[16])
-DECOMP_STATIC(DokanDesc danDokanDescs[8])
-DECOMP_STATIC(MapDoorDesc danMapDoorDescs[2])
-DECOMP_STATIC(s32 danFlipsideLockItems[])
-DECOMP_STATIC(s32 danFlopsideLockItems[])
+DECOMP_STATIC(const char * dan_mapParts[16])
+DECOMP_STATIC(DokanDesc dan_dokanDescs[8])
+DECOMP_STATIC(MapDoorDesc dan_mapDoorDescs[2])
+DECOMP_STATIC(s32 dan_flipsideLockItems[])
+DECOMP_STATIC(s32 dan_flopsideLockItems[])
 
 EVT_DECLARE(dan_lock_interact_evt)
 EVT_DECLARE(dan_lock_open_evt)
 EVT_DECLARE(dan_enemy_room_init_evt)
 
-DECOMP_STATIC(DokanDesc danChestRoomDokanDesc)
-DECOMP_STATIC(MapDoorDesc danChestRoomMapDoorDescs[2])
+DECOMP_STATIC(DokanDesc dan_chestRoomDokanDesc)
+DECOMP_STATIC(MapDoorDesc dan_chestRoomMapDoorDescs[2])
 
 EVT_DECLARE(dan_exit_pipe_sign_interact_evt)
 EVT_DECLARE(dan_chest_open_evt)
 
-DECOMP_STATIC(s32 danRotenShopItems[])
-DECOMP_STATIC(EvtShopDef danRotenShopDef)
-DECOMP_STATIC(NPCTribeAnimDef danRotenTribeAnimDefs[])
+DECOMP_STATIC(s32 dan_rotenShopItems[])
+DECOMP_STATIC(EvtShopDef dan_rotenShopDef)
+DECOMP_STATIC(NPCTribeAnimDef dan_rotenTribeAnimDefs[])
 
 EVT_DECLARE(dan_chest_room_init_evt)
 
-DECOMP_STATIC(MapDoorDesc danWracktailMapDoorDesc)
-DECOMP_STATIC(DokanDesc danWracktailDokanDesc)
-DECOMP_STATIC(DokanDesc danShadooDokanDesc)
+DECOMP_STATIC(MapDoorDesc dan_wracktail_map_door_desc)
+DECOMP_STATIC(DokanDesc dan_wracktail_dokan_desc)
+DECOMP_STATIC(DokanDesc dan_shadoo_dokan_desc)
 
 EVT_DECLARE(dan_30_init_evt)
 EVT_DECLARE(dan_70_init_evt)
 
-DECOMP_STATIC(NPCTribeAnimDef danDashellTribeAnimDefs[])
+DECOMP_STATIC(NPCTribeAnimDef dan_dashellTribeAnimDefs[])
 
 EVT_DECLARE(dan_30_chest_interact_evt)
 EVT_DECLARE(dan_30_chest_open_evt)
 
-DECOMP_STATIC(NPCTribeAnimDef danWracktailTribeAnimDefs[])
+DECOMP_STATIC(NPCTribeAnimDef dan_wracktailTribeAnimDefs[])
 
 EVT_DECLARE(dan_wracktail_main_evt)
 EVT_DECLARE(dan_start_wracktail_evt)
@@ -165,8 +165,7 @@ EVT_DECLARE_USER_FUNC(evt_dan_get_door_names, 2)
 EVT_DECLARE_USER_FUNC(evt_dan_get_exit_door_name_l, 1)
 
 /*
-    Get the template id and amount of the enemy to spawn for an index into this map's <enemy>
-   entries
+    Get the template id and amount of the enemy to spawn for an index into this map's <enemy> entries
 */
 // evt_dan_get_enemy_info(s32 no, s32 enemyIdx, &s32 templateId, &s32 num)
 EVT_DECLARE_USER_FUNC(evt_dan_get_enemy_info, 4)

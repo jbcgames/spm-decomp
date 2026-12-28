@@ -43,10 +43,10 @@ typedef struct
 } LightSortEntry;
 
 static LightWork work;
-static LightWork * wp = &work;
+static LightWork * lbl_805adfe8 = &work;
 
-static LightObj paperLight;
-static LightObj paperLightI;
+static LightObj lbl_8050bb60;
+static LightObj lbl_8050bbc0;
 
 void lightInit(void);
 void lightReInit(void);
@@ -63,43 +63,29 @@ LightObj * lightGetPaper(void);
 
 void lightInit(void)
 {
-    wp->num = MAX_LIGHTOBJ;
-    wp->objects = (LightObj *)__memAlloc(0, (u32)(wp->num * (s32)sizeof(LightObj)));
+    lbl_805adfe8->num = MAX_LIGHTOBJ;
+    lbl_805adfe8->objects = (LightObj *)__memAlloc(0, (u32)(lbl_805adfe8->num * (s32)sizeof(LightObj)));
 
-    paperLight.flags = 0x1040;
-    strcpy(paperLight.name, "PAPER");
-    {
-        Vec3 pos1 = { 0.0f, 0.0f, 0.0f };
-        Vec3 dir1 = { 0.0f, 0.0f, 0.0f };
-        paperLight.pos = pos1;
-        paperLight.dir = dir1;
-    }
-    {
-        GXColor color1 = { 0xFF, 0xFF, 0xFF, 0xFF };
-        paperLight.color = color1;
-    }
-    paperLight.spotAngle = 0.0f;
-    paperLight.unk_0x50 = 1.0f;
+    lbl_8050bb60.flags = 0x1040;
+    strcpy(lbl_8050bb60.name, "PAPER");
+    lbl_8050bb60.pos = (Vec3){ 0.0f, 0.0f, 0.0f };
+    lbl_8050bb60.dir = (Vec3){ 0.0f, 0.0f, 0.0f };
+    lbl_8050bb60.color = (GXColor){ 0xFF, 0xFF, 0xFF, 0xFF };
+    lbl_8050bb60.spotAngle = 0.0f;
+    lbl_8050bb60.unk_0x50 = 1.0f;
 
-    paperLightI.flags = 0x1040;
-    strcpy(paperLightI.name, "PAPERI");
-    {
-        Vec3 pos2 = { 0.0f, 0.0f, 1048576.0f };
-        Vec3 dir2 = { 0.0f, 0.0f, 0.0f };
-        paperLightI.pos = pos2;
-        paperLightI.dir = dir2;
-    }
-    {
-        GXColor color2 = { 0xFF, 0xFF, 0xFF, 0xFF };
-        paperLightI.color = color2;
-    }
-    paperLightI.spotAngle = 0.0f;
-    paperLightI.unk_0x50 = 1.0f;
+    lbl_8050bbc0.flags = 0x1040;
+    strcpy(lbl_8050bbc0.name, "PAPERI");
+    lbl_8050bbc0.pos = (Vec3){ 0.0f, 0.0f, 1048576.0f };
+    lbl_8050bbc0.dir = (Vec3){ 0.0f, 0.0f, 0.0f };
+    lbl_8050bbc0.color = (GXColor){ 0xFF, 0xFF, 0xFF, 0xFF };
+    lbl_8050bbc0.spotAngle = 0.0f;
+    lbl_8050bbc0.unk_0x50 = 1.0f;
 }
 
 void lightReInit(void)
 {
-    memset(wp->objects, 0, (u32)(wp->num * (s32)sizeof(LightObj)));
+    memset(lbl_805adfe8->objects, 0, (u32)(lbl_805adfe8->num * (s32)sizeof(LightObj)));
 }
 
 void lightMain(void)
@@ -124,10 +110,10 @@ void lightMain(void)
 
     PSVECNormalize(&dir, &dir);
 
-    paperLight.pos.x = 1048576.0f * dir.x;
-    paperLight.pos.y = 1048576.0f * dir.y;
-    paperLight.pos.z = 1048576.0f * dir.z;
-    lightDir = paperLight.pos;
+    lbl_8050bb60.pos.x = 1048576.0f * dir.x;
+    lbl_8050bb60.pos.y = 1048576.0f * dir.y;
+    lbl_8050bb60.pos.z = 1048576.0f * dir.z;
+    lightDir = lbl_8050bb60.pos;
 }
 
 s32 lightEntry(const char * name, s32 type, Vec3 * pos, Vec3 * dir, GXColor * color,
@@ -145,8 +131,8 @@ s32 lightEntry(const char * name, s32 type, Vec3 * pos, Vec3 * dir, GXColor * co
     s32 i;
     s32 index;
 
-    obj = wp->objects;
-    for (i = 0; i < wp->num; i++, obj++)
+    obj = lbl_805adfe8->objects;
+    for (i = 0; i < lbl_805adfe8->num; i++, obj++)
     {
         if ((obj->flags & 1) && strcmp(obj->name, name) == 0)
         {
@@ -161,8 +147,8 @@ s32 lightEntry(const char * name, s32 type, Vec3 * pos, Vec3 * dir, GXColor * co
         {
             sprintf(nameBuf, "%s_%04d", name, index);
             name = nameBuf;
-            obj = wp->objects;
-            for (i = 0; i < wp->num; i++, obj++)
+            obj = lbl_805adfe8->objects;
+            for (i = 0; i < lbl_805adfe8->num; i++, obj++)
             {
                 if ((obj->flags & 1) && strcmp(obj->name, name) == 0)
                 {
@@ -178,8 +164,8 @@ s32 lightEntry(const char * name, s32 type, Vec3 * pos, Vec3 * dir, GXColor * co
         }
     }
 
-    obj = wp->objects;
-    for (i = 0; i < wp->num; i++, obj++)
+    obj = lbl_805adfe8->objects;
+    for (i = 0; i < lbl_805adfe8->num; i++, obj++)
     {
         if (!(obj->flags & 1))
         {
@@ -244,10 +230,10 @@ s32 lightEntry(const char * name, s32 type, Vec3 * pos, Vec3 * dir, GXColor * co
 
 LightObj * lightNameToPtr(const char * name)
 {
-    LightObj * obj = wp->objects;
+    LightObj * obj = lbl_805adfe8->objects;
     s32 i;
 
-    for (i = 0; i < wp->num; i++, obj++)
+    for (i = 0; i < lbl_805adfe8->num; i++, obj++)
     {
         if ((obj->flags & 1) && strcmp(name, obj->name) == 0)
         {
@@ -276,14 +262,14 @@ static s32 _sort(const void * a, const void * b)
 s32 lightGetNearObj(Vec3 * pos, LightObj ** outObjs, s32 maxObjs, u32 mask)
 {
     LightSortEntry entries[32];
-    s32 i;
     LightSortEntry * e;
+    s32 i;
     s32 activeCount = 0;
     LightObj * obj;
     u32 count;
     s32 outCount;
     LightObj ** out;
-    LightWork * lwp = wp;
+    LightWork * lwp = lbl_805adfe8;
 
     obj = lwp->objects;
     {
@@ -299,9 +285,10 @@ s32 lightGetNearObj(Vec3 * pos, LightObj ** outObjs, s32 maxObjs, u32 mask)
 
     if (activeCount > 8)
     {
+        s32 j;
         e = entries;
         count = 0;
-        for (i = 0; i < wp->num; i++, obj++)
+        for (j = 0; j < lbl_805adfe8->num; j++, obj++)
         {
             if (obj->flags & 1)
             {
@@ -315,23 +302,21 @@ s32 lightGetNearObj(Vec3 * pos, LightObj ** outObjs, s32 maxObjs, u32 mask)
     }
     else
     {
-        e = entries;
         count = 0;
         for (i = 0; i < lwp->num; i++, obj++)
         {
             if (obj->flags & 1)
             {
-                e->obj = obj;
-                e++;
+                entries[count].obj = obj;
                 count++;
             }
         }
     }
 
+    e = entries;
     out = outObjs;
     outCount = 0;
     {
-        LightSortEntry * e = entries;
         for (i = 0; (u32)i < count; i++, e++)
         {
             LightObj * cur = e->obj;
@@ -361,8 +346,8 @@ s32 lightGetNearObj(Vec3 * pos, LightObj ** outObjs, s32 maxObjs, u32 mask)
 
 LightObj * lightGetAmbient(void)
 {
-    LightObj * obj = wp->objects;
-    s32 num = wp->num;
+    LightObj * obj = lbl_805adfe8->objects;
+    s32 num = lbl_805adfe8->num;
     s32 i;
 
     for (i = 0; i < num; i++, obj++)
@@ -378,8 +363,8 @@ LightObj * lightGetAmbient(void)
 
 LightObj * lightGetCharaAmbient(void)
 {
-    LightObj * obj = wp->objects;
-    s32 num = wp->num;
+    LightObj * obj = lbl_805adfe8->objects;
+    s32 num = lbl_805adfe8->num;
     s32 i;
 
     for (i = 0; i < num; i++, obj++)
@@ -395,8 +380,8 @@ LightObj * lightGetCharaAmbient(void)
 
 BOOL lightCheckCharaLight(void)
 {
-    s32 num = wp->num;
-    LightObj * obj = wp->objects;
+    s32 num = lbl_805adfe8->num;
+    LightObj * obj = lbl_805adfe8->objects;
     s32 i;
 
     for (i = 0; i < num; i++, obj++)
@@ -413,9 +398,9 @@ LightObj * lightGetPaper(void)
 {
     if (camGetCurNo() == CAM_ID_3D)
     {
-        return &paperLight;
+        return &lbl_8050bb60;
     }
-    return &paperLightI;
+    return &lbl_8050bbc0;
 }
 
 }

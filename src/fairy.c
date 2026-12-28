@@ -88,7 +88,7 @@ f32 func_8011f320(FairyEntry * fp);
 FairyEntry * fairyIdToPtr(s32 id);
 void fairySetMaterialEvtAlpha(FairyEntry * fp, u8 alpha);
 FairyEntry * fairyItemIdToPtr(s32 itemId);
-void fairySetAllPositions(const Vec3 * pos);
+void fairySetAllPositions(Vec3 * pos);
 f32 func_8011d3bc(void);
 void fairyAllEnterRunMode0(void);
 void fairyAllEnterRunMode1(void);
@@ -136,10 +136,10 @@ void fairyOn(void) {
 }
 
 s32 func_8011f534(FairyEntry * fp) {
-    if (fp->field_38 > 0.0f && fp->runMode == 4) {
-        return 0;
+    if (fp->field_38 <= 0.0f || fp->runMode != 4) {
+        return 1;
     }
-    return 1;
+    return 0;
 }
 
 FairyEntry * fairyGetExtra(void) {
@@ -199,20 +199,23 @@ void fairySetMaterialEvtAlpha(FairyEntry * fp, u8 alpha) {
 }
 
 FairyEntry * fairyItemIdToPtr(s32 itemId) {
-    FairyEntry * fp = lbl_80510030.entries;
+    FairyWork * wp = &lbl_80510030;
+    FairyEntry * entries = wp->entries;
+    FairyEntry * fp;
     s32 i;
-    if (lbl_80510030.flags & 1U) {
+    if (wp->flags & 1U) {
         return NULL;
     }
-    for (i = 0; i < lbl_80510030.num; i++, fp++) {
+    fp = entries;
+    for (i = 0; i < wp->num; fp++, i++) {
         if (itemId == fp->itemId) {
-            return &lbl_80510030.entries[i];
+            return &entries[i];
         }
     }
     return NULL;
 }
 
-void fairySetAllPositions(const Vec3 * pos) {
+void fairySetAllPositions(Vec3 * pos) {
     s32 i;
     for (i = 0; i < lbl_80510030.num + lbl_80510030.numExtra; i++) {
         FairyEntry * fp = &lbl_80510030.entries[i];
@@ -237,8 +240,10 @@ f32 func_8011d3bc(void) {
 
 void fairyAllEnterRunMode0(void) {
     s32 i;
-    for (i = 0; i < lbl_80510030.num + lbl_80510030.numExtra; i++) {
-        FairyEntry * fp = &lbl_80510030.entries[i];
+    FairyEntry * fp;
+    FairyWork * wp = &lbl_80510030;
+    fp = wp->entries;
+    for (i = 0; i < wp->num + wp->numExtra; i++, fp++) {
         if (fp->runMode != 0) {
             if (fp->runMode != 4 && fp->runMode != 3) {
                 fp->prevRunMode = fp->runMode;
@@ -255,8 +260,10 @@ void fairyAllEnterRunMode0(void) {
 
 void fairyAllEnterRunMode1(void) {
     s32 i;
-    for (i = 0; i < lbl_80510030.num + lbl_80510030.numExtra; i++) {
-        FairyEntry * fp = &lbl_80510030.entries[i];
+    FairyEntry * fp;
+    FairyWork * wp = &lbl_80510030;
+    fp = wp->entries;
+    for (i = 0; i < wp->num + wp->numExtra; i++, fp++) {
         if (fp->runMode != 1) {
             if (fp->runMode != 4 && fp->runMode != 3) {
                 fp->prevRunMode = fp->runMode;
@@ -289,35 +296,35 @@ void fairySetAnim(FairyEntry * fp, const char * name) {
 }
 
 void fairyIdEnterRunMode0(s32 id) {
-    if (id >= 0 && id < lbl_80510030.num + lbl_80510030.numExtra) {
-        FairyEntry * fp = &lbl_80510030.entries[id];
-        if (fp->runMode != 0) {
-            if (fp->runMode != 4 && fp->runMode != 3) {
-                fp->prevRunMode = fp->runMode;
+    FairyWork * wp = &lbl_80510030;
+    if (id >= 0 && id < wp->num + wp->numExtra) {
+        if (wp->entries[id].runMode != 0) {
+            if (wp->entries[id].runMode != 4 && wp->entries[id].runMode != 3) {
+                wp->entries[id].prevRunMode = wp->entries[id].runMode;
             }
-            if (fp->itemId == 0xdd && fp->runMode == 6) {
-                fp->field_cc = 0;
-                fp->prevRunMode = 2;
+            if (wp->entries[id].itemId == 0xdd && wp->entries[id].runMode == 6) {
+                wp->entries[id].field_cc = 0;
+                wp->entries[id].prevRunMode = 2;
             }
-            fp->runMode = 0;
-            fp->flags2 |= 1U;
+            wp->entries[id].runMode = 0;
+            wp->entries[id].flags2 |= 1U;
         }
     }
 }
 
 void fairyIdEnterRunMode1(s32 id) {
-    if (id >= 0 && id < lbl_80510030.num + lbl_80510030.numExtra) {
-        FairyEntry * fp = &lbl_80510030.entries[id];
-        if (fp->runMode != 1) {
-            if (fp->runMode != 4 && fp->runMode != 3) {
-                fp->prevRunMode = fp->runMode;
+    FairyWork * wp = &lbl_80510030;
+    if (id >= 0 && id < wp->num + wp->numExtra) {
+        if (wp->entries[id].runMode != 1) {
+            if (wp->entries[id].runMode != 4 && wp->entries[id].runMode != 3) {
+                wp->entries[id].prevRunMode = wp->entries[id].runMode;
             }
-            if (fp->itemId == 0xdd && fp->runMode == 6) {
-                fp->field_cc = 0;
-                fp->prevRunMode = 2;
+            if (wp->entries[id].itemId == 0xdd && wp->entries[id].runMode == 6) {
+                wp->entries[id].field_cc = 0;
+                wp->entries[id].prevRunMode = 2;
             }
-            fp->runMode = 1;
-            fp->flags2 |= 1U;
+            wp->entries[id].runMode = 1;
+            wp->entries[id].flags2 |= 1U;
         }
     }
 }
@@ -336,14 +343,17 @@ void fairyEnterRunModeAlt(FairyEntry * fp, s32 runMode) {
 }
 
 void fairyInit(void) {
+    FairyWork * wp = &lbl_80510030;
     s32 i;
-    memset(&lbl_80510030, 0, sizeof(lbl_80510030));
-    lbl_80510030.maxEntries = 4;
-    for (i = 0; i < lbl_80510030.maxEntries; i++) {
-        FairyColor col = { 255, 255, 255, 255 };
-        lbl_80510030.entries[i].animPoseId = -1;
-        lbl_80510030.entries[i].color = col;
-        lbl_80510030.entries[i].paperPoseId = -1;
+    memset(wp, 0, sizeof(*wp));
+    wp->maxEntries = 4;
+    for (i = 0; i < wp->maxEntries; i++) {
+        wp->entries[i].animPoseId = -1;
+        {
+            FairyColor col = { 255, 255, 255, 255 };
+            wp->entries[i].color = col;
+        }
+        wp->entries[i].paperPoseId = -1;
     }
 }
 
@@ -370,12 +380,12 @@ void fairyFreeExtra(void) {
     if (fp != NULL) {
         if (fp->animPoseId >= 0) {
             animPoseRelease(fp->animPoseId);
-            fp->animPoseId = -1;
         }
+        fp->animPoseId = -1;
         if (fp->paperPoseId >= 0) {
             animPaperPoseRelease(fp->paperPoseId);
-            fp->paperPoseId = -1;
         }
+        fp->paperPoseId = -1;
         wp->numExtra = 0;
     }
 }
@@ -394,15 +404,18 @@ void func_8011d300(s32 id) {
 void fairyMain(void) {
     FairyWork * wp = &lbl_80510030;
     FairyEntry * fp = wp->entries;
-    if (*(u32 *)marioGetPtr() & 1U) {
-        if (!(wp->flags & 1U)) {
-            if ((wp->num + wp->numExtra) != 0) {
-                s32 i;
-                fairyUpdate(fp, NULL);
-                for (i = 1; i < wp->num + wp->numExtra; i++) {
-                    fairyUpdate(&fp[i], &fp[i - 1]);
-                }
-            }
+    if (!(*(u32 *)marioGetPtr() & 1U)) {
+        return;
+    }
+    if (wp->flags & 1U) {
+        return;
+    }
+    if ((wp->num + wp->numExtra) != 0) {
+        s32 i;
+        fairyUpdate(fp, NULL);
+        fp++;
+        for (i = 1; i < wp->num + wp->numExtra; i++, fp++) {
+            fairyUpdate(fp, &wp->entries[i - 1]);
         }
     }
 }
@@ -532,16 +545,17 @@ void fairyDispMain(FairyEntry * fp) {
 }
 
 void fairyAllEnterRunMode2(void) {
-    FairyEntry * fp = lbl_80510030.entries;
+    FairyWork * wp = &lbl_80510030;
+    FairyEntry * fp = wp->entries;
     u8 * mp = marioGetPtr();
     s32 i;
-    for (i = 0; i < lbl_80510030.num; i++, fp++) {
+    for (i = 0; i < wp->num; i++, fp++) {
         if ((u32)fp->runMode <= 1U) {
             fairySetRunMode(fp, 2);
         }
     }
-    for (i = 0; i < lbl_80510030.numExtra; i++, fp++) {
-        if ((u32)fp->runMode <= 1U) {
+    for (i = 0; i < wp->numExtra; i++, fp++) {
+        if (fp->runMode == 0 || fp->runMode == 1) {
             if ((*(u32 *)(mp + 4) & 0x00200000U) && (fp->flags & 0x0200U)) {
                 if (*(u32 *)(mp + 4) & 0x00400000U) {
                     func_8012d8b4();
@@ -869,27 +883,23 @@ extern void animPoseSetFlagF0On(s32 id, u32 flag);
 
 void fairyIdEnterRunMode(s32 id, s32 mode);
 void fairyIdEnterRunMode(s32 id, s32 mode) {
-    if (id < 0 || id >= *(s32 *)(((u8 *)&lbl_80510030) + 0x348) + *(s32 *)(((u8 *)&lbl_80510030) + 0x34c)) {
+    FairyWork * wp = &lbl_80510030;
+    if (id < 0 || id >= wp->num + wp->numExtra) {
         return;
     }
     if (((mode >= 0 && mode < 7) ? 1 : 0) == 0) {
         __assert(lbl_803334a8 + 0x1c, 0x5f7, lbl_803334a8 + 0x24);
     }
-    {
-        u8 *fp = ((u8 *)&lbl_80510030) + id * 0xd0;
-        s32 cur = *(s32 *)(fp + 0x2c);
-        if (cur == mode) {
-            return;
+    if (mode != wp->entries[id].runMode) {
+        if (wp->entries[id].runMode != 4 && wp->entries[id].runMode != 3) {
+            wp->entries[id].prevRunMode = wp->entries[id].runMode;
         }
-        if (cur != 4 && cur != 3) {
-            *(s32 *)(fp + 0x30) = cur;
+        if (wp->entries[id].itemId == 0xdd && wp->entries[id].runMode == 6) {
+            wp->entries[id].field_cc = 0;
+            wp->entries[id].prevRunMode = 2;
         }
-        if (*(s32 *)(((u8 *)&lbl_80510030) + id * 0xd0 + 8) == 0xdd && *(s32 *)(fp + 0x2c) == 6) {
-            *(s32 *)(((u8 *)&lbl_80510030) + id * 0xd0 + 0xd0) = 0;
-            *(s32 *)(((u8 *)&lbl_80510030) + id * 0xd0 + 0x30) = 2;
-        }
-        *(s32 *)(fp + 0x2c) = mode;
-        *(u16 *)(((u8 *)&lbl_80510030) + id * 0xd0 + 6) |= 1U;
+        wp->entries[id].runMode = mode;
+        wp->entries[id].flags2 |= 1U;
     }
 }
 
@@ -957,70 +967,41 @@ static inline u8 *_fairyGetExtra(void) {
 
 void _fairyReInit(void) {
     u8 *mp = (u8 *)marioGetPtr();
-    u8 *wp = (u8 *)&lbl_80510030;
+    FairyWork *wp = &lbl_80510030;
     s32 extraType;
     s32 savedMode;
     s32 savedCC;
     f32 savedAngle;
     Vec3 savedPos;
 
-    if (_fairyFindById(0xdf) != NULL && !pouchCheckPixlSelected(0xdf)) {
+    if (fairyItemIdToPtr(0xdf) != NULL && !pouchCheckPixlSelected(0xdf)) {
         if (*(s32 *)(mp + 0x268) != -1) {
             animPoseRelease(*(s32 *)(mp + 0x268));
             *(s32 *)(mp + 0x268) = -1;
         }
     }
-    if (*(s32 *)(wp + 0x34c) > 0) {
-        u8 *ex = _fairyGetExtra();
-        u8 *ex2;
-        savedPos.x = *(f32 *)(ex + 0x48);
-        savedPos.y = *(f32 *)(ex + 0x4c);
-        savedPos.z = *(f32 *)(ex + 0x50);
-        extraType = *(s32 *)(wp + 0x350);
-        savedMode = *(s32 *)(ex + 0x28);
-        savedCC = *(s32 *)(ex + 0xcc);
-        savedAngle = *(f32 *)(ex + 0x7c);
-        ex2 = _fairyGetExtra();
-        if (ex2 != NULL) {
-            if (*(s32 *)(ex2 + 0xc) >= 0) {
-                animPoseRelease(*(s32 *)(ex2 + 0xc));
-                *(s32 *)(ex2 + 0xc) = -1;
-            }
-            if (*(s32 *)(ex2 + 0x1c) >= 0) {
-                animPaperPoseRelease(*(s32 *)(ex2 + 0x1c));
-                *(s32 *)(ex2 + 0x1c) = -1;
-            }
-            *(s32 *)(wp + 0x34c) = 0;
-        }
+    if (wp->numExtra > 0) {
+        FairyEntry *ex = fairyGetExtra();
+        savedPos = ex->pos;
+        extraType = *(s32 *)wp->pad350;
+        savedMode = ex->runMode;
+        savedCC = ex->field_cc;
+        savedAngle = *(f32 *)((u8 *)ex + 0x7c);
+        fairyFreeExtra();
     } else {
         extraType = -1;
     }
     fairyEntry();
     if (extraType != -1) {
-        u8 *ex;
+        FairyEntry *ex;
         fairyExtraEntry(extraType);
-        ex = _fairyGetExtra();
-        if (!((savedMode >= 0 && savedMode < 7) ? 1 : 0)) {
-            __assert(lbl_803334a8 + 0x1c, 0x5f7, lbl_803334a8 + 0x24);
-        }
-        if (*(s32 *)(ex + 0x28) != savedMode) {
-            if (*(s32 *)(ex + 0x28) != 4 && *(s32 *)(ex + 0x28) != 3) {
-                *(s32 *)(ex + 0x2c) = *(s32 *)(ex + 0x28);
-            }
-            if (*(s32 *)(ex + 4) == 0xdd && *(s32 *)(ex + 0x28) == 6) {
-                *(s32 *)(ex + 0xcc) = 0;
-                *(s32 *)(ex + 0x2c) = 2;
-            }
-            *(s32 *)(ex + 0x28) = savedMode;
-            *(u16 *)(ex + 2) |= 1U;
-        }
-        *(s32 *)(ex + 0xcc) = savedCC;
-        *(f32 *)(ex + 0x48) = savedPos.x;
-        *(f32 *)(ex + 0x4c) = savedPos.y;
-        *(f32 *)(ex + 0x50) = savedPos.z;
-        *(f32 *)(ex + 0x78) = savedAngle;
-        *(f32 *)(ex + 0x7c) = savedAngle;
-        *(f32 *)(ex + 0x74) = func_80150688(savedAngle);
+        ex = fairyGetExtra();
+        fairyEnterRunMode(ex, savedMode);
+        ex->field_cc = savedCC;
+        ex->pos = savedPos;
+        *(f32 *)((u8 *)ex + 0x78) = savedAngle;
+        *(f32 *)((u8 *)ex + 0x7c) = savedAngle;
+        *(f32 *)((u8 *)ex + 0x74) = func_80150688(savedAngle);
     }
     if (pouchCheckPixlSelected(0xdf) && *(s32 *)(mp + 0x268) <= -1) {
         *(s32 *)(mp + 0x268) = animPoseEntry(lbl_803334a8 + 0x84, 2);
@@ -1141,13 +1122,14 @@ static inline void _fairyEnterRunMode_inl(FairyEntry *fp, s32 runMode) {
 void fairyEntry(void);
 void fairyEntry(void) {
     u8 *mp = marioGetPtr();
+    FairyWork *wp = &lbl_80510030;
+    FairyEntry *fp;
     s32 i;
     u32 flagF0;
     Vec3 scale;
     s32 count;
-    FairyEntry *fp;
 
-    for (i = 0, fp = lbl_80510030.entries; i < lbl_80510030.num; i++, fp++) {
+    for (i = 0, fp = wp->entries; i < wp->num; i++, fp++) {
         if (fp->animPoseId >= 0) {
             animPoseRelease(fp->animPoseId);
             fp->animPoseId = -1;
@@ -1173,9 +1155,9 @@ void fairyEntry(void) {
     }
 
     count = pouchCountPixlsNotSelected();
-    lbl_80510030.num = 0;
+    wp->num = 0;
 
-    for (i = 0, fp = lbl_80510030.entries; i < count; i++, fp++) {
+    for (i = 0, fp = wp->entries; i < count; i++, fp++) {
         s32 pixl;
         fp->flags = 0;
         if (fp->runMode != 2) {
@@ -1211,8 +1193,8 @@ void fairyEntry(void) {
                 _fairySetAnim_inl(fp, lbl_803334a8 + 0x18);
                 animPoseSetFlagF0On(fp->animPoseId, flagF0);
                 fp->animCb = NULL;
-                lbl_80510030.num++;
-                if (lbl_80510030.num > lbl_80510030.maxEntries) {
+                wp->num++;
+                if (wp->num > wp->maxEntries) {
                     __assert2(lbl_803334a8 + 0x1c, 0x3c8, lbl_803334a8 + 0x52, lbl_803334a8 + 0x67);
                 }
             }

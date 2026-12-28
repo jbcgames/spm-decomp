@@ -79,8 +79,8 @@ typedef struct
 } EffWorkLocal;
 SIZE_ASSERT(EffWorkLocal, 0x134)
 
-extern u8 lbl_805ae800[];
-extern u8 lbl_805ae820[];
+extern u8 lbl_805ae800[4];
+extern u8 lbl_805ae820[4];
 extern EffNameTableEntry lbl_80407fe0[];
 
 void func_8005bd04(void *);
@@ -113,8 +113,8 @@ EffNameTableEntry * func_80061c28(const char * name);
 s32 func_80061cd0(Vec3 * pos, f32 dist);
 s32 func_80061d78(void);
 void func_80061e18(const char * typeName, EffEntry ** outList, s32 * inOutMax);
-s32 func_800630b8(EffTarget * src, s32 a, s32 b, s32 c);
-void func_80063130(EffTarget * src, s32 a);
+s32 func_800630b8(const EffTarget * src, s32 a, s32 b, s32 c);
+void func_80063130(const EffTarget * src, s32 a);
 void func_80063198(EffTarget * t);
 s32 func_800631a4(EffTarget * t);
 void func_800631ac(EffTarget * t);
@@ -148,13 +148,13 @@ void effInit(void)
 void effGetTexObj(s32 id, GXTexObj * out)
 {
     FileEntry * tpl = wp->effectTpl;
-    if (tpl != NULL)
+    if (tpl == NULL)
     {
-        TPLGetGXTexObjFromPalette((TPLHeader *)tpl->sp->data, out, (u32)id);
+        GXInitTexObj(out, lbl_805ae800, 1, 1, 0, 0, 0, 0);
     }
     else
     {
-        GXInitTexObj(out, lbl_805ae800, 1, 1, 0, 0, 0, 0);
+        TPLGetGXTexObjFromPalette((TPLHeader *)tpl->sp->data, out, (u32)id);
     }
 }
 
@@ -167,13 +167,13 @@ void func_800615cc(s32 id, FileEntry ** outTpl, s32 * outId)
 void effGetTexObjN64(s32 id, GXTexObj * out)
 {
     FileEntry * tpl = wp->effectN64Tpl;
-    if (tpl != NULL)
+    if (tpl == NULL)
     {
-        TPLGetGXTexObjFromPalette((TPLHeader *)tpl->sp->data, out, (u32)id);
+        GXInitTexObj(out, lbl_805ae820, 1, 1, 0, 0, 0, 0);
     }
     else
     {
-        GXInitTexObj(out, lbl_805ae820, 1, 1, 0, 0, 0, 0);
+        TPLGetGXTexObjFromPalette((TPLHeader *)tpl->sp->data, out, (u32)id);
     }
 }
 
@@ -438,16 +438,16 @@ s32 func_80061d78(void)
 
 void func_80061e18(const char * typeName, EffEntry ** outList, s32 * inOutMax)
 {
+    EffEntry * entry;
+    s32 i;
     s32 maxCount = *inOutMax;
     *inOutMax = 0;
-    s32 i = 0;
-    EffEntry * entry = wp->entries;
-    for (; i < wp->entryCount; i++, entry++)
+    entry = wp->entries;
+    for (i = 0; i < wp->entryCount; i++, entry++)
     {
         if ((entry->flags & 1) && strcmp(typeName, *(const char **)((u8 *)entry + 0x14)) == 0)
         {
-            outList[*inOutMax] = entry;
-            (*inOutMax)++;
+            outList[(*inOutMax)++] = entry;
             if (*inOutMax >= maxCount)
             {
                 break;
@@ -456,7 +456,7 @@ void func_80061e18(const char * typeName, EffEntry ** outList, s32 * inOutMax)
     }
 }
 
-s32 func_800630b8(EffTarget * src, s32 a, s32 b, s32 c)
+s32 func_800630b8(const EffTarget * src, s32 a, s32 b, s32 c)
 {
     EffTarget tmp = *src;
     if (tmp.type != 2)
@@ -468,14 +468,14 @@ s32 func_800630b8(EffTarget * src, s32 a, s32 b, s32 c)
     return func_80062d04(&tmp, c);
 }
 
-void func_80063130(EffTarget * src, s32 a)
+void func_80063130(const EffTarget * src, s32 a)
 {
     EffTarget tmp = *src;
     if (tmp.type == 2)
     {
         tmp.valC = a;
-        func_80062f9c(&tmp);
     }
+    func_80062f9c(&tmp);
 }
 
 void func_80063198(EffTarget * t)
@@ -699,10 +699,7 @@ s32 func_80062d04(EffTarget *argIn, s32 outMtxInt) {
         if (*(s32 *)npc == *(s32 *)(arg + 4) && (*(u32 *)(npc + 8) & 1U)) {
             ok = 1;
         }
-        if (ok) {
-        } else {
-            npc = NULL;
-        }
+        npc = ok ? npc : NULL;
     }
     if (npc == NULL) {
         return 0;

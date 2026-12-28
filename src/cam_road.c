@@ -192,8 +192,8 @@ void func_80053384(void) {
 }
 
 f32 func_80053cc8(CamRoadVec* pos) {
-    CamRoadVec b;
     CamRoadVec a;
+    CamRoadVec b;
     if (func_800533cc(0, pos, &a, &b) != 0) {
         return angleABf(a.x, a.z, b.x, b.z);
     }
@@ -1143,6 +1143,906 @@ s32 func_800533cc(s32 a, CamRoadVec* inPos, CamRoadVec* outA, CamRoadVec* outB) 
     }
 
     return 1;
+}
+
+extern double sqrt(double x);
+extern double acos(double x);
+
+s32 func_80050684(s32 flag, u8 *entry, CrVec3 *pos, CrWork *wk) {
+    u8 *out = (u8 *)wk;
+    f32 minDist = 100000000.0f;
+    s32 found = 0;
+    s32 isClosed;
+    s32 hasClamp;
+    s32 nSeg;
+    s32 startIdx;
+    s32 idxStart;
+    s32 idxEnd;
+    f32 maxW;
+    f32 minW;
+    f32 *pts;
+    f32 *dirs;
+    f32 fStart;
+    f32 fEnd;
+    s32 i;
+    CrVec3 tmp0;
+    CrVec3 tmp1;
+
+    if (flag == 0) {
+        isClosed = 0;
+        nSeg = *(s32 *)(entry + 0xa4) / 2;
+        startIdx = *(s32 *)(entry + 0xa0);
+        pts = (f32 *)(*(u8 **)(*(u8 **)lbl_805adf68 + 0xf8) + startIdx * 0xc);
+        dirs = (f32 *)(*(u8 **)(*(u8 **)lbl_805adf68 + 0xf8) + (startIdx + nSeg) * 0xc);
+        maxW = *(f32 *)(entry + 0x48);
+        minW = *(f32 *)(entry + 0x4c);
+        idxStart = *(s32 *)(entry + 0x40);
+        idxEnd = *(s32 *)(entry + 0x44);
+        hasClamp = *(s32 *)(entry + 0x84);
+    } else {
+        nSeg = *(s32 *)(entry + 0x64) / 2;
+        startIdx = *(s32 *)(entry + 0x60);
+        pts = (f32 *)(*(u8 **)(*(u8 **)lbl_805adf68 + 0xf8) + startIdx * 0xc);
+        dirs = (f32 *)(*(u8 **)(*(u8 **)lbl_805adf68 + 0xf8) + (startIdx + nSeg) * 0xc);
+        maxW = 0.0f;
+        minW = 0.0f;
+        idxStart = 0;
+        idxEnd = 1;
+        hasClamp = 0;
+        isClosed = 1;
+    }
+
+    fStart = dirs[idxStart * 3 + 1];
+    fEnd = dirs[idxEnd * 3 + 1];
+    if (__fabs(fEnd - fStart) < 0.0001f) {
+        fStart = fEnd;
+    }
+    if (isClosed != 0) {
+        hasClamp = 0;
+    }
+
+    tmp0.x = pts[0];
+    tmp0.y = pts[1];
+    tmp0.z = pts[2];
+
+    for (i = 0; i < nSeg - 1; i++) {
+        s32 i0 = i * 3;
+        s32 i1 = i0 + 3;
+        f32 p0x = pts[i0 + 0];
+        f32 p0y = pts[i0 + 1];
+        f32 p0z = pts[i0 + 2];
+        f32 p1x = pts[i1 + 0];
+        f32 p1z = pts[i1 + 2];
+        f32 n0x = dirs[i0 + 0];
+        f32 n0z = dirs[i0 + 2];
+        f32 n1x = -dirs[i1 + 0];
+        f32 n1z = -dirs[i1 + 2];
+        s32 flags = 0;
+        f32 d0;
+        f32 d1;
+        f32 ax;
+        f32 az;
+        f32 bx;
+        f32 bz;
+
+        d0 = (pos->z - p0z) * n0z + (pos->x - p0x) * n0x;
+        if (d0 < 0.0f) {
+            continue;
+        }
+        d1 = (pos->z - p1z) * n1z + (pos->x - p1x) * n1x;
+        if (d1 < 0.0f) {
+            continue;
+        }
+
+        ax = -n0z;
+        az = n0x;
+        bx = -n1z;
+        bz = -n1x;
+        if (__fabs(ax - bx) < 0.01f && __fabs(az - bz) < 0.01f) {
+            bx = 0.5f * (ax + bx);
+            bz = 0.5f * (az + bz);
+            ax = bx;
+            az = bz;
+        }
+
+        if (ax != bx || az != bz) {
+            f32 sign = 1.0f;
+            f32 t;
+            f32 cx;
+            f32 cz;
+            f32 v0x;
+            f32 v0z;
+            f32 vpx;
+            f32 vpz;
+            f32 v1x;
+            f32 v1z;
+            f32 len0;
+            f32 lenP;
+            f32 len1;
+            f32 cos0;
+            f32 cos1;
+            f32 ang0;
+            f32 ang1;
+            f32 ratio;
+            f32 dist;
+            f32 cross;
+            f32 interpY;
+
+            if (bx != 0.0f) {
+                t = ((p1z + bz * ((p0x - p1x) / bx)) - p0z) / (az - bz * (ax / bx));
+            } else if (bz != 0.0f) {
+                t = ((p1x + bx * ((p0z - p1z) / bz)) - p0x) / (ax - bx * (az / bz));
+            } else {
+                t = 0.0f;
+            }
+            cz = p0z + t * az;
+            cx = p0x + t * ax;
+
+            v0z = p0z - cz;
+            v0x = p0x - cx;
+            len0 = v0x * v0x + v0z * v0z;
+            if (len0 != 0.0f) {
+                len0 = (f32)sqrt(len0);
+            }
+
+            vpz = pos->z - cz;
+            vpx = pos->x - cx;
+            lenP = vpz * vpz + vpx * vpx;
+            if (lenP != 0.0f) {
+                lenP = (f32)sqrt(lenP);
+            }
+
+            v1z = p1z - cz;
+            v1x = p1x - cx;
+            len1 = v1x * v1x + v1z * v1z;
+            if (len1 != 0.0f) {
+                len1 = (f32)sqrt(len1);
+            }
+
+            cos0 = (v0z * vpz + v0x * vpx) / (len0 * lenP);
+            cos1 = (v1z * vpz + v1x * vpx) / (len1 * lenP);
+            if (cos0 < -1.0f) {
+                cos0 = -1.0f;
+            } else if (cos0 > 1.0f) {
+                cos0 = 1.0f;
+            }
+            if (cos1 < -1.0f) {
+                cos1 = -1.0f;
+            } else if (cos1 > 1.0f) {
+                cos1 = 1.0f;
+            }
+
+            ang0 = (f32)acos(cos0);
+            ang1 = (f32)acos(cos1);
+            ratio = ang0 / (ang0 + ang1);
+            dist = (lenP - len0) + ratio * ((lenP - len1) - (lenP - len0));
+            if (dist < 0.0f) {
+                sign = -1.0f;
+                dist = -dist;
+            }
+            if (dist >= minDist) {
+                continue;
+            }
+            minDist = dist;
+
+            cross = v0z * (p1x - p0x) + v0x * (-(p1z - p0z));
+            interpY = dirs[i0 + 1] + ratio * (dirs[i1 + 1] - dirs[i0 + 1]);
+
+            if (hasClamp != 0) {
+                if (interpY < fStart) {
+                    if (cross > 0.0f) {
+                        if (sign < 0.0f) {
+                            if (dist > maxW) {
+                                dist = maxW;
+                                flags |= 2;
+                            }
+                        } else {
+                            if (dist > minW) {
+                                dist = minW;
+                                flags |= 2;
+                            }
+                            dist = -dist;
+                        }
+                    } else {
+                        if (sign < 0.0f) {
+                            if (dist > minW) {
+                                dist = minW;
+                                flags |= 2;
+                            }
+                            dist = -dist;
+                        } else {
+                            if (dist > maxW) {
+                                dist = maxW;
+                                flags |= 2;
+                            }
+                        }
+                    }
+                    found = 1;
+                    *(f32 *)(out + 0x00) = fStart;
+                    *(f32 *)(out + 0x0c) = pts[idxStart * 3 + 0] + dist * dirs[idxStart * 3 + 2];
+                    *(f32 *)(out + 0x10) = 0.0f;
+                    *(f32 *)(out + 0x14) = pts[idxStart * 3 + 2] - dist * dirs[idxStart * 3 + 0];
+                    *(f32 *)(out + 0x18) = dirs[idxStart * 3 + 0];
+                    *(f32 *)(out + 0x1c) = 0.0f;
+                    *(f32 *)(out + 0x20) = dirs[idxStart * 3 + 2];
+                    *(f32 *)(out + 0x08) = p0y;
+                    *(s32 *)(out + 0x24) = idxStart;
+                    *(s32 *)(out + 0x28) = flags | 1;
+                    continue;
+                } else if (interpY > fEnd) {
+                    if (cross > 0.0f) {
+                        if (sign < 0.0f) {
+                            if (dist > maxW) {
+                                dist = maxW;
+                                flags |= 2;
+                            }
+                        } else {
+                            if (dist > minW) {
+                                dist = minW;
+                                flags |= 2;
+                            }
+                            dist = -dist;
+                        }
+                    } else {
+                        if (sign < 0.0f) {
+                            if (dist > minW) {
+                                dist = minW;
+                                flags |= 2;
+                            }
+                            dist = -dist;
+                        } else {
+                            if (dist > maxW) {
+                                dist = maxW;
+                                flags |= 2;
+                            }
+                        }
+                    }
+                    found = 1;
+                    *(f32 *)(out + 0x00) = fEnd;
+                    *(f32 *)(out + 0x0c) = pts[idxEnd * 3 + 0] + dist * dirs[idxEnd * 3 + 2];
+                    *(f32 *)(out + 0x10) = 0.0f;
+                    *(f32 *)(out + 0x14) = pts[idxEnd * 3 + 2] - dist * dirs[idxEnd * 3 + 0];
+                    *(f32 *)(out + 0x18) = dirs[idxEnd * 3 + 0];
+                    *(f32 *)(out + 0x1c) = 0.0f;
+                    *(f32 *)(out + 0x20) = dirs[idxEnd * 3 + 2];
+                    *(f32 *)(out + 0x08) = p0y;
+                    *(s32 *)(out + 0x24) = idxEnd;
+                    *(s32 *)(out + 0x28) = flags | 1;
+                    continue;
+                } else {
+                    if (cross > 0.0f) {
+                        if (sign < 0.0f) {
+                            if (dist > maxW) {
+                                f32 nx = vpx / lenP;
+                                f32 nz = vpz / lenP;
+                                lenP += dist - maxW;
+                                vpx = nx * lenP;
+                                vpz = nz * lenP;
+                                flags |= 2;
+                            }
+                        } else {
+                            if (dist > minW) {
+                                f32 nx = vpx / lenP;
+                                f32 nz = vpz / lenP;
+                                lenP -= dist - minW;
+                                vpx = nx * lenP;
+                                vpz = nz * lenP;
+                                flags |= 2;
+                            }
+                            sign = -1.0f;
+                        }
+                    } else {
+                        if (sign < 0.0f) {
+                            if (dist > minW) {
+                                f32 nx = vpx / lenP;
+                                f32 nz = vpz / lenP;
+                                lenP += dist - minW;
+                                vpx = nx * lenP;
+                                vpz = nz * lenP;
+                                flags |= 2;
+                            }
+                        } else {
+                            if (dist > maxW) {
+                                f32 nx = vpx / lenP;
+                                f32 nz = vpz / lenP;
+                                lenP -= dist - maxW;
+                                vpx = nx * lenP;
+                                vpz = nz * lenP;
+                                flags |= 2;
+                            }
+                        }
+                        sign = -1.0f;
+                    }
+                }
+            } else if (isClosed != 0) {
+                if (cross > 0.0f) {
+                    if (sign >= 0.0f && dist > 0.0f) {
+                        f32 nx = vpx / lenP;
+                        f32 nz = vpz / lenP;
+                        lenP -= dist;
+                        vpx = nx * lenP;
+                        vpz = nz * lenP;
+                        flags = 3;
+                    }
+                } else {
+                    if (sign < 0.0f && dist > 0.0f) {
+                        f32 nx = vpx / lenP;
+                        f32 nz = vpz / lenP;
+                        lenP += dist;
+                        vpx = nx * lenP;
+                        vpz = nz * lenP;
+                        flags = 3;
+                    }
+                    sign = -1.0f;
+                }
+            } else {
+                if (cross <= 0.0f) {
+                    sign = -1.0f;
+                }
+            }
+
+            *(f32 *)(out + 0x10) = 0.0f;
+            *(f32 *)(out + 0x0c) = cx + vpx;
+            *(f32 *)(out + 0x14) = cz + vpz;
+            if (sign < 0.0f) {
+                *(f32 *)(out + 0x1c) = 0.0f;
+                *(f32 *)(out + 0x18) = -vpz / lenP;
+                *(f32 *)(out + 0x20) = vpx / lenP;
+            } else {
+                *(f32 *)(out + 0x1c) = 0.0f;
+                *(f32 *)(out + 0x18) = vpz / lenP;
+                *(f32 *)(out + 0x20) = -vpx / lenP;
+            }
+            *(f32 *)(out + 0x00) = interpY;
+            found = 1;
+            *(f32 *)(out + 0x08) = p0y;
+            *(s32 *)(out + 0x24) = i;
+            *(s32 *)(out + 0x28) = flags;
+        } else {
+            f32 dx = p1x - p0x;
+            f32 dz = p1z - p0z;
+            f32 nx = -dz;
+            f32 px = pos->x;
+            f32 pz = pos->z;
+            f32 t;
+            f32 ix;
+            f32 iz;
+            f32 tSeg = 0.0f;
+            f32 vx;
+            f32 vz;
+            f32 dist;
+            f32 interpY;
+
+            tmp1.x = p0x;
+            tmp1.y = p0y;
+            tmp1.z = p0z;
+            tmp0.x = p1x;
+            tmp0.y = pts[i1 + 1];
+            tmp0.z = p1z;
+
+            if (__fabs(nx) > __fabs(dx)) {
+                t = ((pz + dx * ((p0x - px) / nx)) - p0z) / (dz - dx * (dx / nx));
+            } else if (dx != 0.0f) {
+                t = ((px + nx * ((p0z - pz) / dx)) - p0x) / (dx - nx * (dz / dx));
+            } else {
+                t = 0.0f;
+            }
+            ix = p0x + t * dx;
+            iz = p0z + t * dz;
+
+            if (__fabs(dx) > __fabs(dz)) {
+                tSeg = (ix - p0x) / dx;
+            } else if (dz != 0.0f) {
+                tSeg = (iz - p0z) / dz;
+            }
+
+            vx = px - ix;
+            vz = pz - iz;
+            interpY = dirs[i0 + 1] + tSeg * (dirs[i1 + 1] - dirs[i0 + 1]);
+            dist = vx * vx + vz * vz;
+            if (dist > 0.0f) {
+                dist = (f32)sqrt(dist);
+            }
+            if (dist >= minDist) {
+                continue;
+            }
+            minDist = dist;
+
+            if (hasClamp != 0) {
+                if (interpY < fStart) {
+                    if (vz * dx + vx * nx < 0.0f) {
+                        if (dist > maxW) {
+                            dist = maxW;
+                            flags |= 2;
+                        }
+                    } else {
+                        if (dist > minW) {
+                            dist = minW;
+                            flags |= 2;
+                        }
+                        dist = -dist;
+                    }
+                    found = 1;
+                    *(f32 *)(out + 0x00) = fStart;
+                    *(f32 *)(out + 0x0c) = pts[idxStart * 3 + 0] + dist * dirs[idxStart * 3 + 2];
+                    *(f32 *)(out + 0x10) = 0.0f;
+                    *(f32 *)(out + 0x14) = pts[idxStart * 3 + 2] - dist * dirs[idxStart * 3 + 0];
+                    *(f32 *)(out + 0x18) = dirs[idxStart * 3 + 0];
+                    *(f32 *)(out + 0x1c) = 0.0f;
+                    *(f32 *)(out + 0x20) = dirs[idxStart * 3 + 2];
+                    *(f32 *)(out + 0x08) = p0y;
+                    *(s32 *)(out + 0x24) = idxStart;
+                    *(s32 *)(out + 0x28) = flags | 1;
+                    continue;
+                } else if (interpY > fEnd) {
+                    if (vz * dx + vx * nx < 0.0f) {
+                        if (dist > maxW) {
+                            dist = maxW;
+                            flags |= 2;
+                        }
+                    } else {
+                        if (dist > minW) {
+                            dist = minW;
+                            flags |= 2;
+                        }
+                        dist = -dist;
+                    }
+                    found = 1;
+                    *(f32 *)(out + 0x00) = fEnd;
+                    *(f32 *)(out + 0x0c) = pts[idxEnd * 3 + 0] + dist * dirs[idxEnd * 3 + 2];
+                    *(f32 *)(out + 0x10) = 0.0f;
+                    *(f32 *)(out + 0x14) = pts[idxEnd * 3 + 2] - dist * dirs[idxEnd * 3 + 0];
+                    *(f32 *)(out + 0x18) = dirs[idxEnd * 3 + 0];
+                    *(f32 *)(out + 0x1c) = 0.0f;
+                    *(f32 *)(out + 0x20) = dirs[idxEnd * 3 + 2];
+                    *(f32 *)(out + 0x08) = p0y;
+                    *(s32 *)(out + 0x24) = idxEnd;
+                    *(s32 *)(out + 0x28) = flags | 1;
+                    continue;
+                } else {
+                    if (vz * dx + vx * nx < 0.0f) {
+                        if (dist > maxW) {
+                            vx = maxW * (vx / dist);
+                            vz = maxW * (vz / dist);
+                            flags |= 2;
+                        }
+                    } else {
+                        if (dist > minW) {
+                            vx = minW * (vx / dist);
+                            vz = minW * (vz / dist);
+                            flags |= 2;
+                        }
+                    }
+                }
+            }
+
+            *(f32 *)(out + 0x00) = interpY;
+            found = 1;
+            *(f32 *)(out + 0x10) = 0.0f;
+            *(f32 *)(out + 0x0c) = ix + vx;
+            *(f32 *)(out + 0x14) = iz + vz;
+            *(f32 *)(out + 0x1c) = 0.0f;
+            *(f32 *)(out + 0x18) = dirs[i0 + 0] + tSeg * (dirs[i1 + 0] - dirs[i0 + 0]);
+            *(f32 *)(out + 0x20) = dirs[i0 + 2] + tSeg * (dirs[i1 + 2] - dirs[i0 + 2]);
+            *(f32 *)(out + 0x08) = p0y;
+            *(s32 *)(out + 0x24) = i;
+            *(s32 *)(out + 0x28) = flags;
+        }
+    }
+
+    return found;
+}
+
+extern f32 PSVecMag(const void *v);
+extern void PSVECScale(const void *src, void *dst, f32 scale);
+extern u8 *marioGetPtr(void);
+
+typedef struct CrWork13d0 {
+    f32 t;
+    f32 unk04;
+    f32 f08;
+    CrVec3 pt;
+    CrVec3 dir;
+    s32 unk24;
+    s32 unk28;
+} CrWork13d0;
+
+void func_800513d0(void *a, void *b, f32 x1, f32 y1, f32 z1, f32 x2, f32 y2, f32 z2, f32 f7) {
+    CamRoadState52734 *out = (CamRoadState52734 *)a;
+    CamRoadState52734 *prev = (CamRoadState52734 *)b;
+    u8 *entry = *(u8 **)(*(u8 **)lbl_805adf68 + 0xec);
+    u8 *best = NULL;
+    u8 *useEntry;
+    f32 bestY = -100000000.0f;
+    CrVec3 pos1;
+    CrVec3 pos2;
+    CrWork13d0 wk;
+    s32 i;
+    s32 j;
+    s32 k;
+    s32 m;
+
+    pos1.x = x1;
+    pos1.y = y1;
+    pos1.z = z1;
+    pos2.x = x2;
+    pos2.y = y2;
+    pos2.z = z2;
+
+    for (i = 0; i < *(s32 *)(*(u8 **)lbl_805adf68 + 0xc8); i++, entry += 0xb8) {
+        u8 *root = *(u8 **)lbl_805adf68;
+        u8 *grp = *(u8 **)(root + 0xf0) + *(s32 *)(entry + 0xa8) * 0x68;
+        u32 mode = *(u32 *)((u8 *)lbl_805adf68 + 0x1d0);
+        s32 grpCnt = *(s32 *)(entry + 0xac);
+
+        if (mode == 0x66 && *(s32 *)(entry + 0x30) != 0) {
+            continue;
+        }
+        if (mode == 0x66) {
+            u8 *camObj = *(u8 **)((u8 *)lbl_805adf68 + 0x20c);
+            s32 camId = (camObj == NULL) ? 5 : *(s32 *)(camObj + 4);
+            if (camCheck3d(camId)) {
+                if (*(s32 *)(entry + 0x28) != 0) {
+                    continue;
+                }
+            } else {
+                if (*(s32 *)(entry + 0x2c) != 0) {
+                    continue;
+                }
+            }
+        }
+        if (grpCnt == 0) {
+            if (*(f32 *)(entry + 0x8c) > y2) {
+                continue;
+            }
+            if (*(f32 *)(entry + 0x8c) > bestY) {
+                bestY = *(f32 *)(entry + 0x8c);
+                best = entry;
+            }
+        } else {
+            for (j = 0; j < grpCnt; j++, grp += 0x68) {
+                u8 *r2 = *(u8 **)lbl_805adf68;
+                CrVec3 *verts = (CrVec3 *)(*(u8 **)(r2 + 0xfc) + *(s32 *)(grp + 0x58) * 0xc);
+                u8 *polys = *(u8 **)(r2 + 0xf4) + *(s32 *)(grp + 0x60) * 8;
+                s32 polyCnt = *(s32 *)(grp + 0x64);
+                for (k = 0; k < polyCnt; k++, polys += 8) {
+                    u8 *r3 = *(u8 **)lbl_805adf68;
+                    s32 *idxBase = (s32 *)(*(u8 **)(r3 + 0x100) + *(s32 *)polys * 4);
+                    s32 nVerts = *(s32 *)(polys + 4) - 1;
+                    s32 *idxCur = idxBase + 1;
+                    for (m = 1; m < nVerts; m++, idxCur++) {
+                        CrVec3 v2 = verts[idxCur[1]];
+                        CrVec3 v1 = verts[idxCur[0]];
+                        CrVec3 v0 = verts[idxBase[0]];
+                        CrVec3 pt = pos2;
+                        if (func_8004fa9c(&pt, &v0, &v1, &v2, &bestY) != 0) {
+                            best = entry;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (best != NULL) {
+        wk.f08 = -1000000.0f;
+        wk.dir.x = 0.0f;
+        wk.dir.y = 0.0f;
+        wk.dir.z = 0.0f;
+        if (((s32 (*)(s32, u8 *, CrVec3, CrWork13d0 *))func_80050684)(0, best, pos1, &wk) == 0) {
+            best = NULL;
+        }
+    }
+
+    useEntry = best;
+    {
+        f32 px;
+        f32 py;
+        f32 pz;
+        f32 dist;
+        f32 elev;
+        f32 pitch;
+        f32 segFloat;
+        s32 flags;
+        CrVec3 perp;
+
+        if (best == NULL) {
+            useEntry = (prev->f00 != 0) ? prev->f24 : NULL;
+            if (useEntry == NULL) {
+                *(f32 *)((u8 *)lbl_805adf68 + 0x1d4) = x1;
+                *(f32 *)((u8 *)lbl_805adf68 + 0x1d8) = y1;
+                *(f32 *)((u8 *)lbl_805adf68 + 0x1dc) = z1;
+                *(f32 *)((u8 *)lbl_805adf68 + 0x1e0) = x2;
+                *(f32 *)((u8 *)lbl_805adf68 + 0x1e4) = y2;
+                *(f32 *)((u8 *)lbl_805adf68 + 0x1e8) = z2;
+                return;
+            }
+            px = x1;
+            if (*(u32 *)((u8 *)lbl_805adf68 + 0x1d0) == 0x66 && useEntry != NULL && *(s32 *)(useEntry + 0x20) != 0) {
+                py = *(f32 *)(useEntry + 0x24);
+            } else {
+                py = y1;
+            }
+            pz = z1;
+            flags = 0;
+            perp.x = -prev->f34;
+            perp.y = -prev->f38;
+            perp.z = -prev->f3c;
+            dist = prev->f40;
+            elev = prev->f44;
+            pitch = prev->f48;
+            segFloat = prev->f4c;
+        } else {
+            f32 len2;
+            if (wk.t < 0.0f) {
+                wk.t = 0.0f;
+            }
+            if (wk.t > 1.0f) {
+                wk.t = 1.0f;
+            }
+            dist = *(f32 *)(best + 0x58);
+            elev = *(f32 *)(best + 0x64);
+            pitch = *(f32 *)(best + 0x70);
+            px = wk.pt.x;
+            if (*(u32 *)((u8 *)lbl_805adf68 + 0x1d0) == 0x66 && *(s32 *)(best + 0x20) != 0) {
+                py = *(f32 *)(best + 0x24);
+            } else {
+                py = y1;
+            }
+            segFloat = (f32)wk.unk24;
+            pz = wk.pt.z;
+            flags = wk.unk28;
+            perp.x = -wk.dir.z;
+            perp.y = wk.dir.y;
+            perp.z = wk.dir.x;
+            len2 = perp.x * perp.x + perp.z * perp.z;
+            if (0.0 != len2) {
+                f32 mag = (f32)sqrt(len2);
+                perp.x /= mag;
+                perp.z /= mag;
+                perp.y = 0.0f;
+            }
+            perp.x *= -1.0f;
+            perp.y *= -1.0f;
+            perp.z *= -1.0f;
+        }
+
+        if (*(s32 *)(useEntry + 0xb4) != 0) {
+            u8 *r4 = *(u8 **)lbl_805adf68;
+            u8 *sub = *(u8 **)(r4 + 0x104) + *(s32 *)(useEntry + 0xb0) * 0x68;
+            CrVec3 q;
+            q.x = px;
+            q.y = 100000000.0f;
+            q.z = pz;
+            wk.f08 = -1000000.0f;
+            if (((s32 (*)(s32, u8 *, CrVec3, CrWork13d0 *))func_80050684)(1, sub, q, &wk) != 0) {
+                px = wk.pt.x;
+                pz = wk.pt.z;
+                flags |= wk.unk28;
+            }
+        }
+
+        if (useEntry != NULL) {
+            f32 halfFovRad = 3.141592025756836f * ((*(f32 *)(*(u8 **)(*(u8 **)lbl_805adf68 + 0xe8)) * 0.5f) / 180.0f);
+            if (f7 != 0.0f && best != NULL && prev->f00 != 0) {
+                CrVec3 target1;
+                CrVec3 target2;
+                {
+                    CrWork13d0 wk2;
+                    CrVec3 pT1;
+                    CrVec3 q1;
+                    s32 hit1 = 0;
+                    f32 c = (f32)cos(halfFovRad);
+                    f32 s = (f32)sin(halfFovRad);
+                    f32 screenW = 640.0f;
+                    f32 screenH = 480.0f;
+                    f32 halfW = (screenW * ((dist * s) / c)) / screenH;
+                    f32 scale = (1.0f * halfW * prev->f58) * 0.01f;
+                    f32 dx = scale * (-perp.z);
+                    f32 dz = scale * perp.x;
+                    q1.x = pos1.x + dx;
+                    q1.y = 1000000.0f;
+                    q1.z = pos1.z + dz;
+                    wk2.f08 = -1000000.0f;
+                    wk2.dir.x = 0.0f;
+                    wk2.dir.y = 0.0f;
+                    wk2.dir.z = 0.0f;
+                    if (((s32 (*)(s32, u8 *, CrVec3, CrWork13d0 *))func_80050684)(0, useEntry, q1, &wk2) != 0) {
+                        hit1 = 1;
+                        pT1.x = wk2.pt.x;
+                        pT1.y = py;
+                        pT1.z = wk2.pt.z;
+                    }
+                    if (*(s32 *)(useEntry + 0xb4) != 0) {
+                        u8 *r4 = *(u8 **)lbl_805adf68;
+                        u8 *sub = *(u8 **)(r4 + 0x104) + *(s32 *)(useEntry + 0xb0) * 0x68;
+                        wk2.f08 = -1000000.0f;
+                        if (((s32 (*)(s32, u8 *, CrVec3, CrWork13d0 *))func_80050684)(1, sub, pT1, &wk2) != 0) {
+                            hit1 = 1;
+                            pT1.x = wk2.pt.x;
+                            pT1.y = py;
+                            pT1.z = wk2.pt.z;
+                        }
+                    }
+                    if (hit1 != 0) {
+                        target1 = pT1;
+                    } else {
+                        target1.x = px;
+                        target1.y = py;
+                        target1.z = pz;
+                    }
+                }
+                {
+                    CrWork13d0 wk3;
+                    CrVec3 pT2;
+                    CrVec3 q2;
+                    s32 hit2 = 0;
+                    f32 c = (f32)cos(halfFovRad);
+                    f32 s = (f32)sin(halfFovRad);
+                    f32 screenW = 640.0f;
+                    f32 screenH = 480.0f;
+                    f32 halfW = (screenW * ((dist * s) / c)) / screenH;
+                    f32 scale = (1.0f * halfW * f7) * 0.01f;
+                    f32 dx = scale * (-perp.z);
+                    f32 dz = scale * perp.x;
+                    flags = 0;
+                    q2.x = pos1.x + dx;
+                    q2.y = 1000000.0f;
+                    q2.z = pos1.z + dz;
+                    wk3.f08 = -1000000.0f;
+                    wk3.dir.x = 0.0f;
+                    wk3.dir.y = 0.0f;
+                    wk3.dir.z = 0.0f;
+                    if (((s32 (*)(s32, u8 *, CrVec3, CrWork13d0 *))func_80050684)(0, useEntry, q2, &wk3) != 0) {
+                        hit2 = 1;
+                        flags = wk3.unk28;
+                        pT2.x = wk3.pt.x;
+                        pT2.y = py;
+                        pT2.z = wk3.pt.z;
+                    }
+                    if (*(s32 *)(useEntry + 0xb4) != 0) {
+                        u8 *r4 = *(u8 **)lbl_805adf68;
+                        u8 *sub = *(u8 **)(r4 + 0x104) + *(s32 *)(useEntry + 0xb0) * 0x68;
+                        wk3.f08 = -1000000.0f;
+                        if (((s32 (*)(s32, u8 *, CrVec3, CrWork13d0 *))func_80050684)(1, sub, pT2, &wk3) != 0) {
+                            hit2 = 1;
+                            flags |= wk3.unk28;
+                            pT2.x = wk3.pt.x;
+                            pT2.z = wk3.pt.z;
+                        }
+                    }
+                    if (hit2 != 0) {
+                        target2 = pT2;
+                        if (!(wk3.unk28 & 1) && (prev->f08 & 1)) {
+                            *(f32 *)((u8 *)lbl_805adf68 + 0x1ac) = 0.0f;
+                        }
+                        if (!(wk3.unk28 & 2) && (prev->f08 & 2)) {
+                            *(f32 *)((u8 *)lbl_805adf68 + 0x1b0) = 0.0f;
+                        }
+                    } else {
+                        target2.x = px;
+                        target2.y = py;
+                        target2.z = pz;
+                    }
+                }
+                {
+                    CrVec3 d1Vec;
+                    CrVec3 d2Vec;
+                    f32 mag1;
+                    f32 mag2;
+                    u32 msDiv;
+                    u64 tPrev;
+                    u64 tNow;
+                    u64 diff;
+                    u8 *wp;
+
+                    d1Vec.x = target1.x - prev->f28;
+                    d1Vec.y = 0.0f;
+                    d1Vec.z = target1.z - prev->f30;
+                    d2Vec.x = target2.x - prev->f28;
+                    d2Vec.y = 0.0f;
+                    d2Vec.z = target2.z - prev->f30;
+                    mag1 = PSVecMag(&d1Vec);
+                    mag2 = PSVecMag(&d2Vec);
+                    (void)mag2;
+
+                    wp = (u8 *)lbl_805adf68;
+                    msDiv = (*(u32 *)0x800000f8 / 4) / 1000;
+                    tPrev = (u64)(prev->f50 / (s64)msDiv);
+                    tNow = (u64)(*(s64 *)(gp + 0xf8) / (s64)msDiv);
+                    if (tNow >= tPrev) {
+                        diff = tNow - tPrev;
+                    } else {
+                        diff = ((u64)-1 - tPrev) + tNow;
+                    }
+                    mag1 += (60.0f * *(f32 *)(wp + 0x19c) * (f32)diff) / 1000.0f;
+                    if (tNow >= tPrev) {
+                        diff = tNow - tPrev;
+                    } else {
+                        diff = ((u64)-1 - tPrev) + tNow;
+                    }
+                    mag2 = (60.0f * *(f32 *)(wp + 0x1a0) * (f32)diff) / 1000.0f;
+
+                    if (*(u16 *)(marioGetPtr() + 0x2c) == 0x49) {
+                        mag2 = 0.0f;
+                        mag1 = 0.0f;
+                    }
+                    {
+                        f32 w1 = *(f32 *)((u8 *)lbl_805adf68 + 0x1ac);
+                        f32 w2 = *(f32 *)((u8 *)lbl_805adf68 + 0x1b0);
+                        f32 max1 = mag1 * w1;
+                        f32 max2 = mag2 * w1;
+                        f32 max1b = mag1 * w2;
+                        f32 max2b = mag2 * w2;
+                        CamRoadVec axisA;
+                        CamRoadVec axisB;
+                        CamRoadVec part1;
+                        CamRoadVec part2;
+                        f32 s1;
+                        f32 s2;
+                        f32 pm1;
+                        f32 pm2;
+
+                        axisA.x = -perp.z;
+                        axisA.y = 0.0f;
+                        axisA.z = perp.x;
+                        axisB.x = -perp.x;
+                        axisB.y = 0.0f;
+                        axisB.z = -perp.z;
+                        part1.y = 0.0f;
+                        part2.y = 0.0f;
+
+                        func_800512e8(&axisA, &axisB, (CamRoadVec *)&d2Vec, &part1, &part2, &s1, &s2);
+                        pm1 = PSVecMag(&part1);
+                        pm2 = PSVecMag(&part2);
+                        if (pm1 > max1 && pm1 > max2) {
+                            PSVECScale(&axisA, &part1, max1 * s1);
+                        }
+                        if (pm2 > max1b && pm2 > max2b) {
+                            PSVECScale(&axisB, &part2, max1b * s2);
+                        }
+                        px = prev->f28 + (part1.x + part2.x);
+                        pz = prev->f30 + (part1.z + part2.z);
+                    }
+                }
+            }
+            {
+                *(f32 *)((u8 *)lbl_805adf68 + 0x1ac) += *(f32 *)((u8 *)lbl_805adf68 + 0x1a4);
+                if (*(f32 *)((u8 *)lbl_805adf68 + 0x1ac) > 1.0f) {
+                    *(f32 *)((u8 *)lbl_805adf68 + 0x1ac) = 1.0f;
+                }
+                *(f32 *)((u8 *)lbl_805adf68 + 0x1b0) += *(f32 *)((u8 *)lbl_805adf68 + 0x1a8);
+                if (*(f32 *)((u8 *)lbl_805adf68 + 0x1b0) > 1.0f) {
+                    *(f32 *)((u8 *)lbl_805adf68 + 0x1b0) = 1.0f;
+                }
+            }
+
+            out->f00 = 1;
+            out->f04 = (best != NULL) ? 1 : 0;
+            out->f08 = flags;
+            out->f0c = x1;
+            out->f10 = y1;
+            out->f14 = z1;
+            out->f18 = x2;
+            out->f1c = y2;
+            out->f20 = z2;
+            out->f24 = useEntry;
+            out->f28 = px;
+            out->f2c = py;
+            out->f30 = pz;
+            out->f34 = -perp.x;
+            out->f38 = -perp.y;
+            out->f3c = -perp.z;
+            out->f40 = dist;
+            out->f44 = elev;
+            out->f48 = pitch;
+            out->f4c = segFloat;
+            out->f50 = *(s64 *)(gp + 0xf8);
+            out->f58 = f7;
+            out->f5c = *(f32 *)(useEntry + 0x7c);
+        }
+    }
 }
 
 #ifdef __cplusplus

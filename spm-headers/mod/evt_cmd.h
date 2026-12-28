@@ -1,5 +1,4 @@
-// Based off of
-// https://github.com/PistonMiner/ttyd-tools/blob/master/ttyd-tools/rel/include/evt_cmd.h
+// Based off of https://github.com/PistonMiner/ttyd-tools/blob/master/ttyd-tools/rel/include/evt_cmd.h
 
 #pragma once
 
@@ -8,7 +7,7 @@
 #include <spm/evtmgr_cmd.h>
 
 #define EVT_DECLARE_USER_FUNC(name, parameter_count) \
-    inline constexpr s32 name##_parameter_count = (parameter_count); \
+    constexpr s32 name##_parameter_count = (parameter_count); \
     s32 name(spm::evtmgr::EvtEntry * evt, bool isFirstCall);
 
 #define EVT_UNKNOWN_USER_FUNC(name) \
@@ -18,14 +17,12 @@
     s32 name(spm::evtmgr::EvtEntry * evt, bool isFirstCall)
 
 #define EVT_DECLARE(name) \
-    extern spm::evtmgr::EvtScriptCode name[];
-
-#define EVT_DECLARE_CONST(name) \
     extern const spm::evtmgr::EvtScriptCode name[];
 
 #define EVT_BEGIN(name) \
-    spm::evtmgr::EvtScriptCode name[] = {
-
+    const spm::evtmgr::EvtScriptCode name[] = {
+#define EVT_BEGIN_EDITABLE(name) \
+    s32 name[] = {
 #define EVT_END() \
     0x1 };
 
@@ -256,7 +253,7 @@
 
 #define CLAMP_INT(var, min, max) \
     EVT_HELPER_CMD(3, 74), EVT_HELPER_OP(var), EVT_HELPER_OP(min), \
-    EVT_HELPER_OP(max),
+    EVT_HELPER_OP(max)
 
 #define SET_USER_WRK(val) \
     EVT_HELPER_CMD(1, 75), EVT_HELPER_OP(val),
@@ -302,7 +299,7 @@
     EVT_HELPER_CMD(2, 91), EVT_HELPER_OP(indirect), EVT_HELPER_OP(out),
 
 // User function calls with validated parameter counts
-template <bool expression>
+template<bool expression>
 class expression_assert
 {
     static_assert(expression);

@@ -92,10 +92,10 @@ void func_8011346c(u8 *mp) {
             func_8012b018(2, 75.0f);
         }
         *(u32 *)mp &= ~0x80U;
-        *(u32 *)(mp + 4) &= ~0x10000000U;
+        *(volatile u32 *)(mp + 4) &= ~0x10000000U;
         *(u32 *)(mp + 8) &= ~0x100U;
         *(f32 *)(mp + 0x1478) = 0.0f;
-        *(volatile u32 *)(mp + 4) &= ~0x40000U;
+        *(u32 *)(mp + 4) &= ~0x40000U;
     }
 }
 
@@ -152,8 +152,8 @@ void func_8011400c(u8 *p, s32 type) {
     *(u8 **)(p + 0xc) = sub;
     *(s32 *)p = type;
     if (type != 0) {
-        *(s32 *)(p + 4) = 4;
         *(u8 **)(p + 8) = sub + 0x6c;
+        *(s32 *)(p + 4) = 4;
         *(s32 *)(sub + 0x10) = -1;
         *(s32 *)(sub + 0x30) = -1;
         *(s32 *)(sub + 0x50) = -1;
@@ -169,11 +169,9 @@ void func_80114054(void) {
     u8 *mp = marioGetPtr();
     u8 *buf;
     s32 flag = (s32)((*(u32 *)(mp + 0xc) >> 5) & 1U);
-    u32 sz;
+    u32 sz = 0xd0U;
     if (flag) {
         sz = 0x4fcU;
-    } else {
-        sz = 0xd0U;
     }
     buf = (u8 *)__memAlloc(0, sz);
     memset(buf, 0, 4);
@@ -301,26 +299,27 @@ s32 func_80116224(void) {
 void func_8011727c(u8 *mp) {
     if (*(s32 *)(mp + 0x3ac) == 4) {
         *(s32 *)(mp + 0x3ac) = 0;
-        *(u32 *)(mp + 0xc) &= ~0x20U;
     }
+    *(u32 *)(mp + 0xc) &= ~0x20U;
     *(f32 *)(mp + 0x194) = func_80131ad4();
     if (*(s32 *)(mp + 0x3c) >= 10 && *(s32 *)(mp + 0x3c) < 20) {
         if (!(*(u32 *)(mp + 4) & 0x40000U)) {
             func_8012b018(2, 75.0f);
         }
         *(f32 *)(mp + 0x1478) = 0.0f;
-        *(u32 *)(mp + 4) &= ~0x40000U;
     }
+    *(u32 *)(mp + 4) &= ~0x40000U;
 }
 
 void func_801174ec(void) {
     u8 *mp = marioGetPtr();
     if (*(u32 *)(mp + 4) & 0x00400000U) {
+        u8 *p;
         u8 *w = *(u8 **)(mp + 0x35c);
         if (*(s32 *)w != 0) {
             s32 i;
             u8 *sub = *(u8 **)(w + 0xc);
-            u8 *p = sub;
+            p = sub;
             for (i = 0; i < *(s8 *)(sub + 3); i++) {
                 if (*(s32 *)(p + 0x10) >= 0) {
                     animPoseRelease(*(s32 *)(p + 0x10));
@@ -372,7 +371,7 @@ f32 func_80117c78(void) {
             mult = 3.0f;
         }
     }
-    return mult * func_80118f40();
+    { f32 v = func_80118f40(); return v * mult; }
 }
 
 s32 func_80117d18(void) {
@@ -601,7 +600,7 @@ void func_80114968(s32 arg) {
         s32 hitAny = 0;
         s32 count = *(s8 *)(sub + 3) + 1;
         s32 i;
-        if (sub[2] == 1) {
+        if ((s32)sub[2] == 1) {
             nextState = (s8)(*(s8 *)(sub + 7) == 0);
         }
         for (i = 0; i < count; i++) {
@@ -632,7 +631,7 @@ void func_80114968(s32 arg) {
                 }
             }
         }
-        if (sub[2] == 1 && hitAny != 0) {
+        if ((s32)sub[2] == 1 && hitAny != 0) {
             *(s8 *)(sub + 7) = nextState;
         }
     }
@@ -905,8 +904,9 @@ extern void *memset(void *dst, s32 val, u32 size);
 extern void marioChgMot(s32 mot);
 void func_801173b4(void);
 void func_801173b4(void) {
-    s32 notSwim = 0;
+    s32 notSwim;
     u8 *mp = (u8 *)marioGetPtr();
+    notSwim = 0;
     if (*(u32 *)(mp + 4) & 0x00400000U) {
         u8 *m2 = (u8 *)marioGetPtr();
         u8 *wk = (*(u32 *)(m2 + 4) & 0x00400000U) ? *(u8 **)(m2 + 0x35c) : NULL;

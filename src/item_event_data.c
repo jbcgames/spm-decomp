@@ -719,7 +719,7 @@ extern void func_800a0e90(void * p, s32 idx);
 extern void func_800a0e78(void * p);
 extern void dispSetScissor(s32 idx, s32 x, s32 y, s32 w, s32 h);
 extern void marioGetScreenPos(Vec3 * pos, f32 * sx, f32 * sy, f32 * sz);
-extern void func_80153978(s8 id, s32 a, s32 * x, s32 * y, s32 * w, s32 * h, s32 b);
+extern void func_80153978(s32 id, s32 a, s32 * x, s32 * y, s32 * w, s32 * h, s32 b);
 
 s32 func_800274e4(u8 * evt, s32 isFirstCall);
 s32 func_800274e4(u8 * evt, s32 isFirstCall) {
@@ -746,13 +746,10 @@ s32 func_800274e4(u8 * evt, s32 isFirstCall) {
         dispSetScissor(idx, *(s32 *)(info + 0x78), *(s32 *)(info + 0x7c), *(s32 *)(info + 0x80), *(s32 *)(info + 0x84));
     } else {
         u8 * mp = (u8 *)marioGetPtr();
-        Vec3 pos;
+        Vec3 pos = *(Vec3 *)(mp + 0x5c);
         s32 x, y, w, h;
         f32 sx, sy, sz;
         void * p;
-        pos.x = *(f32 *)(mp + 0x5c);
-        pos.y = *(f32 *)(mp + 0x60);
-        pos.z = *(f32 *)(mp + 0x64);
         marioGetScreenPos(&pos, &sx, &sy, &sz);
         *(s32 *)(mp + 0x128) = (s32)sx;
         *(s32 *)(mp + 0x12c) = (s32)sy;
@@ -773,7 +770,7 @@ extern void func_800a0e90(void * p, s32 idx);
 extern void func_800a0e78(void * p);
 extern void dispSetScissor(s32 idx, s32 x, s32 y, s32 w, s32 h);
 extern void marioGetScreenPos(Vec3 * pos, f32 * sx, f32 * sy, f32 * sz);
-extern void func_80153978(s8 id, s32 a, s32 * x, s32 * y, s32 * w, s32 * h, s32 b);
+extern void func_80153978(s32 id, s32 a, s32 * x, s32 * y, s32 * w, s32 * h, s32 b);
 
 
 
@@ -908,29 +905,22 @@ s32 func_8002574c(void *evt, s32 isFirstCall) {
 
     if (idx == -1) {
         u8 *mp = (u8 *)marioGetPtr();
-        Vec3 pos;
-        f32 sx, sy, sz;
         s32 rx, ry, rw, rh;
-        u8 *frm;
+        f32 sx, sy, sz;
 
         sprintf(name, "frm_%03d", idx);
-        pos = *(Vec3 *)(mp + 0x5c);
-        marioGetScreenPos(&pos, &sx, &sy, &sz);
+        ((void (*)(Vec3, f32 *, f32 *, f32 *))marioGetScreenPos)(*(Vec3 *)(mp + 0x5c), &sx, &sy, &sz);
         *(s32 *)(mp + 0x128) = (s32)sx;
         *(s32 *)(mp + 0x12c) = (s32)sy;
         *(s32 *)(mp + 0x130) = (s32)sz;
         func_80153978(*(s8 *)(mp + 0x38), 1, &rx, &ry, &rw, &rh, 1);
         *(s32 *)((u8 *)lbl_805adf00 + 8) = func_80068b84(name, (f32)rx, (f32)ry, (f32)rw, (f32)rh);
-        frm = func_80068254(name);
-        *(f32 *)(frm + 0xe8) = 1.5f;
+        *(f32 *)(func_80068254(name) + 0xe8) = 1.5f;
         spsndSFXOn_3D("SFX_I_LINE_DRAW1", (Vec3 *)(mp + 0x5c));
     } else {
         u8 *npc = (u8 *)npcIdToPtr(lbl_805adf00->npcRefs[idx].npcId);
         Vec3 minV, maxV;
-        Vec3 pMin, pMax;
-        f32 minX, minY, minZ;
-        f32 maxX, maxY, maxZ;
-        u8 *frm;
+        f32 minX, maxY, minZ, maxX, minY, maxZ;
 
         sprintf(name, "frm_%03d", idx);
         func_801c4afc(npc, &minV, &maxV);
@@ -943,10 +933,8 @@ s32 func_8002574c(void *evt, s32 isFirstCall) {
         maxV.x += 10.0f;
         maxV.y += 10.0f;
         maxV.z += 10.0f;
-        pMin = minV;
-        marioGetScreenPos(&pMin, &minX, &minY, &minZ);
-        pMax = maxV;
-        marioGetScreenPos(&pMax, &maxX, &maxY, &maxZ);
+        ((void (*)(Vec3, f32 *, f32 *, f32 *))marioGetScreenPos)(minV, &minX, &minY, &minZ);
+        ((void (*)(Vec3, f32 *, f32 *, f32 *))marioGetScreenPos)(maxV, &maxX, &maxY, &maxZ);
         *(s32 *)((u8 *)lbl_805adf00->npcRefs + idx * 0xc + 4) = func_80068b84(
             name,
             (f32)(s32)minX,
@@ -954,8 +942,7 @@ s32 func_8002574c(void *evt, s32 isFirstCall) {
             (f32)(s32)(maxX - minX),
             (f32)(s32)(minY - maxY)
         );
-        frm = func_80068254(name);
-        *(f32 *)(frm + 0xe8) = 1.5f;
+        *(f32 *)(func_80068254(name) + 0xe8) = 1.5f;
         spsndSFXOn_3D("SFX_I_LINE_DRAW1", (Vec3 *)(npc + 0x2a0));
     }
     return 2;
@@ -1587,6 +1574,7 @@ void func_80028828(s32 camId, u8 * wk) {
     GXSetScissor(scX, scY, scW, scH);
 }
 
+#pragma opt_unroll_loops off
 s32 func_80028bc0(u8 * evt, s32 isFirstCall) {
     s32 * args = *(s32 **)(evt + 0x14);
     u8 * wk;
@@ -1667,6 +1655,7 @@ s32 func_80028bc0(u8 * evt, s32 isFirstCall) {
     dispEntry(7, 4, (void *)func_80028828, wk, 0.0f);
     return 0;
 }
+#pragma opt_unroll_loops reset
 
 s32 func_80025250(u8 * evt, s32 isFirstCall) {
     (void)isFirstCall;

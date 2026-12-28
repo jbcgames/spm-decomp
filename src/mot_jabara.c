@@ -74,9 +74,18 @@ void func_80173888(void) {
     s32 flag = 0;
     {
         u8 *mp2 = marioGetPtr();
-        *(JabaraVec *)(mp2 + 0xa4) = zeroVec();
-        *(JabaraVec *)(mp2 + 0x8c) = zeroVec();
-        *(JabaraVec *)(mp2 + 0xb0) = zeroVec();
+        {
+            JabaraVec z1 = {0.0f, 0.0f, 0.0f};
+            *(JabaraVec *)(mp2 + 0xa4) = z1;
+        }
+        {
+            JabaraVec z2 = {0.0f, 0.0f, 0.0f};
+            *(JabaraVec *)(mp2 + 0x8c) = z2;
+        }
+        {
+            JabaraVec z3 = {0.0f, 0.0f, 0.0f};
+            *(JabaraVec *)(mp2 + 0xb0) = z3;
+        }
         *(f32 *)(mp2 + 0x194) = func_80131ad4();
         *(f32 *)(mp2 + 0x198) = func_80131c24();
         func_801502bc();
@@ -137,12 +146,18 @@ void func_80173a30(u8 *mp) {
     }
     {
         u8 *p = marioGetPtr();
-        Vec3 z3 = {0.0f, 0.0f, 0.0f};
-        *(Vec3 *)(p + 0xa4) = z3;
-        Vec3 z2 = {0.0f, 0.0f, 0.0f};
-        *(Vec3 *)(p + 0x8c) = z2;
-        Vec3 z1 = {0.0f, 0.0f, 0.0f};
-        *(Vec3 *)(p + 0xb0) = z1;
+        {
+            Vec3 z1 = {0.0f, 0.0f, 0.0f};
+            *(Vec3 *)(p + 0xa4) = z1;
+        }
+        {
+            Vec3 z2 = {0.0f, 0.0f, 0.0f};
+            *(Vec3 *)(p + 0x8c) = z2;
+        }
+        {
+            Vec3 z3 = {0.0f, 0.0f, 0.0f};
+            *(Vec3 *)(p + 0xb0) = z3;
+        }
         *(f32 *)(p + 0x194) = func_80131ad4();
         *(f32 *)(p + 0x198) = func_80131c24();
         func_801502bc();
@@ -302,8 +317,6 @@ void func_80171f34(u8 *mp) {
     s32 checkOut;
     f32 jp0, jp1, jp2, jp3;
     s32 release;
-    void *e1;
-    void *e2;
     s32 sfxFlag;
     void *landHit;
 
@@ -517,11 +530,11 @@ void func_80171f34(u8 *mp) {
             *(u32 *)mp &= ~0x100U;
             *(u32 *)camGetPtr(*(s32 *)(mp + 0x120)) |= 0x400U;
             if (*(s16 *)(*(u8 **)(marioGetPtr() + 0x374) + 6) == 3) {
-                e1 = func_8024f9f8(0);
+                void *e1 = func_8024f9f8(0);
                 func_8024fb04();
                 effSetName(e1, lbl_80335918 + 0xb4);
                 {
-                    e2 = func_8024f9f8(0);
+                    void *e2 = func_8024f9f8(0);
                     func_8024fb04();
                     effSetName(e2, lbl_80335918 + 0xbc);
                 }

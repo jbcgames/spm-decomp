@@ -18,15 +18,15 @@ USING(wii::os::RelHeader)
 
 typedef struct
 {
-    RelHeader * relFile; ///< [0x0]
-    void * bss; ///< [0x4]
-    bool loaded; ///< [0x8]
+/* 0x0 */ RelHeader * relFile;
+/* 0x4 */ void * bss;
+/* 0x8 */ bool loaded;
 } RelWork;
 SIZE_ASSERT(RelWork, 0xc)
 
-DECOMP_STATIC(RelWork * relWp)
-DECOMP_STATIC(const char * relDecompName)
-DECOMP_STATIC(const char * relCompName)
+DECOMP_STATIC(RelWork * relmgr_wp)
+DECOMP_STATIC(const char * relmgr_relDecompName)
+DECOMP_STATIC(const char * relmgr_relCompName)
 
 /*
     Sets the rel loaded bool to false

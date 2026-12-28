@@ -5,7 +5,6 @@
 #pragma once
 
 #include <common.h>
-#include <stdlib.h>
 #include <wii/mtx.h>
 
 CPP_WRAPPER(spm::system)
@@ -14,24 +13,24 @@ USING(wii::mtx::Mtx34)
 
 enum IntplMode
 {
-    INTPL_MODE_LINEAR             = 0,  ///< [0x0]
-    INTPL_MODE_QUADRATIC_IN       = 1,  ///< [0x1]
-    INTPL_MODE_CUBIC_IN           = 2,  ///< [0x2]
-    INTPL_MODE_QUARTIC_IN         = 3,  ///< [0x3]
-    INTPL_MODE_QUADRATIC_OUT      = 4,  ///< [0x4]
-    INTPL_MODE_CUBIC_OUT          = 5,  ///< [0x5]
-    INTPL_MODE_QUARTIC_OUT        = 6,  ///< [0x6]
-    INTPL_MODE_COS_SLOW_OVERSHOOT = 7,  ///< [0x7]
-    INTPL_MODE_COS_FAST_OVERSHOOT = 8,  ///< [0x8]
-    INTPL_MODE_9                  = 9,  ///< [0x9]
-    INTPL_MODE_COS_BOUNCE         = 10, ///< [0xA]
+    INTPL_MODE_LINEAR = 0,
+    INTPL_MODE_QUADRATIC_IN = 1,
+    INTPL_MODE_CUBIC_IN = 2,
+    INTPL_MODE_QUARTIC_IN = 3,
+    INTPL_MODE_QUADRATIC_OUT = 4,
+    INTPL_MODE_CUBIC_OUT = 5,
+    INTPL_MODE_QUARTIC_OUT = 6,
+    INTPL_MODE_COS_SLOW_OVERSHOOT = 7,
+    INTPL_MODE_COS_FAST_OVERSHOOT = 8,
+    INTPL_MODE_9 = 9,
+    INTPL_MODE_COS_BOUNCE = 10,
 
-    INTPL_MODE_COS_IN_OUT = 11, ///< [0xB]
-    INTPL_MODE_SIN_OUT    = 12, ///< [0xC]
-    INTPL_MODE_COS_IN     = 13  ///< [0xD]
+    INTPL_MODE_COS_IN_OUT,
+    INTPL_MODE_SIN_OUT,
+    INTPL_MODE_COS_IN
 };
 
-typedef f32(IntplUserFunc)(s32, s32, f32, f32);
+typedef f32 (IntplUserFunc)(s32, s32, f32, f32);
 
 /*
     The '_NM' variant takes no message
@@ -64,13 +63,8 @@ typedef f32(IntplUserFunc)(s32, s32, f32, f32);
 
 #endif
 
-/*
-    Used to check flags
-*/
-inline bool flag(u32 flags, u32 mask)
-{
-    return (flags & mask) != 0;
-}
+#define RAND_MAX 0x7fff
+
 
 /*
     Initialises an unused mutex
@@ -91,8 +85,8 @@ const char * getMapdataDvdRoot();
     Assertion failure handlers
 */
 s32 NORETURN __assert(const char * filename, s32 line, const char * assertion);
-s32 NORETURN ATTRIBUTE_FORMAT(printf, 4, 5)
-__assert2(const char * filename, s32 line, const char * assertion, const char * message, ...);
+s32 NORETURN ATTRIBUTE_FORMAT(printf, 4, 5) __assert2(
+    const char * filename, s32 line, const char * assertion, const char * message, ...);
 
 /*
     Rounds a float to an int
@@ -132,10 +126,8 @@ void movePos(f32 distance, f32 angle, f32 * x, f32 * z);
 DECOMP_STATIC(void fsort(char ** table, size_t size))
 void qqsort(char * list, size_t nel, size_t size, void * compare);
 
-#define SYSTEM_RAND_MAX 0x7fff
-
 /*
-    Gets a random number 0 <= x <= SYSTEM_RAND_MAX
+    Gets a random number 0 <= x <= RAND_MAX
 */
 s32 rand();
 

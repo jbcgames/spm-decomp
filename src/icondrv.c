@@ -75,7 +75,7 @@ void iconDelete(const char * name);
 void iconDisp(s32 camId, IconEntry * entry);
 void func_80072da0(s32 camId, IconEntry * entry);
 void iconDispGxAlpha(f32 scale, const Vec3 * position, u32 flags, u16 iconId, u8 alpha);
-void iconDispGx(f32 scale, const Vec3 * position, u32 flags, s32 iconId);
+void iconDispGx(f32 scale, const Vec3 * position, u32 flags, u16 iconId);
 void iconDispGxCol(Mtx34 mtx, u32 flags, u16 iconId, const GXColor * color);
 void iconDispGx2(Mtx34 mtx, u32 flags, u16 iconId);
 void iconGetTexObj(GXTexObj * dest, s32 iconId);
@@ -502,9 +502,9 @@ void func_80072da0(s32 camId, IconEntry * entry)
     ((void (*)(s32, u16, u16, u16, u16))offscreenAddBoundingBox)(entry->offscreenId, x0, x1, y0, y1);
 }
 
-void iconDispGx(f32 scale, const Vec3 * position, u32 flags, s32 iconId)
+void iconDispGx(f32 scale, const Vec3 * position, u32 flags, u16 iconId)
 {
-    iconDispGxAlpha(scale, position, flags, (u16)iconId, 0xff);
+    iconDispGxAlpha(scale, position, flags, iconId, 0xff);
 }
 
 void iconGetTexObj(GXTexObj * dest, s32 iconId)
@@ -798,13 +798,14 @@ void iconDispGxAlpha(f32 scale, const Vec3 * position, u32 flags, u16 iconId, u8
     ep->curStage.frames = binEntry->stages[0].frames;
     if (binEntry->stageCount > 1)
     {
+        s32 i;
         s32 total = 0;
-        for (s32 i = 0; i < binEntry->stageCount; i++)
+        for (i = 0; i < binEntry->stageCount; i++)
         {
             total += binEntry->stages[i].frames;
         }
         s32 frame = *(s32 *)((u8 *)gp + 0x14) % total;
-        for (s32 i = 0; i < binEntry->stageCount; i++)
+        for (i = 0; i < binEntry->stageCount; i++)
         {
             if (frame < binEntry->stages[i].frames)
             {

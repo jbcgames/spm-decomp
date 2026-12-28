@@ -780,7 +780,7 @@ s32 evt_sub_fmt_str_int(EvtEntry * entry, bool firstRun)
 s32 func_800d4b4c(void * unk, void * obj)
 {
     (void) unk;
-    return (((u32 *) obj)[1] & 0x80000000U) == 0;
+    return !(((u32 *) obj)[1] & 0x80000000U) ? 1 : 0;
 }
 
 s32 func_800d4b60(EvtEntry * entry, bool firstRun)

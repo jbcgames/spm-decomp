@@ -149,8 +149,8 @@ void mot_31_post(u8 * mp) {
 }
 
 void mot_28_post(u8 * mp) {
-    *(u32 *)(mp + 4) &= ~0x30000000U;
     *(u32 *)(mp + 8) &= ~2U;
+    *(u32 *)(mp + 4) &= ~0x30000000U;
     *(u32 *)(mp + 4) &= ~0x00040000U;
 }
 
@@ -175,7 +175,8 @@ s32 func_801472b4(void) {
 }
 
 void func_801435a0(f32 * a, f32 * b, f32 * c, f32 * d) {
-    *a = 0.48f * *a;
+    f32 s = 0.48f;
+    *a *= s;
     *b *= 0.75f;
     *c *= 0.75f;
     *d *= 0.75f;
@@ -199,7 +200,7 @@ s32 func_80149680(void) {
     if (*(u16 *)(mp + 0x2c) != 0x4b) {
         return 0;
     }
-    return *(s32 *)(mp + 0x3c) >= 0x1e;
+    return *(s32 *)(mp + 0x3c) < 0x1e;
 }
 
 f32 func_8014acbc(void) {
@@ -249,15 +250,13 @@ void func_80144de4(u8 * jp, f32 a, f32 b, f32 c, f32 d) {
 }
 
 void mot_75_post(u8 * mp) {
-    u16 mot;
+    *(u32 *)(mp + 0) &= ~0x80U;
     *(u32 *)(mp + 4) &= ~0x20000000U;
     *(u32 *)(mp + 4) &= ~0x00000020U;
     *(u32 *)(mp + 4) &= ~0x00100000U;
-    *(u32 *)(mp + 0) &= ~0x80U;
     *(u32 *)(mp + 4) &= ~0x10000000U;
     *(f32 *)(mp + 0x1490) = 0.0f;
-    mot = *(u16 *)(mp + 0x2c);
-    if (mot != 0x45 && mot != 3 && mot != 0xa) {
+    if (*(u16 *)(mp + 0x2c) != 0x45 && *(u16 *)(mp + 0x2c) != 3 && *(u16 *)(mp + 0x2c) != 0xa) {
         *(u32 *)(mp + 0) &= ~0x00030000U;
     }
     if (*(s32 *)(mp + 0x3c) < 0x1e) {
@@ -381,10 +380,10 @@ void func_80144ebc(u8 * jp) {
     f32 dt = d * t;
     *(f32 *)(jp + 0x24) = dt + c;
     *(f32 *)(jp + 0x28) = d;
-    *(f32 *)(jp + 0x20) = b + c * t + 0.5f * dt * (t + 1.0f);
-    *(f32 *)(jp + 0x1c) = a + 0.1666667f * t * (6.0f * b + 3.0f * c + 2.0f * d)
-                        + 0.5f * t * t * (c + d)
-                        + 0.1666667f * t * t * dt;
+    *(f32 *)(jp + 0x20) = b + t * c + 0.5f * ((1.0f + t) * (d * t));
+    *(f32 *)(jp + 0x1c) = a + 0.1666667f * (t * (6.0f * b + 3.0f * c + 2.0f * d))
+                        + 0.5f * (t * (t * (c + d)))
+                        + 0.1666667f * (t * (t * (d * t)));
 }
 
 void marioChgMotCharAbility(void) {
@@ -494,13 +493,16 @@ s32 func_8014701c(void) {
     if (mot == 0x26) {
         return 0;
     }
-    if ((u16)(mot - 0x47) <= 2U) {
+    if (mot == 0x47 || mot == 0x48 || mot == 0x49) {
         return 0;
     }
     if (mot == 0x19 || mot == 0x18 || mot == 0x1e) {
         return 0;
     }
-    return (u16)(mot - 0x1f) > 3U;
+    if (mot == 0x1f || mot == 0x20 || mot == 0x21 || mot == 0x22) {
+        return 0;
+    }
+    return 1;
 }
 
 s32 func_8014abf8(void) {
@@ -524,10 +526,8 @@ s32 func_801471e8(void) {
     if (fairyGetNum() > 0) {
         u8 * fairy = (u8 *)fairyIdToPtr(0);
         if (fairy != NULL) {
-            Vec3 pos;
+            Vec3 pos = *(Vec3 *)(fairy + 0x48);
             f32 sx, sy, sz;
-            typedef struct { u32 a, b, c; } Copy12;
-            *(Copy12 *)&pos = *(Copy12 *)(fairy + 0x48);
             marioGetScreenPos(&pos, &sx, &sy, &sz);
             if (!marioChkInScreen((s32)sx, (s32)sy)) {
                 return 0;
@@ -569,13 +569,13 @@ s32 func_80146448(void) {
 void mot_31(u8 * mp) {
     if (*(u32 *)(mp + 0xc) & 1U) {
         *(u32 *)(mp + 0xc) &= ~1U;
+        *(f32 *)(mp + 0x148) = 0.0f;
+        *(f32 *)(mp + 0x3d0) = 0.0f;
         *(u32 *)(mp + 0) |= 0x100U;
         *(u32 *)(mp + 4) &= ~1U;
         *(u32 *)(mp + 0) &= ~0x000f0000U;
         *(u32 *)(mp + 0) |= 0x80U;
         *(u32 *)(mp + 4) |= 0x30000000U;
-        *(f32 *)(mp + 0x148) = 0.0f;
-        *(f32 *)(mp + 0x3d0) = 0.0f;
         func_8012662c();
         *(s32 *)(mp + 0x3c) = 0;
         *(void **)(mp + 0x368) = NULL;
@@ -748,31 +748,32 @@ s32 func_80146e24(void) {
 
 void func_80147748(s32* outX, s32* outY, s32* outW, s32* outH) {
     u8* mp = (u8*)marioGetPtr();
-    s32 x1, y1, w1, h1;
-    s32 x2, y2, w2, h2;
-    s32 r1, b1, r2, b2;
+    s32 x1, x2, y1, y2, w1, w2, h1, h2;
+    s32 minX, maxX, minY, maxY, r2, b2;
     func_80153978(*(s8*)(mp + 0x38), 1, &x1, &y1, &w1, &h1, 1);
     func_80153978(*(s32*)(mp + 0x1480), 1, &x2, &y2, &w2, &h2, 1);
-    r1 = x1 + w1;
-    b1 = y1 + h1;
+    minX = x1;
+    maxX = x1 + w1;
+    minY = y1;
+    maxY = y1 + h1;
     r2 = x2 + w2;
     b2 = y2 + h2;
-    if (x2 < x1) {
-        x1 = x2;
+    if (x2 < minX) {
+        minX = x2;
     }
-    if (r2 > r1) {
-        r1 = r2;
+    if (r2 > maxX) {
+        maxX = r2;
     }
-    if (y2 < y1) {
-        y1 = y2;
+    if (y2 < minY) {
+        minY = y2;
     }
-    if (b2 > b1) {
-        b1 = b2;
+    if (b2 > maxY) {
+        maxY = b2;
     }
-    *outX = x1;
-    *outY = y1;
-    *outW = r1 - x1;
-    *outH = b1 - y1;
+    *outX = minX;
+    *outY = minY;
+    *outW = maxX - minX;
+    *outH = maxY - minY;
 }
 
 void marioChangePixl(s32 a, s32 b) {
@@ -816,13 +817,15 @@ void mot_fire_post(u8* mp) {
             }
         }
         mp2 = (u8*)marioGetPtr();
-        if (*(s32*)(mp2 + 0x36c) != -1) {
+        if (*(u32*)(mp2 + 0x36c) != 0xffffffffU) {
             func_8023b38c(*(s32*)(mp2 + 0x36c), 1000);
             *(s32*)(mp2 + 0x36c) = -1;
         }
+        *(u32*)(mp + 4) &= ~0x20U;
         *(s32*)(mp + 0x200) = 0;
+        *(u32*)(mp + 4) &= ~0x20000000U;
         *(u32*)(mp + 0) &= ~0x80U;
-        *(u32*)(mp + 4) &= ~0x20100020U;
+        *(u32*)(mp + 4) &= ~0x00100000U;
         if (*(s32*)(mp + 0x3c) < 0x1e) {
             func_801522f4();
         }
@@ -980,24 +983,29 @@ s32 func_80146570(void) {
         } else {
             ok = (*(u16 *)(mp2 + 0x2c) != 0x2b);
         }
-        if (ok != 0) {
-            mode = 2;
-        } else if ((*(u32 *)(mp + 4) & 0x400U) && func_80151524() != 0) {
-            mode = 1;
+        if (ok == 0) {
+            if ((*(u32 *)(mp + 4) & 0x400U) && func_80151524() != 0) {
+                mode = 1;
+            } else {
+                mode = 0;
+            }
         } else {
-            mode = 0;
+            mode = 2;
         }
     }
-    if (mode == 0) {
-        marioChgMotSub(3, 1);
-        func_8015af7c();
-    } else if (mode == 1) {
-        *(u32 *)(mp + 4) |= 0x10U;
-        func_80113da8();
-        marioChgMotSub(3, 1);
-        func_8015af7c();
-    } else {
-        marioChgMotSub(0x45, 1);
+    switch (mode) {
+        case 0:
+        case 1:
+            if (mode == 1) {
+                *(u32 *)(mp + 4) |= 0x10U;
+                func_80113da8();
+            }
+            marioChgMotSub(3, 1);
+            func_8015af7c();
+            break;
+        default:
+            marioChgMotSub(0x45, 1);
+            break;
     }
     return 1;
 }
@@ -1244,31 +1252,36 @@ void func_8014b518(Vec3 * dir, f32 speed) {
     }
 }
 
+static inline s32 _checkCamShakeModel(const char * name) {
+    u32 i;
+    for (i = 0; i < 0x12U; i++) {
+        if (strcmp(name, lbl_80427408[i]) == 0) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 void marioLandCamShake(u8 * hit) {
     u8 * mp = (u8 *)marioGetPtr();
     u32 attr = hitGetAttr(hit);
     s32 val1, val2;
     u8 * evt;
     if (attr & 0x80000000U) {
-        const char * name = mobjGetModelName(*(void **)(hit + 0x100));
-        u32 i;
-        s32 ok = 1;
-        for (i = 0; i < 0x12U; i++) {
-            if (strcmp(name, lbl_80427408[i]) == 0) {
-                ok = 0;
-                break;
-            }
-        }
-        if (!ok) {
+        if (!_checkCamShakeModel(mobjGetModelName(*(void **)(hit + 0x100)))) {
             return;
         }
     }
-    if ((attr & 0x00100000U) || (attr & 0x00002000U)) {
+    if (attr & 0x00100000U) {
+        return;
+    }
+    if (attr & 0x00002000U) {
         return;
     }
     if (*(u32 *)mp & 0x40000000U) {
         val1 = -239998772;
         val2 = 100;
+        goto do_shake;
     } else {
         f32 d1, d2, diff;
         if (*(s8 *)(mp + 0x38) != 2) {
@@ -1285,18 +1298,30 @@ void marioLandCamShake(u8 * hit) {
         }
         d1 = PSVECDotProduct(mp + 0x1370, mp + 0x104);
         d2 = PSVECDotProduct(mp + 0x1370, mp + 0x5c);
-        diff = (f32)__fabs(d1 - d2);
+        diff = __fabsf(d1 - d2);
         if (diff <= 25.0f) {
             return;
         }
         if (diff <= 50.0f) {
-            val1 = (*(u32 *)mp & 0x02000000U) ? -239999898 : -239999847;
+            if (*(u32 *)mp & 0x02000000U) {
+                val1 = -239999898;
+            } else {
+                val1 = -239999847;
+            }
             val2 = 200;
+            goto do_shake;
         } else {
-            val1 = (*(u32 *)mp & 0x02000000U) ? -239999796 : -239999693;
+            if (*(u32 *)mp & 0x02000000U) {
+                val1 = -239999796;
+            } else {
+                val1 = -239999693;
+            }
             val2 = 200;
+            goto do_shake;
         }
     }
+    return;
+do_shake:
     evt = evtEntryType(lbl_80427450, 0, 0, 0);
     *(s32 *)(evt + 0x98) = 5;
     *(s32 *)(evt + 0x9c) = val1;
@@ -1522,9 +1547,9 @@ void func_80147f14(s32 id1, s32 id2, s32 * outX, s32 * outY, s32 * outW, s32 * o
     Vec3 pos;
     f32 sx, sy, sz;
     s32 ix, iy;
-    s32 x1, y1, w1, h1;
-    s32 x2, y2, w2, h2;
+    s32 x1, x2, y1, y2, w1, w2, h1, h2;
     s32 r1, b1, r2, b2;
+    s32 l, r, t, b;
     marioGetPtr();
     fairy = (u8 *)fairyItemIdToPtr(id1);
     if (fairy == NULL) {
@@ -1550,14 +1575,18 @@ void func_80147f14(s32 id1, s32 id2, s32 * outX, s32 * outY, s32 * outW, s32 * o
     b1 = y1 + h1;
     r2 = x2 + w2;
     b2 = y2 + h2;
-    if (x2 < x1) x1 = x2;
-    if (r2 > r1) r1 = r2;
-    if (y2 < y1) y1 = y2;
-    if (b2 > b1) b1 = b2;
-    *outX = x1;
-    *outY = y1;
-    *outW = r1 - x1;
-    *outH = b1 - y1;
+    l = x1;
+    if (x2 < l) l = x2;
+    r = r1;
+    if (r2 > r) r = r2;
+    t = y1;
+    if (y2 < t) t = y2;
+    b = b1;
+    if (b2 > b) b = b2;
+    *outX = l;
+    *outY = t;
+    *outW = r - l;
+    *outH = b - t;
 }
 
 
@@ -2511,8 +2540,8 @@ void mot_34(u8 *mp) {
             *(u32 *)(mp + 4) &= ~1U;
             *(u32 *)mp |= 0x00020000U;
             marioSetFallPara();
+            *(Vec3 *)(mp + 0x104) = *(const Vec3 *)(mp + 0x5c);
         }
-        *(Vec3 *)(mp + 0x104) = *(Vec3 *)(mp + 0x5c);
         *(u32 *)(mp + 4) |= 0x30000000U;
         *(u32 *)mp |= 0x80U;
         effSetName(func_8009d498(1, *(f32 *)(mp + 0x5c), *(f32 *)(mp + 0x60), *(f32 *)(mp + 0x64)), lbl_803345e0 + 0x301);

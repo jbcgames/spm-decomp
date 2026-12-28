@@ -1816,3 +1816,665 @@ s32 msgMain(void *spk) {
 }
 
 }
+
+extern "C" {
+extern u16 kanjiSearch(u16 code);
+#define msgKanjiGetWidth(code) (((u16 (*)(u16))kanjiGetWidth)(code))
+extern u16 hankakuSearch(s8 code);
+extern void iconGetWidthHight(u16 *w, u16 *h, u16 id);
+extern const char *spsndGetSFXEntry(const char *name);
+extern s32 sscanf(const char *str, const char *fmt, ...);
+extern s32 evtGetValue(void *evt, s32 var);
+extern u8 SCGetLanguage(void);
+
+typedef struct MsgAnalizeCell {
+    u32 attr;
+    u16 code;
+    s16 x;
+    s16 y;
+    s16 unkA;
+    u32 time;
+    f32 scale;
+    f32 unk14;
+} MsgAnalizeCell;
+
+typedef struct MsgAnalizeWork {
+    u8 pad0[0x4];
+    u32 flags;
+    u8 pad8[0x28];
+    u32 time;
+    u8 pad34[0x4];
+    s32 cellCount;
+    MsgAnalizeCell cells[0xa00];
+    u8 padF03C[0x1ec];
+    s32 unkF228;
+    u8 padF22C[0x4];
+    u32 savedTime;
+    s16 savedX;
+    s16 savedY;
+    s16 savedPage;
+    s16 savedLineY;
+    s32 speed;
+    s8 selCount;
+    s8 selDefault;
+    s8 selCancel;
+    u8 padF243;
+    s16 selWidth;
+    s16 selY;
+    u8 padF248[0x4];
+    u8 *win;
+} MsgAnalizeWork;
+
+void msgAnalize(void *work, const char *msg) {
+    MsgAnalizeWork *wp = *(MsgAnalizeWork **)work;
+    u8 *win = wp->win;
+    const char *p = msg;
+    char cmd[0x80];
+    char arg[0x80];
+    u32 attr = 0;
+    f32 scale = 1.0f;
+    f32 maxScale = 0.0f;
+    u32 maxLineW = 0x46;
+    s32 centerStart = 0;
+    s32 rubyFlag;
+    s16 baseY = 0;
+    s16 page;
+    s16 lineY;
+    s16 x;
+    s16 y;
+    s16 rubyX;
+    u32 time;
+    s32 speed;
+    f32 dynScale;
+    MsgAnalizeCell *cell = &wp->cells[wp->cellCount];
+
+    if (*(s32 *)(win + 8) < 0) {
+        *(s32 *)(win + 8) = 0;
+    }
+
+    page = wp->savedPage;
+    time = wp->savedTime;
+    lineY = wp->savedLineY;
+    x = wp->savedX;
+    y = wp->savedY;
+    speed = wp->speed;
+
+    switch (*(s32 *)(win + 8)) {
+        case 3:
+        case 0xd:
+        case 0xe:
+            switch (*(s32 *)(win + 8)) {
+                case 3:
+                    ((u8 *)&cell->attr)[0] = 0xff;
+                    ((u8 *)&cell->attr)[1] = 0xff;
+                    ((u8 *)&cell->attr)[2] = 0xff;
+                    ((u8 *)&cell->attr)[3] = 0xff;
+                    break;
+                case 0xd:
+                    ((u8 *)&cell->attr)[0] = 0xff;
+                    ((u8 *)&cell->attr)[1] = 0xff;
+                    ((u8 *)&cell->attr)[2] = 0xff;
+                    ((u8 *)&cell->attr)[3] = 0xff;
+                    break;
+            }
+            cell->code = 0xfff7;
+            cell->time = time;
+            cell++;
+            wp->cellCount++;
+            break;
+    }
+
+    for (;;) {
+        if (wp->cellCount >= 0xa00) {
+            __assert2(lbl_803241f0 + 0x14, 0x69f, lbl_803241f0 + 0x9e, lbl_803241f0 + 0xbf, wp->cellCount);
+        }
+
+        if (_ismbblead(*p)) {
+            u16 code = kanjiSearch(*(const u16 *)p);
+            u16 w = msgKanjiGetWidth(code);
+            f32 adv;
+
+            cell->code = code;
+            cell->x = x;
+            cell->y = (s16)(y - (s16)(32.0f * scale));
+            cell->scale = scale;
+            adv = scale * (f32)(w + 4);
+            cell->attr = attr;
+            {
+                u16 ch = *(const u16 *)p;
+                if (ch == 0x8145 || ch == 0x8148 || ch == 0x8149) {
+                    cell->attr |= 0x10U;
+                } else if (ch != 0x8140 && ch != 0x8151) {
+                    cell->attr |= 0x8U;
+                }
+            }
+            if (attr & 1U) {
+                cell->unk14 = dynScale;
+            }
+            if (maxScale < scale) {
+                maxScale = scale;
+            }
+            cell->time = time;
+            x += (s16)adv;
+            p += 2;
+            cell++;
+            wp->cellCount++;
+            time += speed;
+            continue;
+        }
+
+        switch (*p) {
+            case '\0':
+                cell->code = 0xffff;
+                cell->time = time;
+                if (wp->selWidth == 0) {
+                    if (maxLineW < (u32)x) {
+                        maxLineW = (u32)x;
+                    }
+                    wp->selWidth = (s16)(maxLineW + 0x50);
+                }
+                wp->savedTime = time;
+                wp->savedX = x;
+                wp->savedY = y;
+                wp->savedPage = page;
+                wp->savedLineY = lineY;
+                return;
+
+            case '\n':
+                cell->code = 0xfffb;
+                cell->time = time;
+                if (maxScale == 0.0f) {
+                    maxScale = 1.0f;
+                }
+                if (wp->flags & 0x10U) {
+                    y = (s16)((f32)y - 0.55f * (32.0f * maxScale));
+                    lineY = (s16)((f32)lineY - 0.55f * (32.0f * maxScale));
+                } else {
+                    y = (s16)((f32)y - 32.0f * maxScale);
+                    lineY = (s16)((f32)lineY - 32.0f * maxScale);
+                }
+                p++;
+                cell++;
+                wp->cellCount++;
+                maxScale = 0.0f;
+                time += speed;
+                if (wp->flags & 0x20U) {
+                    s32 idx = wp->selCount;
+                    attr &= ~0x000fff00U;
+                    wp->selCount = (s8)(idx + 1);
+                    attr |= 0x100U << idx;
+                    if (wp->selWidth == 0 && maxLineW < (u32)x) {
+                        maxLineW = (u32)x;
+                    }
+                    if (*(s32 *)(win + 8) == 0xf) {
+                        ((u8 *)&cell->attr)[0] = 0xff;
+                    ((u8 *)&cell->attr)[1] = 0xff;
+                    ((u8 *)&cell->attr)[2] = 0xff;
+                    ((u8 *)&cell->attr)[3] = 0xff;
+                        cell->code = 0xfff7;
+                        cell->time = time;
+                        cell++;
+                        wp->cellCount++;
+                    }
+                }
+                x = 0;
+                continue;
+
+            case '<':
+                p = msgGetCommand(p + 1, cmd, arg);
+                if (strcmp(cmd, lbl_803241f0 + 0xe5) == 0 || strcmp(cmd, lbl_803241f0 + 0xe7) == 0) {
+                    cell->code = 0xfffe;
+                    cell->x = page;
+                    cell->time = time;
+                    time += 100;
+                    cell++;
+                    wp->cellCount++;
+                    page++;
+                } else if (strcmp(cmd, lbl_803241f0 + 0xeb) == 0) {
+                    wp->flags |= 0x800U;
+                } else if (strcmp(cmd, lbl_803241f0 + 0xf3) == 0 || strcmp(cmd, lbl_803241f0 + 0xf5) == 0) {
+                    if (lineY != 0) {
+                        cell->code = 0xfffd;
+                        cell->y = (s16)(lineY - 3);
+                        y -= 3;
+                        cell->time = time;
+                        time += 50;
+                        cell++;
+                        wp->cellCount++;
+                        lineY = 0;
+                        baseY = (s16)(y - 3);
+                    }
+                } else if (strcmp(cmd, lbl_803241f0 + 0xff) == 0 || strcmp(cmd, lbl_803241f0 + 0x101) == 0) {
+                    cell->code = 0xfffc;
+                    cell->time = time;
+                    time += 50;
+                    cell++;
+                    wp->cellCount++;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x10b) == 0) {
+                    s32 px, py;
+                    sscanf(arg, lbl_803241f0 + 0x10f, &px, &py);
+                    x = (s16)px;
+                    if (py != 999) {
+                        lineY = (s16)(-py);
+                        y = (s16)(baseY - py);
+                    }
+                } else if (strcmp(cmd, lbl_803241f0 + 0x114) == 0) {
+                    sscanf(arg, lbl_803241f0 + 0x11a, &scale);
+                } else if (strcmp(cmd, lbl_803241f0 + 0x11d) == 0) {
+                    scale = 1.0f;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x124) == 0) {
+                    s32 wtime;
+                    sscanf(arg, lbl_803241f0 + 0x129, &wtime);
+                    time += wtime;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x12c) == 0) {
+                    sscanf(arg, lbl_803241f0 + 0x129, &speed);
+                } else if (strcmp(cmd, lbl_803241f0 + 0x132) == 0) {
+                    speed = wp->speed;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x139) == 0) {
+                    sscanf(arg, lbl_803241f0 + 0x11a, &dynScale);
+                    attr |= 1U;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x141) == 0) {
+                    attr &= ~1U;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x14a) == 0) {
+                    attr |= 2U;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x150) == 0) {
+                    attr &= ~2U;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x157) == 0) {
+                    attr |= 4U;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x15c) == 0) {
+                    attr &= ~4U;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x162) == 0) {
+                    sscanf(arg, lbl_803241f0 + 0x166, &cell->attr);
+                    cell->code = 0xfff7;
+                    cell->time = time;
+                    cell++;
+                    wp->cellCount++;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x169) == 0) {
+                    cell->attr = 0x1e1414ffU;
+                    cell->code = 0xfff7;
+                    cell->time = time;
+                    cell++;
+                    wp->cellCount++;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x16e) == 0) {
+                    cell->attr = 1;
+                    cell->code = 0xfff6;
+                    cell->time = time;
+                    cell++;
+                    wp->cellCount++;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x174) == 0) {
+                    cell->attr = 0;
+                    cell->code = 0xfff6;
+                    cell++;
+                    wp->cellCount++;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x17b) == 0) {
+                    cell->attr = 1;
+                    cell->code = 0xfff3;
+                    cell->time = time;
+                    cell++;
+                    wp->cellCount++;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x180) == 0) {
+                    cell->attr = 0;
+                    cell->code = 0xfff3;
+                    cell++;
+                    wp->cellCount++;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x186) == 0) {
+                    cell->attr = 1;
+                    cell->code = 0xfff5;
+                    cell->time = time;
+                    cell++;
+                    wp->cellCount++;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x18b) == 0) {
+                    cell->attr = 0;
+                    cell->code = 0xfff5;
+                    cell->time = time;
+                    cell++;
+                    wp->cellCount++;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x191) == 0) {
+                    *(s32 *)(win + 8) = 2;
+                    speed = 0;
+                    wp->speed = 0;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x197) == 0) {
+                    *(s32 *)(win + 8) = 3;
+                    ((u8 *)&cell->attr)[0] = 0xff;
+                    ((u8 *)&cell->attr)[1] = 0xff;
+                    ((u8 *)&cell->attr)[2] = 0xff;
+                    ((u8 *)&cell->attr)[3] = 0xff;
+                    cell->code = 0xfff7;
+                    cell->time = time;
+                    cell++;
+                    wp->cellCount++;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x19e) == 0) {
+                    *(s32 *)(win + 8) = 8;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x1a3) == 0) {
+                    *(s32 *)(win + 8) = 7;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x1a9) == 0) {
+                    *(s32 *)(win + 8) = 9;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x1b0) == 0) {
+                    *(s32 *)(win + 8) = 6;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x1b5) == 0) {
+                    *(s32 *)(win + 8) = 0xd;
+                    ((u8 *)&cell->attr)[0] = 0xff;
+                    ((u8 *)&cell->attr)[1] = 0xff;
+                    ((u8 *)&cell->attr)[2] = 0xff;
+                    ((u8 *)&cell->attr)[3] = 0xff;
+                    cell->code = 0xfff7;
+                    cell->time = time;
+                    cell++;
+                    wp->cellCount++;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x1b8) == 0) {
+                    *(s32 *)(win + 8) = 4;
+                    speed = 0;
+                    wp->speed = 0;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x1bf) == 0) {
+                    *(s32 *)(win + 8) = 1;
+                    wp->flags |= 0x10U;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x1c5) == 0) {
+                    *(s32 *)(win + 8) = 0xa;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x1cb) == 0) {
+                    *(s32 *)(win + 8) = 0xe;
+                    *(u16 *)(win + 2) |= 4U;
+                    *(f32 *)(win + 0xc) = -280.0f;
+                    *(f32 *)(win + 0x10) = -60.0f;
+                    *(f32 *)(win + 0x14) = 560.0f;
+                    *(f32 *)(win + 0x18) = 176.0f;
+                    ((u8 *)&cell->attr)[0] = 0xff;
+                    ((u8 *)&cell->attr)[1] = 0xff;
+                    ((u8 *)&cell->attr)[2] = 0xff;
+                    ((u8 *)&cell->attr)[3] = 0xff;
+                    cell->code = 0xfff7;
+                    cell->time = time;
+                    cell++;
+                    wp->cellCount++;
+                    wp->unkF228 = 3;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x1cf) == 0) {
+                    if (evtGetValue(NULL, -170000000) >= 0x1a5) {
+                        *(s32 *)(win + 8) = 0xc;
+                    } else {
+                        *(s32 *)(win + 8) = 0xb;
+                    }
+                } else if (strcmp(cmd, lbl_803241f0 + 0x1d5) == 0) {
+                    *(s32 *)(win + 8) = 0xb;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x1dc) == 0) {
+                    s16 wx, wy, ww, wh;
+                    sscanf(arg, lbl_803241f0 + 0x1e1, &wx, &wy, &ww, &wh);
+                    *(u16 *)(win + 2) |= 4U;
+                    *(f32 *)(win + 0xc) = (f32)wx;
+                    *(f32 *)(win + 0x10) = (f32)wy;
+                    *(f32 *)(win + 0x14) = (f32)ww;
+                    *(f32 *)(win + 0x18) = (f32)wh;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x1ee) == 0) {
+                    s16 defSel, cancelSel;
+                    *(s32 *)(win + 8) = 5;
+                    wp->flags |= 0x20U;
+                    sscanf(arg, lbl_803241f0 + 0x1e1, &defSel, &cancelSel, &wp->selWidth, &wp->selY);
+                    attr |= 0x100U;
+                    wp->selDefault = (s8)defSel;
+                    wp->selCancel = (s8)cancelSel;
+                    wp->selCount = 1;
+                    speed = 0;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x1f5) == 0) {
+                    s16 defSel, cancelSel;
+                    *(s32 *)(win + 8) = 0xf;
+                    wp->flags |= 0x20U;
+                    sscanf(arg, lbl_803241f0 + 0x1e1, &defSel, &cancelSel, &wp->selWidth, &wp->selY);
+                    attr |= 0x100U;
+                    wp->selDefault = (s8)defSel;
+                    wp->selCancel = (s8)cancelSel;
+                    wp->selCount = 1;
+                    speed = 0;
+                    wp->selY = 0x8c;
+                    wp->selWidth = 0;
+                    ((u8 *)&cell->attr)[0] = 0xff;
+                    ((u8 *)&cell->attr)[1] = 0xff;
+                    ((u8 *)&cell->attr)[2] = 0xff;
+                    ((u8 *)&cell->attr)[3] = 0xff;
+                    cell->code = 0xfff7;
+                    cell->time = time;
+                    cell++;
+                    wp->cellCount++;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x200) == 0) {
+                    sscanf(arg, lbl_803241f0 + 0x129, &cell->attr);
+                    cell->code = 0xfffa;
+                    cell++;
+                    wp->cellCount++;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x203) == 0) {
+                    sscanf(arg, lbl_803241f0 + 0x129, &cell->attr);
+                    cell->code = 0xfff9;
+                    cell++;
+                    wp->cellCount++;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x207) == 0) {
+                    cell->attr = (u32)spsndGetSFXEntry(arg);
+                    cell->code = 0xfff1;
+                    cell->time = time;
+                    cell++;
+                    wp->cellCount++;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x20d) == 0) {
+                    char sfxName[0x40];
+                    s16 sx, sy, sz;
+                    sscanf(arg, lbl_803241f0 + 0x216, sfxName, &sx, &sy, &sz);
+                    if (strlen(sfxName) >= 0x40U) {
+                        __assert2(lbl_803241f0 + 0x14, 0x80a, lbl_803241f0 + 0x225, lbl_803241f0 + 0x238, sfxName);
+                    }
+                    cell->attr = (u32)spsndGetSFXEntry(sfxName);
+                    cell->x = sx;
+                    cell->y = sy;
+                    cell->unkA = sz;
+                    cell->code = 0xfff0;
+                    cell->time = time;
+                    cell++;
+                    wp->cellCount++;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x258) == 0) {
+                    *(u16 *)(win + 2) |= 8U;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x260) == 0) {
+                    centerStart = wp->cellCount;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x267) == 0) {
+                    s32 i;
+                    s32 off = (420 - x) / 2;
+                    for (i = centerStart; i < wp->cellCount; i++) {
+                        if (wp->cells[i].code < 0xfff0) {
+                            wp->cells[i].x += (s16)off;
+                        }
+                    }
+                    continue;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x26f) == 0) {
+                    char iconName[0x20];
+                    s32 iconId;
+                    f32 icScale;
+                    s32 offX, offY, advX;
+                    s32 isHM = 0;
+
+                    if (arg[0] >= '0' && arg[0] <= '9') {
+                        sscanf(arg, lbl_803241f0 + 0x274, &iconId, &icScale, &offX, &offY, &advX);
+                    } else {
+                        sscanf(arg, lbl_803241f0 + 0x27f, iconName, &icScale, &offX, &offY, &advX);
+                        if (strcmp(iconName, lbl_803241f0 + 0x28a) == 0) {
+                            isHM = 1;
+                        }
+                        iconId = msgIconStr2ID(iconName);
+                        if (iconId < 0) {
+                            iconId = 0;
+                        }
+                    }
+
+                    if (!isHM) {
+                        u16 iw, ih;
+                        f32 fx, fy;
+                        cell->attr = (u32)iconId;
+                        iconGetWidthHight(&iw, &ih, (u16)iconId);
+                        cell->code = 0xfff8;
+                        fx = (f32)x;
+                        cell->x = (s16)((f32)offX + (0.5f * (f32)iw * icScale + fx));
+                        fy = (f32)y;
+                        cell->y = (s16)((fy - 0.5f * (f32)ih * icScale) - (f32)(s16)(32.0f * scale));
+                        cell->unkA = (s16)offY;
+                        cell->scale = icScale;
+                        cell->time = time;
+                        cell++;
+                        wp->cellCount++;
+                        x = (s16)(fx + ((f32)(iw + 2) * icScale + (f32)advX));
+                        time += speed;
+                    } else {
+                        u16 code;
+                        u16 w;
+                        s16 cw;
+                        if (*(s32 *)(gp + 8) == 0) {
+                            code = kanjiSearch(0x94b5);
+                        } else {
+                            code = hankakuSearch(-0x30);
+                        }
+                        w = msgKanjiGetWidth(code);
+                        cw = (s16)(scale * (f32)(w + 4));
+                        cell->code = code;
+                        cell->x = x;
+                        cell->y = (s16)(y - (s16)(32.0f * scale));
+                        cell->scale = scale;
+                        cell->attr = attr | 8U;
+                        if (attr & 1U) {
+                            cell->unk14 = dynScale;
+                        }
+                        if (maxScale < scale) {
+                            maxScale = scale;
+                        }
+                        cell->time = time;
+                        cell++;
+                        wp->cellCount++;
+                        time += speed;
+                        x += cw;
+                    }
+                } else if (strcmp(cmd, lbl_803241f0 + 0x28d) == 0) {
+                    char group[0x20];
+                    char anim[0x20];
+                    s32 ax, ay, flip;
+                    f32 ascale;
+                    sscanf(arg, lbl_803241f0 + 0x292, group, anim, &ax, &ay, &ascale, &flip);
+                    cell->attr = (u32)animPoseEntry(group, 2);
+                    animPoseSetAnim((s32)cell->attr, anim, 1);
+                    animPoseSetFlagF0On((s32)cell->attr, 0x60000000U);
+                    animPoseSetFlagF0Off((s32)cell->attr, 0x2000U);
+                    if (*(s32 *)(lbl_805adf18 + 0x90) != -1) {
+                        animPoseSetGXFunc((s32)cell->attr, (void *)msgDispKeyWait_render, 0);
+                    }
+                    cell->code = 0xfff4;
+                    cell->x = (s16)ax;
+                    cell->y = (s16)(baseY - ay);
+                    cell->scale = ascale;
+                    cell->unk14 = (flip == 0) ? 0.0f : 180.0f;
+                    cell++;
+                    wp->cellCount++;
+                    time += speed;
+                } else if (strcmp(cmd, lbl_803241f0 + 0x29f) == 0) {
+                    if (*(u32 *)(gp + 8) == 1) {
+                        const char *str = (SCGetLanguage() == 3) ? (lbl_803241f0 + 0x2aa) : (lbl_803241f0 + 0x2bb);
+                        const char *sp = str;
+                        u32 i;
+                        for (i = 0; i < strlen(str); i++, sp++) {
+                            u16 code = hankakuSearch(*sp);
+                            u16 w = msgKanjiGetWidth(code);
+                            f32 adv;
+                            cell->code = code;
+                            cell->x = x;
+                            cell->y = (s16)(y - (s16)(32.0f * scale));
+                            cell->scale = scale;
+                            adv = scale * (f32)(w + 2);
+                            cell->attr = attr;
+                            if (*p != ' ') {
+                                cell->attr |= 8U;
+                            }
+                            if (attr & 1U) {
+                                cell->unk14 = dynScale;
+                            }
+                            if (maxScale < scale) {
+                                maxScale = scale;
+                            }
+                            cell->time = time;
+                            x += (s16)adv;
+                            cell++;
+                            wp->cellCount++;
+                            time += speed;
+                        }
+                    }
+                } else if (strcmp(cmd, lbl_803241f0 + 0x2c6) == 0) {
+                    if (*(s32 *)(wp->win + 8) != 1) {
+                        rubyX = x;
+                    }
+                } else if (cmd[0] == 'R' || (cmd[0] == '/' && cmd[0] == 0x2f72)) {
+                    rubyFlag = (cmd[0] == 'R') ? 1 : 2;
+                    if (*(s32 *)(wp->win + 8) == 1) {
+                        continue;
+                    }
+                    {
+                        const char *rp = cmd + rubyFlag;
+                        s32 len = (s32)strlen(rp) / 2;
+                        s32 i;
+                        u16 totalW = 0;
+                        s16 rx;
+                        for (i = 0; i < len; i++, rp += 2) {
+                            u16 code = kanjiSearch(*(const u16 *)rp);
+                            u16 w = msgKanjiGetWidth(code);
+                            totalW += (u16)(0.55f * (scale * (f32)(w + 4)));
+                        }
+                        totalW = (u16)((f32)totalW - 0.55f * (4.0f * scale));
+                        rx = (s16)(0.5f * (((f32)(rubyX + x) - 4.0f * scale) - (f32)totalW));
+                        rp = cmd + rubyFlag;
+                        for (i = 0; i < len; i++, rp += 2) {
+                            u16 code = kanjiSearch(*(const u16 *)rp);
+                            u16 w = msgKanjiGetWidth(code);
+                            f32 adv = 0.55f * (scale * (f32)(w + 4));
+                            cell->code = code;
+                            cell->x = rx;
+                            cell->y = y;
+                            cell->scale = 0.55f * scale;
+                            cell->attr = attr;
+                            if (attr & 1U) {
+                                cell->unk14 = dynScale;
+                            }
+                            cell->time = 0;
+                            rx += (s16)adv;
+                            cell++;
+                            wp->cellCount++;
+                        }
+                    }
+                    continue;
+                }
+                if (*p == '\n') {
+                    p++;
+                }
+                continue;
+
+            default: {
+                u16 code;
+                u16 w;
+                f32 adv;
+                if (*(s32 *)(gp + 8) == 0 && *p >= '0' && *p <= '9') {
+                    code = kanjiSearch((u16)(*p + 0x821f));
+                } else {
+                    code = hankakuSearch(*p);
+                }
+                w = msgKanjiGetWidth(code);
+                cell->code = code;
+                cell->x = x;
+                cell->y = (s16)(y - (s16)(32.0f * scale));
+                cell->scale = scale;
+                adv = scale * (f32)(w + 2);
+                cell->attr = attr;
+                if (*p != ' ') {
+                    cell->attr |= 8U;
+                }
+                if (attr & 1U) {
+                    cell->unk14 = dynScale;
+                }
+                if (maxScale < scale) {
+                    maxScale = scale;
+                }
+                cell->time = time;
+                x += (s16)adv;
+                p++;
+                cell++;
+                wp->cellCount++;
+                time += speed;
+                continue;
+            }
+        }
+    }
+}
+}

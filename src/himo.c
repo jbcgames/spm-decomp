@@ -40,12 +40,16 @@ static s8 lbl_8042a400[2][3] = {
 static s8 lbl_805ae140[3] = { 0, 0, 127 };
 static u8 lbl_805ae160[4] = { 255, 255, 255, 255 };
 
-static inline Vec3 vecNeg(Vec3 v)
+static inline Vec3 vecNeg(const Vec3 * v)
 {
+    Vec3 tmp;
     Vec3 r;
-    r.x = -v.x;
-    r.y = -v.y;
-    r.z = -v.z;
+    tmp.x = v->x;
+    tmp.y = v->y;
+    tmp.z = v->z;
+    r.x = -tmp.x;
+    r.y = -tmp.y;
+    r.z = -tmp.z;
     return r;
 }
 
@@ -65,6 +69,10 @@ void func_801a5418(Mtx34 m0, Mtx34 m1, f32 arg2, f32 arg3, f32 arg4, f32 arg5)
     f32 invNm1;
     s32 n;
     s32 i;
+
+    HimoWork * wp = &work;
+    Vec3 * ctrlPts;
+    Vec3 * p;
 
     work.v0.x = m0[0][3];
     work.v0.y = m0[1][3] + arg4;
@@ -89,14 +97,16 @@ void func_801a5418(Mtx34 m0, Mtx34 m1, f32 arg2, f32 arg3, f32 arg4, f32 arg5)
     }
 
     PSVECNormalize(&dir, &dir);
-    negDir = vecNeg(dir);
+    negDir = vecNeg(&dir);
 
     phase = 2.5f * (f32)sin(0.1f * ((f32)gp->frameCounter * arg2));
-    PSVECSubtract(&work.v1, &work.v0, &diff);
+    PSVECSubtract(&wp->v1, &wp->v0, &diff);
 
     n = 4;
     invN = 1.0f / (f32)n;
     invNm1 = 1.0f / ((f32)n - 1.0f);
+    ctrlPts = wp->ctrlPts;
+    p = ctrlPts;
 
     for (i = 0; i < 4; i++)
     {
@@ -117,20 +127,21 @@ void func_801a5418(Mtx34 m0, Mtx34 m1, f32 arg2, f32 arg3, f32 arg4, f32 arg5)
             w = arg3 * ((-1.0f * (f32)(i & 1)) * amp);
         }
 
-        work.ctrlPts[i].x = (work.v0.x + invNm1 * (diff.x * (f32)i)) + negDir.x * w;
-        work.ctrlPts[i].y = (work.v0.y + invNm1 * (diff.y * (f32)i)) + negDir.y * w;
-        work.ctrlPts[i].z = (work.v0.z + invNm1 * (diff.z * (f32)i)) + negDir.z * w;
+        p->x = (work.v0.x + invNm1 * (diff.x * (f32)i)) + negDir.x * w;
+        p->y = (work.v0.y + invNm1 * (diff.y * (f32)i)) + negDir.y * w;
+        p->z = (work.v0.z + invNm1 * (diff.z * (f32)i)) + negDir.z * w;
+        p++;
     }
 
-    work.ctrlPts[0].x = work.v0.x;
-    work.ctrlPts[0].y = work.v0.y;
-    work.ctrlPts[0].z = work.v0.z;
-    work.ctrlPts[3].x = work.v1.x;
-    work.ctrlPts[3].y = work.v1.y;
-    work.ctrlPts[3].z = work.v1.z;
+    ctrlPts[0].x = work.v0.x;
+    ctrlPts[0].y = work.v0.y;
+    ctrlPts[0].z = work.v0.z;
+    ctrlPts[3].x = work.v1.x;
+    ctrlPts[3].y = work.v1.y;
+    ctrlPts[3].z = work.v1.z;
 
-    ((void (*)(s32, Vec3 *, f32 *, Vec3 *))spline_maketable)(4, work.ctrlPts, work.splineDist, work.splineDeriv);
-    func_801a5834(camGetCurNo(), &work);
+    ((void (*)(s32, Vec3 *, f32 *, Vec3 *))spline_maketable)(4, ctrlPts, wp->splineDist, wp->splineDeriv);
+    func_801a5834(camGetCurNo(), wp);
 }
 
 void func_801a5834(s32 camId, HimoWork * work)
@@ -183,17 +194,17 @@ void func_801a5834(s32 camId, HimoWork * work)
 
     Mtx34 * mtxTmpPtr = &mtxTmp;
     oneMinusT = 1.0f - t;
-    mtxTmp[0][0] = 10.0f * (t * work->mtx1[0][0] + oneMinusT * work->mtx0[0][0]);
-    mtxTmp[0][1] = t * work->mtx1[0][1] + oneMinusT * work->mtx0[0][1];
-    mtxTmp[0][2] = t * work->mtx1[0][2] + oneMinusT * work->mtx0[0][2];
+    mtxTmp[0][0] = 10.0f * (oneMinusT * work->mtx0[0][0] + t * work->mtx1[0][0]);
+    mtxTmp[0][1] = oneMinusT * work->mtx0[0][1] + t * work->mtx1[0][1];
+    mtxTmp[0][2] = oneMinusT * work->mtx0[0][2] + t * work->mtx1[0][2];
     mtxTmp[0][3] = pos.x;
-    mtxTmp[1][0] = 10.0f * (t * work->mtx1[1][0] + oneMinusT * work->mtx0[1][0]);
-    mtxTmp[1][1] = t * work->mtx1[1][1] + oneMinusT * work->mtx0[1][1];
-    mtxTmp[1][2] = t * work->mtx1[1][2] + oneMinusT * work->mtx0[1][2];
+    mtxTmp[1][0] = 10.0f * (oneMinusT * work->mtx0[1][0] + t * work->mtx1[1][0]);
+    mtxTmp[1][1] = oneMinusT * work->mtx0[1][1] + t * work->mtx1[1][1];
+    mtxTmp[1][2] = oneMinusT * work->mtx0[1][2] + t * work->mtx1[1][2];
     mtxTmp[1][3] = pos.y;
-    mtxTmp[2][0] = 10.0f * (t * work->mtx1[2][0] + oneMinusT * work->mtx0[2][0]);
-    mtxTmp[2][1] = t * work->mtx1[2][1] + oneMinusT * work->mtx0[2][1];
-    mtxTmp[2][2] = t * work->mtx1[2][2] + oneMinusT * work->mtx0[2][2];
+    mtxTmp[2][0] = 10.0f * (oneMinusT * work->mtx0[2][0] + t * work->mtx1[2][0]);
+    mtxTmp[2][1] = oneMinusT * work->mtx0[2][1] + t * work->mtx1[2][1];
+    mtxTmp[2][2] = oneMinusT * work->mtx0[2][2] + t * work->mtx1[2][2];
     mtxTmp[2][3] = pos.z;
     ((void (*)(const Mtx34, const Mtx34, Mtx34))PSMTXConcat)(cam->viewMtx, *mtxTmpPtr, *mtxA);
 
@@ -209,17 +220,17 @@ void func_801a5834(s32 camId, HimoWork * work)
         GXLoadPosMtxImm(*mtxA, 0);
 
         oneMinusT = 1.0f - invSegs;
-        mtxTmp[0][0] = 10.0f * (invSegs * work->mtx1[0][0] + oneMinusT * work->mtx0[0][0]);
-        mtxTmp[0][1] = invSegs * work->mtx1[0][1] + oneMinusT * work->mtx0[0][1];
-        mtxTmp[0][2] = invSegs * work->mtx1[0][2] + oneMinusT * work->mtx0[0][2];
+        mtxTmp[0][0] = 10.0f * (oneMinusT * work->mtx0[0][0] + invSegs * work->mtx1[0][0]);
+        mtxTmp[0][1] = oneMinusT * work->mtx0[0][1] + invSegs * work->mtx1[0][1];
+        mtxTmp[0][2] = oneMinusT * work->mtx0[0][2] + invSegs * work->mtx1[0][2];
         mtxTmp[0][3] = nextPos.x;
-        mtxTmp[1][0] = 10.0f * (invSegs * work->mtx1[1][0] + oneMinusT * work->mtx0[1][0]);
-        mtxTmp[1][1] = invSegs * work->mtx1[1][1] + oneMinusT * work->mtx0[1][1];
-        mtxTmp[1][2] = invSegs * work->mtx1[1][2] + oneMinusT * work->mtx0[1][2];
+        mtxTmp[1][0] = 10.0f * (oneMinusT * work->mtx0[1][0] + invSegs * work->mtx1[1][0]);
+        mtxTmp[1][1] = oneMinusT * work->mtx0[1][1] + invSegs * work->mtx1[1][1];
+        mtxTmp[1][2] = oneMinusT * work->mtx0[1][2] + invSegs * work->mtx1[1][2];
         mtxTmp[1][3] = nextPos.y;
-        mtxTmp[2][0] = 10.0f * (invSegs * work->mtx1[2][0] + oneMinusT * work->mtx0[2][0]);
-        mtxTmp[2][1] = invSegs * work->mtx1[2][1] + oneMinusT * work->mtx0[2][1];
-        mtxTmp[2][2] = invSegs * work->mtx1[2][2] + oneMinusT * work->mtx0[2][2];
+        mtxTmp[2][0] = 10.0f * (oneMinusT * work->mtx0[2][0] + invSegs * work->mtx1[2][0]);
+        mtxTmp[2][1] = oneMinusT * work->mtx0[2][1] + invSegs * work->mtx1[2][1];
+        mtxTmp[2][2] = oneMinusT * work->mtx0[2][2] + invSegs * work->mtx1[2][2];
         mtxTmp[2][3] = nextPos.z;
         ((void (*)(const Mtx34, const Mtx34, Mtx34))PSMTXConcat)(cam->viewMtx, *mtxTmpPtr, *mtxB);
 

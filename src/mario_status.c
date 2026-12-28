@@ -458,7 +458,7 @@ s32 func_8016bba4(void) {
     if (*(u16 *)(mp + 0x2c) != 0x2a) {
         return 0;
     }
-    return !(30.0f > *(f32 *)(mp + 0x44));
+    return !(*(f32 *)(mp + 0x44) > 30.0f);
 }
 
 void func_801576b4(StatusEntry * st) {
@@ -660,11 +660,7 @@ s32 func_80166904(void) {
 f32 func_80166a7c(void) {
     u8 * cam = (u8 *)camGetPtr(5);
     f32 h = (f32)(*(u16 *)((u8 *)gp + 0x1a));
-    f32 diff = *(f32 *)(cam + 0xf0) - *(f32 *)(cam + 0xf4);
-    if (diff < 0.0f) {
-        diff = -diff;
-    }
-    return (120.0f / h) * diff;
+    return (120.0f / h) * __fabsf(*(f32 *)(cam + 0xf0) - *(f32 *)(cam + 0xf4));
 }
 
 void func_8015bd1c(void) {
@@ -698,12 +694,12 @@ s32 func_80165240(void * a, u32 b) {
     u8 * mp = (u8 *)marioGetPtr();
     u16 mot = *(u16 *)(mp + 0x2c);
     (void)a;
-    if (mot == 0 || mot == 1 || mot == 2 || mot == 0x45 || mot == 0x46) {
-        *(u32 *)(mp + 0xe7c) = b;
-        marioChgMot(0x26);
-        return 1;
+    if (mot != 0 && mot != 1 && mot != 2 && mot != 0x45 && mot != 0x46) {
+        return 0;
     }
-    return 0;
+    *(u32 *)(mp + 0xe7c) = b;
+    marioChgMot(0x26);
+    return 1;
 }
 
 s32 func_8016a794(void) {
@@ -752,7 +748,7 @@ void func_8015af7c(void) {
     StatusEntry * st = findStatus(0x4000);
     u8 * data = (st != NULL) ? (u8 *)st->data : NULL;
     if (data == NULL) return;
-    if (!(*(f32 *)(data + 0x10) <= 0.0f)) {
+    if (*(f32 *)(data + 0x10) <= 0.0f) {
         *(f32 *)(data + 0x10) = 4.799999713897705f;
     }
 }
@@ -814,7 +810,8 @@ s32 func_80157b68(EvtEntry * entry, bool firstRun) {
     StatusEntry * st = findStatus(0x200);
     (void)firstRun;
     if (st != NULL) {
-        *(s32 *)((u8 *)st->data + 0x10) = offscreenNameToId(name);
+        u8 * data = (u8 *)st->data;
+        *(s32 *)(data + 0x10) = offscreenNameToId(name);
     }
     return EVT_RET_CONTINUE;
 }
@@ -1008,14 +1005,7 @@ f32 func_801669e0(void) {
     if (*(u32 *)camGetPtr(11) & 0x10000000) {
         scale *= 0.75f;
     }
-    {
-        f32 w = (f32)(*(u16 *)((u8 *)gp + 0x18));
-        f32 diff = *(f32 *)(cam + 0xfc) - *(f32 *)(cam + 0xf8);
-        if (diff < 0.0f) {
-            diff = -diff;
-        }
-        return (scale / w) * diff;
-    }
+    return (scale / (f32)(*(u16 *)((u8 *)gp + 0x18))) * __fabsf(*(f32 *)(cam + 0xfc) - *(f32 *)(cam + 0xf8));
 }
 
 #pragma dont_inline on
@@ -1042,8 +1032,8 @@ void func_8016d298(u8 * mp) {
     u8 * fairy = (u8 *)fairyItemIdToPtr(0xe1);
     animPoseSetLocalTimeRate(*(s32 *)(fairy + 0xc), 1.0f);
     if (!(*(u32 *)(mp + 4) & 0x00800000)) {
-        Vec3 zero = { 0.0f, 0.0f, 0.0f };
         *(u32 *)mp &= ~0x100;
+        Vec3 zero = { 0.0f, 0.0f, 0.0f };
         *(Vec3 *)(mp + 0x8c) = zero;
         *(u16 *)fairy = (u16)(*(u16 *)fairy & ~0x10);
         fairyEnterRunMode(fairy, 2);
@@ -1178,8 +1168,11 @@ void func_80160f70(void * name, s32 enable) {
 void func_80161700(u8 * mp) {
     void * b = lbl_805ae07c;
     void * a = lbl_805ae078;
-    if ((u8)(func_80068254(b) != 0)) {
-        func_800698ac(b);
+    {
+        s32 res = (func_80068254(b) != 0);
+        if (res) {
+            func_800698ac(b);
+        }
     }
     if (func_8003521c(a) != 0) {
         if (*(s32 *)(mp + 0x1308) == offscreenNameToId((const char *)a)) {
@@ -1402,9 +1395,7 @@ void func_80161cf8(s32 arg) {
                 marioChgMot(0x18);
                 break;
             default:
-                if (arg > 0) {
-                    func_80161bec(arg);
-                }
+                func_80161bec(arg);
                 break;
         }
     }
@@ -1621,7 +1612,8 @@ void func_8015ae94(u8 * p) {
     if (!(flags & 1U)) {
         return;
     }
-    if (!(flags & 6U)) {
+    switch (flags & 6U) {
+    case 0:
         flags = (flags | 0x10U) & ~0x20U;
         *(f32 *)(p + 0xa4) = *(f32 *)(p + 0x14);
         *(f32 *)(p + 0xa8) = *(f32 *)(p + 0x18);
@@ -1636,6 +1628,7 @@ void func_8015ae94(u8 * p) {
         } else {
             func_80144de4(p + 0x70, lbl_80426e28[8], lbl_80426e28[9], lbl_80426e28[10], lbl_80426e28[11]);
         }
+        break;
     }
 }
 
@@ -1809,18 +1802,12 @@ s32 func_8015aaa0(u8 * node, s32 cmd) {
 
 void func_8015980c(void) {
     u32 is2d = (marioCheck3d() == 0) ? 1U : 0U;
-    u8 * node = *(u8 **)((u8 *)marioGetPtr() + 0x1300);
+    StatusEntry * node = findStatus(0x4000U);
     u8 * sub;
-    u8 * dst;
     u8 * src;
+    u8 * dst;
     s32 n, i;
-    while (node != NULL) {
-        if (*(u32 *)(node + 4) == 0x4000U) {
-            break;
-        }
-        node = *(u8 **)(node + 0x20);
-    }
-    sub = (node != NULL) ? *(u8 **)(node + 0xc) : NULL;
+    sub = (node != NULL) ? (u8 *)node->data : NULL;
     src = sub + 0x18;
     dst = func_80152944(*(void **)(sub + 4));
     n = func_801529c4(*(void **)(sub + 4));
@@ -3272,7 +3259,7 @@ void func_8016bbf4(void * marioPtr) {
                 effDelete(eff);
             }
             sc = lbl_80427e98[*(s8 *)(mp + 0x38)] * marioGetScale();
-            eff = func_800cfe98(0, *(f32 *)(mp + 0x5c), func_801318bc() * 0.5f + *(f32 *)(mp + 0x60), *(f32 *)(mp + 0x64), sc);
+            eff = func_800cfe98(0, *(f32 *)(mp + 0x5c), 0.5f * func_801318bc() + *(f32 *)(mp + 0x60), *(f32 *)(mp + 0x64), sc);
             effSetName(eff, lbl_803355d0 + 0xe8);
             *(s32 *)(mp + 0x368) = spsndSFXOn_3D(lbl_803355d0 + 0xf5, mp + 0x5c);
             func_8012ca58();
@@ -3626,6 +3613,23 @@ s32 func_80164730(void * marioPtr, void * outPos, f32 radius) {
     return 1;
 }
 
+static inline s32 _checkNpcTalkable_8015da20(u8 * npc) {
+    if (*(void **)(npc + 0x6c4) != NULL) {
+        return (((s32 (*)(void *))(*(void **)(npc + 0x6c4)))(npc) != 0);
+    }
+    if (*(s32 *)(npc + 0x2f8) == 1) {
+        return 1;
+    }
+    if (*(s32 *)(npc + 0x2f8) == 2) {
+        s32 t = *(s32 *)(npc + 0x620);
+        if (t == 0x2b) return 1;
+        if (t == 0x2d) return 1;
+        if (t == 0x2f) return 1;
+        if (t == 0x2a) return 1;
+    }
+    return 0;
+}
+
 void func_8015da20(void * arg) {
     u8 * p = (u8 *)arg;
     u8 * mp = (u8 *)marioGetPtr();
@@ -3664,7 +3668,6 @@ void func_8015da20(void * arg) {
 
     for (i = 0; i < maxNpc; i++, npc += 0x748) {
         u32 flags = *(u32 *)(npc + 8);
-        s32 ok;
         if (!(flags & 1U)) {
             continue;
         }
@@ -3685,27 +3688,7 @@ void func_8015da20(void * arg) {
         if (*(s32 *)(npc + 0x338) == *(s32 *)(mp + 0x18)) {
             continue;
         }
-        if (*(void **)(npc + 0x6c4) != NULL) {
-            ok = (((s32 (*)(void *))(*(void **)(npc + 0x6c4)))(npc) != 0);
-        } else if (*(s32 *)(npc + 0x2f8) == 1) {
-            ok = 1;
-        } else if (*(s32 *)(npc + 0x2f8) == 2) {
-            s32 t = *(s32 *)(npc + 0x620);
-            if (t == 0x2b) {
-                ok = 1;
-            } else if (t == 0x2d) {
-                ok = 1;
-            } else if (t == 0x2f) {
-                ok = 1;
-            } else if (t == 0x2a) {
-                ok = 1;
-            } else {
-                ok = 0;
-            }
-        } else {
-            ok = 0;
-        }
-        if (!ok) {
+        if (!_checkNpcTalkable_8015da20(npc)) {
             continue;
         }
 
@@ -4081,10 +4064,12 @@ void func_80166618(void * fairyPtr) {
                 continue;
             }
             if (*(u32 *)(npc + 0xc) & 0x00010000U) {
-                if (*(u32 *)(part + 0x2c) & 8U) {
+                if (!(*(u32 *)(part + 0x2c) & 8U)) {
+                    if (flag2ec != 0) {
+                        continue;
+                    }
+                } else {
                     flag2ec = 0;
-                } else if (flag2ec != 0) {
-                    continue;
                 }
             } else {
                 if (!(*(u32 *)(npc + 8) & 0x00080000U) && flag2ec != 0) {
@@ -4322,11 +4307,12 @@ void func_8015eb48(s32 level, Vec3 * outPos) {
     u8 * mp = (u8 *)marioGetPtr();
     u8 * cam = (u8 *)camGetPtr(*(s32 *)(mp + 0x120));
     Mtx34 invCam;
-    Vec3 rightAxis, upAxis, diff, tmp, start, hitPos, dir;
+    Vec3 rightAxis, upAxis, diff, tmp;
     f32 h, yOff, len;
-    const char * mapName = (const char *)((u8 *)gp + 0x44);
+    const char * mapName;
 
     h = 25.0f * (1.0f + (2.0f * (f32)level) * 0.25f);
+    mapName = (const char *)((u8 *)gp + 0x44);
     yOff = 0.0f;
 
     if ((strcmp(mapName, lbl_80334e48 + 0x1d0) == 0 || strcmp(mapName, lbl_80334e48 + 0x1d7) == 0) &&
@@ -4340,10 +4326,12 @@ void func_8015eb48(s32 level, Vec3 * outPos) {
         upAxis.z = invCam[2][1];
         yOff = 20.0f;
     } else {
-        Vec3 defUp = { 0.0f, 1.0f, 0.0f };
         sincosf(reviseAngle(90.0f + *(f32 *)(mp + 0x170)), &rightAxis.x, &rightAxis.z);
         rightAxis.y = 0.0f;
-        upAxis = defUp;
+        {
+            Vec3 defUp = { 0.0f, 1.0f, 0.0f };
+            upAxis = defUp;
+        }
     }
 
     PSVECSubtract(cam + 0x15c, mp + 0x5c, &diff);
@@ -4353,21 +4341,24 @@ void func_8015eb48(s32 level, Vec3 * outPos) {
     PSVECScale(&upAxis, &tmp, yOff + (PSVECDotProduct(&upAxis, &diff) - 0.5f * h));
     PSVECAdd(outPos, &tmp, outPos);
 
-    start = *outPos;
-    sincosf(*(f32 *)(mp + 0x170), &dir.x, &dir.z);
-    dir.y = 0.0f;
-    len = 10.0f;
+    {
+        Vec3 start, hitPos, dir;
+        start = *outPos;
+        sincosf(*(f32 *)(mp + 0x170), &dir.x, &dir.z);
+        dir.y = 0.0f;
+        len = 10.0f;
 
-    if (func_80133000(&start, &dir, &hitPos, 0, &len) && len < 5.0f) {
-        len -= 3.0f;
-        if (len < 0.0f) {
-            len = 0.0f;
+        if (func_80133000(&start, &dir, &hitPos, 0, &len) && len < 5.0f) {
+            len -= 3.0f;
+            if (len < 0.0f) {
+                len = 0.0f;
+            }
+            PSVECScale(&dir, &tmp, len);
+        } else {
+            PSVECScale(&dir, &tmp, 5.0f);
         }
-        PSVECScale(&dir, &tmp, len);
-    } else {
-        PSVECScale(&dir, &tmp, 5.0f);
+        PSVECAdd(outPos, &tmp, outPos);
     }
-    PSVECAdd(outPos, &tmp, outPos);
 }
 
 s32 func_8015778c(void * stPtr, s32 unused, s32 mode) {
@@ -4596,6 +4587,7 @@ void func_8015bd8c(void * arg) {
 }
 
 void func_8015cff4(void * arg) {
+    u8 * mpPos;
     u8 * p = (u8 *)arg;
     Vec3 nextPos, outNorm, vel;
     f32 mag;
@@ -4610,7 +4602,7 @@ void func_8015cff4(void * arg) {
         case 20:
             *(f32 *)(p + 0x50) = 0.0f;
             *(f32 *)(p + 0x10) -= marioGameGetSpeedScale();
-            if (*(f32 *)(p + 0x10) < 0.0f) {
+            if (!(*(f32 *)(p + 0x10) > 0.0f)) {
                 *(f32 *)(p + 0x10) = 0.0f;
                 func_8015b184(p, 0);
             }
@@ -4630,7 +4622,6 @@ void func_8015cff4(void * arg) {
 
     if (*(u32 *)p & 0x80000000U) {
         Vec3 v1, v2;
-        u8 * mpPos;
         *(f32 *)(p + 0x14) = nextPos.x;
         *(f32 *)(p + 0x18) = nextPos.y;
         *(f32 *)(p + 0x1c) = nextPos.z;
@@ -5720,8 +5711,9 @@ s32 func_8015640c(void * arg1, Vec3 * pos, s32 mode) {
 }
 
 void func_8015ce30(void * arg) {
+    s32 dmg;
+    u8 * npc = *(u8 **)((u8 *)arg + 0xd4);
     u8 * p = (u8 *)arg;
-    u8 * npc = *(u8 **)(p + 0xd4);
     f32 spd = 8.0f * marioGameGetSpeedScale();
     Vec3 diff;
     f32 dist;
@@ -5743,7 +5735,7 @@ void func_8015ce30(void * arg) {
     }
     dist = PSVecMag(&diff);
     if (dist < 0.5f * *(f32 *)(p + 0x70)) {
-        s32 dmg = marioCalcDamageToEnemy(0x14, *(s32 *)(npc + 0x4a0));
+        dmg = marioCalcDamageToEnemy(0x14, *(s32 *)(npc + 0x4a0));
         s32 is3d = (marioCheck3d() != 0);
         if (*(s32 *)(npc + 0x2f8) != 4 || !(*(u32 *)(npc + 0x46c) & 4U)) {
             func_801c7f68(is3d, npc, 0xf, dmg, 0, 0);
@@ -5753,7 +5745,7 @@ void func_8015ce30(void * arg) {
         return;
     }
 
-    if (dist != 0.0f) {
+    if (dist) {
         PSVECNormalize(&diff, &diff);
         *(f32 *)(p + 0x64) = diff.x;
         *(f32 *)(p + 0x68) = diff.y;
@@ -5765,7 +5757,7 @@ void func_8015ce30(void * arg) {
     }
 
     *(f32 *)(p + 0x50) = spd;
-    if (*(f32 *)(p + 0x64) != 0.0f || *(f32 *)(p + 0x68) != 0.0f) {
+    if (*(f32 *)(p + 0x64) || *(f32 *)(p + 0x68)) {
         *(f32 *)(p + 0x54) = angleABf(0.0f, 0.0f, *(f32 *)(p + 0x64), *(f32 *)(p + 0x68));
     }
 }
@@ -5775,8 +5767,6 @@ void * func_8016456c(void * arg) {
     u8 * mp = (u8 *)marioGetPtr();
     u8 * pose = (u8 *)animPoseGetAnimPosePtr(*(s32 *)(p + 0xc));
     u8 * bomb = (u8 *)__memAlloc(1, 0xd0);
-    f32 w, h;
-    Vec3 z = {0.0f, 0.0f, 0.0f};
 
     *(u16 *)bomb = 0;
     if (*(u32 *)mp & 0x02000000U) {
@@ -5795,17 +5785,22 @@ void * func_8016456c(void * arg) {
     *(f32 *)(bomb + 0x18) = 480.0f;
     *(f32 *)(bomb + 0x1c) = 1.25f;
 
-    w = 18.75f;
-    if (*(u32 *)marioGetPtr() & 0x02000000U) {
-        w = 0.4f * w;
+    {
+        u8 * m = (u8 *)marioGetPtr();
+        f32 w = 18.75f;
+        if (*(u32 *)m & 0x02000000U) {
+            w = 0.4f * w;
+        }
+        *(f32 *)(bomb + 0x20) = w;
     }
-    *(f32 *)(bomb + 0x20) = w;
-
-    h = 18.75f;
-    if (*(u32 *)marioGetPtr() & 0x02000000U) {
-        h = 0.4f * h;
+    {
+        u8 * m = (u8 *)marioGetPtr();
+        f32 h = 18.75f;
+        if (*(u32 *)m & 0x02000000U) {
+            h = 0.4f * h;
+        }
+        *(f32 *)(bomb + 0x24) = h;
     }
-    *(f32 *)(bomb + 0x24) = h;
 
     *(f32 *)(bomb + 0x28) = 35.0f;
     *(f32 *)(bomb + 0x2c) = 60.0f;
@@ -5816,7 +5811,10 @@ void * func_8016456c(void * arg) {
     *(f32 *)(bomb + 0x44) = func_80150688(*(f32 *)(mp + 0x184));
     *(f32 *)(bomb + 0x48) = *(f32 *)(mp + 0x184);
     *(u32 *)(bomb + 0x14) = 0;
-    *(Vec3 *)(bomb + 0x90) = z;
+    {
+        Vec3 z = {0.0f, 0.0f, 0.0f};
+        *(Vec3 *)(bomb + 0x90) = z;
+    }
     *(f32 *)(bomb + 0x9c) = 0.0f;
     return bomb;
 }
@@ -6099,15 +6097,16 @@ void func_8016436c(void * arg, Vec3 * dir, f32 spd) {
     if (flags & 0x40U) {
         return;
     }
-    if (*(f32 *)(p + 0x9c) == 0.0f && spd == 0.0f) {
+    if (!*(f32 *)(p + 0x9c) && !spd) {
         return;
     }
 
-    if (spd != 0.0f) {
-        if (*(f32 *)(p + 0x9c) == 0.0f) {
-            *(u16 *)p = (u16)((*(u16 *)p | 0x4000U) & ~3U);
+    if (spd) {
+        if (!*(f32 *)(p + 0x9c)) {
+            *(u16 *)p |= 0x4000U;
+            *(u16 *)p &= ~3U;
         }
-        if (PSVecMag(dir) != 0.0f) {
+        if (PSVecMag(dir)) {
             PSVECNormalize(dir, (Vec3 *)(p + 0x90));
         } else {
             Vec3 z = {0.0f, 0.0f, 0.0f};
@@ -6128,7 +6127,7 @@ void func_8016436c(void * arg, Vec3 * dir, f32 spd) {
             func_80144e44(p + 0x4c, a, b, 0.0f, 0.0f, g);
             *(u16 *)p |= 2U;
         }
-        *(u16 *)p &= (u16)~0x4000U;
+        *(u16 *)p &= ~0x4000U;
     }
 }
 
@@ -6139,14 +6138,17 @@ void func_8016af90(void * arg) {
     const char * frmName;
     s32 total, i;
 
-    if ((*(u32 *)(mp + 0xc) & 1U) || (*(u32 *)(mp + 4) & 0x4000U)) {
+    if (*(u32 *)(mp + 0xc) & 1U) {
+        return;
+    }
+    if (*(u32 *)(mp + 4) & 0x4000U) {
         return;
     }
 
     gw = (u8 *)guideGetWork();
     fp = (u8 *)fairyItemIdToPtr(0xe4);
     frmName = (const char *)lbl_805ae090;
-    if (func_80068254((void *)frmName) != NULL) {
+    if ((func_80068254((void *)frmName) != NULL) ? 1 : 0) {
         func_800698ac((void *)frmName);
     }
     if (*(u32 *)(mp + 0x378) != 0xffffffffU) {
@@ -6154,15 +6156,11 @@ void func_8016af90(void * arg) {
         *(s32 *)(mp + 0x378) = -1;
     }
     marioUpdateCharProperties();
-    {
-        f32 w = *(f32 *)(mp + 0x36c);
-        f32 h = *(f32 *)(mp + 0x370);
-        *(f32 *)(mp + 0xbc) = w;
-        *(f32 *)(mp + 0xc0) = h;
-        *(f32 *)(mp + 0xc4) = w;
-        if (*(u32 *)(mp + 0x374) & 0x80000000U) {
-            *(u32 *)mp |= 0x80000000U;
-        }
+    *(f32 *)(mp + 0xbc) = *(f32 *)(mp + 0x36c);
+    *(f32 *)(mp + 0xc0) = *(f32 *)(mp + 0x370);
+    *(f32 *)(mp + 0xc4) = *(f32 *)(mp + 0x36c);
+    if (*(u32 *)(mp + 0x374) & 0x80000000U) {
+        *(u32 *)mp |= 0x80000000U;
     }
     *(f32 *)(gw + 0x6c) = 1.0f;
     *(f32 *)(gw + 0x68) = 1.0f;
@@ -6176,15 +6174,17 @@ void func_8016af90(void * arg) {
     }
     fairyEnterRunMode(fp, 2);
     *(s32 *)(fp + 8) = 5;
-    *(u16 *)fp &= (u16)~0x10U;
+    *(u16 *)fp &= ~0x10U;
     *(u32 *)mp &= ~0x300U;
 }
 
 void func_80159c44(void * arg) {
-    u8 * base = (u8 *)arg;
-    s32 count = *(s32 *)(base + 0x14);
-    u8 * p1 = base + 0x18;
+    s32 count;
     s32 i;
+    u8 * base = (u8 *)arg;
+    u8 * p1;
+    count = *(s32 *)(base + 0x14);
+    p1 = base + 0x18;
 
     for (i = 0; i < count; i++, p1 += 0xb8) {
         u32 f1 = *(u32 *)p1;
@@ -6589,45 +6589,43 @@ void func_8015fee4(s32 type, Vec3 * pos, s32 flag) {
 }
 
 void func_8015b878(void * arg, Vec3 * pos, void * arg3) {
-    u8 * p = (u8 *)arg;
-    Mtx34 m;
+    if (*(s32 *)((u8 *)arg + 0xc) != 40) {
+        u8 * p = (u8 *)arg;
+        Mtx34 m;
 
-    if (*(s32 *)(p + 0xc) == 40) {
-        return;
+        m[0][0] = *(f32 *)(p + 0x7c);
+        m[1][0] = *(f32 *)(p + 0x80);
+        m[2][0] = *(f32 *)(p + 0x84);
+        m[0][1] = *(f32 *)(p + 0x88);
+        m[1][1] = *(f32 *)(p + 0x8c);
+        m[2][1] = *(f32 *)(p + 0x90);
+        m[0][2] = *(f32 *)(p + 0x94);
+        m[1][2] = *(f32 *)(p + 0x98);
+        m[2][2] = *(f32 *)(p + 0x9c);
+        m[0][3] = 0.0f;
+        m[1][3] = 0.0f;
+        m[2][3] = 0.0f;
+        QUATMtx(p + 0xa4, m);
+
+        *(f32 *)(p + 0xb4) = *(f32 *)(p + 0xa4);
+        *(f32 *)(p + 0xb8) = *(f32 *)(p + 0xa8);
+        *(f32 *)(p + 0xbc) = *(f32 *)(p + 0xac);
+        *(f32 *)(p + 0xc0) = *(f32 *)(p + 0xb0);
+
+        *(f32 *)(p + 0x2c) = *(f32 *)(p + 0x14);
+        *(f32 *)(p + 0x30) = *(f32 *)(p + 0x18);
+        *(f32 *)(p + 0x34) = *(f32 *)(p + 0x1c);
+        *(f32 *)(p + 0x38) = *(f32 *)(p + 0x14);
+        *(f32 *)(p + 0x3c) = *(f32 *)(p + 0x18);
+        *(f32 *)(p + 0x40) = *(f32 *)(p + 0x1c);
+
+        *(f32 *)(p + 0x14) = pos->x;
+        *(f32 *)(p + 0x18) = pos->y;
+        *(f32 *)(p + 0x1c) = pos->z;
+
+        func_8015b264(p, arg3);
+        func_8015b184(p, 40);
     }
-
-    m[0][0] = *(f32 *)(p + 0x7c);
-    m[1][0] = *(f32 *)(p + 0x80);
-    m[2][0] = *(f32 *)(p + 0x84);
-    m[0][1] = *(f32 *)(p + 0x88);
-    m[1][1] = *(f32 *)(p + 0x8c);
-    m[2][1] = *(f32 *)(p + 0x90);
-    m[0][2] = *(f32 *)(p + 0x94);
-    m[1][2] = *(f32 *)(p + 0x98);
-    m[2][2] = *(f32 *)(p + 0x9c);
-    m[0][3] = 0.0f;
-    m[1][3] = 0.0f;
-    m[2][3] = 0.0f;
-    QUATMtx(p + 0xa4, m);
-
-    *(f32 *)(p + 0xb4) = *(f32 *)(p + 0xa4);
-    *(f32 *)(p + 0xb8) = *(f32 *)(p + 0xa8);
-    *(f32 *)(p + 0xbc) = *(f32 *)(p + 0xac);
-    *(f32 *)(p + 0xc0) = *(f32 *)(p + 0xb0);
-
-    *(f32 *)(p + 0x2c) = *(f32 *)(p + 0x14);
-    *(f32 *)(p + 0x30) = *(f32 *)(p + 0x18);
-    *(f32 *)(p + 0x34) = *(f32 *)(p + 0x1c);
-    *(f32 *)(p + 0x38) = *(f32 *)(p + 0x14);
-    *(f32 *)(p + 0x3c) = *(f32 *)(p + 0x18);
-    *(f32 *)(p + 0x40) = *(f32 *)(p + 0x1c);
-
-    *(f32 *)(p + 0x14) = pos->x;
-    *(f32 *)(p + 0x18) = pos->y;
-    *(f32 *)(p + 0x1c) = pos->z;
-
-    func_8015b264(p, arg3);
-    func_8015b184(p, 40);
 }
 
 /* === Batch 7 === */
@@ -9015,6 +9013,7 @@ extern s32 memcmp_as4(const void *, const void *, s32);
 extern s32 func_800533cc(s32, void *, Vec3 *, Vec3 *);
 extern f64 tan(f64);
 
+extern char lbl_803350d0[];
 void func_8015f104(void *work);
 void func_8015f104(void *work) {
     void *offName = lbl_805ae06c;
@@ -9032,11 +9031,11 @@ void func_8015f104(void *work) {
         *(f32 *)(mp + 0x50) = 0.0f;
         *(f32 *)(mp + 0x44) = 0.0f;
         if (*(void **)(mp + 0x3a4) != NULL) {
-            marioChgPose("N_4");
+            marioChgPose(lbl_803350d0);
         } else if (*(s8 *)(mp + 0x38) == 0) {
-            marioChgPose("M_2A");
+            marioChgPose(lbl_803350d0 + 4);
         } else {
-            marioChgPose("S_1");
+            marioChgPose(lbl_803350d0 + 9);
         }
         *(u32 *)mp |= 0x10000000U;
         func_80130c80(4);
@@ -9058,7 +9057,7 @@ void func_8015f104(void *work) {
             *(f32 *)(mp + 0x36c) = (f32)h;
             offscreenEntry(offName);
             func_800354d8(offName, 1);
-            func_80068358(frmName, "OFF_rot", camCheck3d(*(s32 *)(mp + 0x120)) ? "A_3" : "A_1",
+            func_80068358(frmName, lbl_803350d0 + 0x15, camCheck3d(*(s32 *)(mp + 0x120)) ? lbl_803350d0 + 0xd : lbl_803350d0 + 0x11,
                           (f32)x, (f32)y, (f32)w, (f32)h);
             func_800691c0(frmName, offName);
             func_80069284(frmName, (void *)func_80154bf4);
@@ -9074,8 +9073,8 @@ void func_8015f104(void *work) {
                 f32 scale = ((f32)(*(u16 *)((u8 *)gp + 0x1a)) * aspect) / 608.0f;
                 func_800b7678(0, scale * ((f32)(x + w / 2) - 304.0f), 240.0f - (f32)(y + h / 2), 0.0f);
             }
-            spsndSFXOn("SFX_P_MARIO_3D2D_EFFECT1");
-            spsndSFXOn_3D("SFX_P_MARIO_3D2D_CURSOR1", (Vec3 *)(mp + 0x5c));
+            spsndSFXOn(lbl_803350d0 + 0x1d);
+            spsndSFXOn_3D(lbl_803350d0 + 0x36, (Vec3 *)(mp + 0x5c));
             if (*(s8 *)(mp + 0x38) == 0) {
                 func_8015f064();
             }
@@ -9085,9 +9084,9 @@ void func_8015f104(void *work) {
         case 1:
             if (func_8006966c(frmName)) {
                 if (!marioCheck3d()) {
-                    spsndSFXOn("SFX_P_MARIO_3D2D_CHANGE1");
+                    spsndSFXOn(lbl_803350d0 + 0x4f);
                 } else {
-                    spsndSFXOn("SFX_P_MARIO_3D2D_CHANGE2");
+                    spsndSFXOn(lbl_803350d0 + 0x68);
                 }
                 *(u16 *)func_80068254(frmName) &= ~0x40U;
                 *(s32 *)(mp + 0x3c) += 1;
@@ -9095,7 +9094,7 @@ void func_8015f104(void *work) {
             break;
         case 2:
             if (func_8006958c(frmName)) {
-                func_80069334(frmName, camCheck3d(*(s32 *)(mp + 0x120)) ? "A_6" : "A_5");
+                func_80069334(frmName, camCheck3d(*(s32 *)(mp + 0x120)) ? lbl_803350d0 + 0x81 : lbl_803350d0 + 0x85);
                 *(u32 *)(mp + 8) |= 1U;
                 if (*(u32 *)(mp + 4) & 0x800000U) {
                     void *f = fairyItemIdToPtr(0xe1);
@@ -9105,12 +9104,12 @@ void func_8015f104(void *work) {
                 }
                 func_8012cf44(0);
                 if (*(void **)(mp + 0x3a4) == NULL && *(s8 *)(mp + 0x38) == 0) {
-                    marioChgPose("S_1");
+                    marioChgPose(lbl_803350d0 + 0x9);
                 }
                 if (!marioCheck3d()) {
-                    spsndSFXOn("SFX_P_MARIO_3D1");
+                    spsndSFXOn(lbl_803350d0 + 0x89);
                 } else {
-                    spsndSFXOn("SFX_P_MARIO_2D1");
+                    spsndSFXOn(lbl_803350d0 + 0x99);
                 }
                 func_80129d8c();
                 *(f32 *)(mp + 0x44) = 5.0f;
@@ -9139,7 +9138,7 @@ void func_8015f104(void *work) {
         case 5:
             *(f32 *)(mp + 0x44) -= 1.0f;
             if (*(f32 *)(mp + 0x44) <= 0.0f) {
-                func_80069334(frmName, camCheck3d(*(s32 *)(mp + 0x120)) ? "A_2" : "A_4");
+                func_80069334(frmName, camCheck3d(*(s32 *)(mp + 0x120)) ? lbl_803350d0 + 0xa9 : lbl_803350d0 + 0xad);
                 func_80069420(frmName);
                 *(s32 *)(mp + 0x3c) += 1;
                 if (marioCheck3d() == 1) {
@@ -9170,7 +9169,7 @@ void func_8015f104(void *work) {
                 func_800698ac(frmName);
                 func_800353c4(offName);
                 if (!evtGetValue(NULL, (s32)0xf8405d02)) {
-                    *(s32 *)(lbl_805ae068 + 0x20) = msgWindow_Entry(msgSearch("sys_jigenwaza"), 0, 0);
+                    *(s32 *)(lbl_805ae068 + 0x20) = msgWindow_Entry(msgSearch(lbl_803350d0 + 0xb1), 0, 0);
                 } else {
                     *(s32 *)(lbl_805ae068 + 0x20) = -1;
                 }
@@ -9188,7 +9187,7 @@ void func_8015f104(void *work) {
             {
                 u32 f0 = *(u32 *)mp;
                 *(u32 *)mp = f0 & ~0x10000000U;
-                if ((f0 & 0x40000000U) && *(f32 *)(mp + 0x3e8) < 30.0f) {
+                if (!(f0 & 0x40000000U) || *(f32 *)(mp + 0x3e8) < 30.0f) {
                     func_8012b018(1, 30.0f);
                 }
             }

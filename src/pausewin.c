@@ -340,10 +340,11 @@ void pluswinCloseFromSubmenu(s32 skipIdx) {
 
 void pluswinCursorDisp(void) {
     if (*(u16 *)lbl_805ae0f0 == 0) {
-        f32 pos[3] = {0.0f, 0.0f, 0.0f};
-        pos[0] = *(f32 *)(lbl_805ae0f0 + 0x98);
-        pos[1] = *(f32 *)(lbl_805ae0f0 + 0x9c);
-        iconDispGx(pos, 0x14, 0xb3, 1.0f);
+        struct LocalV3 { f32 x, y, z; };
+        struct LocalV3 pos = *(struct LocalV3 *)lbl_80336b28;
+        pos.x = *(f32 *)(lbl_805ae0f0 + 0x98);
+        pos.y = *(f32 *)(lbl_805ae0f0 + 0x9c);
+        iconDispGx(&pos.x, 0x14, 0xb3, 1.0f);
     }
 }
 
@@ -410,29 +411,23 @@ void pluswinChapterCtrlDisp(void) {
 
 void pluswinChapterLevelPreviewDisp(u8 *entry) {
     if (*(s32 *)(entry + 0x5c) > 0) {
-        f32 p1[3];
-        f32 p2[3];
-        f32 base[3];
-        u8 col[4];
-        u8 col2[4];
-        base[0] = 0.0f;
-        base[1] = 0.0f;
-        base[2] = 0.0f;
-        base[0] = *(f32 *)(entry + 4);
-        base[1] = *(f32 *)(entry + 8) - *(f32 *)(entry + 0x10) * 0.5f;
-        p1[0] = base[0];
-        p1[1] = base[1];
-        p1[2] = base[2];
-        p2[0] = base[0] - 20.0f;
-        p2[1] = base[1];
-        p2[2] = base[2];
+        struct LocalV3 { f32 x, y, z; };
+        union LocalCol { u32 raw; u8 b[4]; };
+        struct LocalV3 p1, p2;
+        struct LocalV3 base = {0};
+        base.x = *(f32 *)(entry + 4);
+        base.y = *(f32 *)(entry + 8) - *(f32 *)(entry + 0x10) / 2.0f;
+        p1 = base;
+        p2 = base;
+        p2.x -= 20.0f;
         gxsubInit();
-        col[0] = 0;
-        col[1] = 0;
-        col[2] = 0;
-        col[3] = (u8)*(s32 *)(entry + 0x34);
-        *(u32 *)col2 = *(u32 *)col;
-        gxsubDrawLine(p1, p2, 0x20, col2);
+        {
+            union LocalCol col2;
+            union LocalCol col = {0};
+            col.b[3] = (u8)*(s32 *)(entry + 0x34);
+            col2 = col;
+            gxsubDrawLine(&p1.x, &p2.x, 0x20, col2.b);
+        }
     }
 }
 
@@ -447,9 +442,8 @@ s32 func_8018c7dc(s32 id, s32 groupIdx) {
 }
 
 s32 func_8018c85c(s32 id, s32 groupIdx) {
-    u32 i;
-    for (i = 0; i < 11; i++) {
-        if (groupIdx == animPoseGetGroupIdx(id, lbl_80429e34[i])) {
+    for (u32 i = 0; i < 11; i++) {
+        if (animPoseGetGroupIdx(id, lbl_80429e34[i]) == groupIdx) {
             return 1;
         }
     }
@@ -457,9 +451,8 @@ s32 func_8018c85c(s32 id, s32 groupIdx) {
 }
 
 s32 func_8018c8dc(s32 id, s32 groupIdx) {
-    u32 i;
-    for (i = 0; i < 7; i++) {
-        if (groupIdx == animPoseGetGroupIdx(id, lbl_80429e60[i])) {
+    for (u32 i = 0; i < 7; i++) {
+        if (animPoseGetGroupIdx(id, lbl_80429e60[i]) == groupIdx) {
             return 1;
         }
     }
@@ -467,9 +460,8 @@ s32 func_8018c8dc(s32 id, s32 groupIdx) {
 }
 
 s32 func_8018c95c(s32 id, s32 groupIdx) {
-    u32 i;
-    for (i = 0; i < 3; i++) {
-        if (groupIdx == animPoseGetGroupIdx(id, lbl_80429e7c[i])) {
+    for (u32 i = 0; i < 3; i++) {
+        if (animPoseGetGroupIdx(id, lbl_80429e7c[i]) == groupIdx) {
             return 1;
         }
     }
@@ -603,32 +595,29 @@ s32 pluswinCheckChapterUnlocked(s32 chapter, s32 sub) {
 
 void minuswinOpen(void) {
     u8 * mp;
-    s32 mode = 0;
+    s32 mode;
     s32 * list;
-    s32 count = 0;
-    s32 offset = 0;
+    s32 count;
     memset(lbl_805ae0f4, 0, 0x74);
     *(s32 *)(lbl_805ae0f4 + 4) = -1;
     *(s32 *)(lbl_805ae0f4 + 0) = 0;
     *(s32 *)(lbl_805ae0f4 + 8) = 0;
     *(f32 *)(lbl_805ae0f4 + 0xc) = 0.0f;
     mp = marioGetPtr();
+    mode = 0;
     if (*(u32 *)(mp + 4) & 0x00400000U) {
+        mode = 2;
         if (*(u32 *)(mp + 4) & 0x00200000U) {
             mode = 3;
-        } else {
-            mode = 2;
         }
     } else if (func_8012b4ac() != 0 || (*(u32 *)(mp + 4) & 0x100U)) {
         mode = 1;
     }
     list = lbl_8042a028[*(s8 *)(mp + 0x38)][mode];
-    while (*list != -1) {
-        *(s32 *)(lbl_805ae0f4 + 0x10 + count * 0xc) = *list++;
-        *(s32 *)(lbl_805ae0f4 + 0x14 + count * 0xc) = offset;
+    for (count = 0; list[count] != -1; count++) {
+        *(s32 *)(lbl_805ae0f4 + 0x10 + count * 0xc) = list[count];
+        *(s32 *)(lbl_805ae0f4 + 0x14 + count * 0xc) = count * 4;
         *(f32 *)(lbl_805ae0f4 + 0x18 + count * 0xc) = 0.0f;
-        offset += 4;
-        count++;
     }
     *(s32 *)(lbl_805ae0f4 + 0x70) = count;
     hudHide();
@@ -1238,8 +1227,8 @@ void func_80193888(u16 left, u16 top, u16 width, u16 height) {
     {
         f32 x0 = (f32)left - 304.0f;
         f32 x1 = x0 + (f32)width;
-        u8 *cam2 = camGetPtr(0xb);
-        f32 scale = (f32)*(u16 *)((u8 *)gp + 0x18) / ((f32)*(u16 *)((u8 *)gp + 0x1a) * *(f32 *)(cam2 + 0x18c));
+        f32 w = (f32)*(u16 *)((u8 *)gp + 0x1a) * *(f32 *)(camGetPtr(0xb) + 0x18c);
+        f32 scale = (f32)*(u16 *)((u8 *)gp + 0x18) / w;
         f32 nx0, nx1;
         x0 *= scale;
         x1 *= scale;
@@ -2069,12 +2058,12 @@ s32 minuswinMain(void) {
                 break;
             }
             for (i = 0; i < *(s32 *)(lbl_805ae0f4 + 0x70); i++) {
-                if (*(s32 *)(lbl_805ae0f4 + 0x14 + i * 0xc) != 0) {
-                    *(s32 *)(lbl_805ae0f4 + 0x14 + i * 0xc) -= 1;
+                if (*(s32 *)(i * 0xc + lbl_805ae0f4 + 0x14) != 0) {
+                    *(s32 *)(i * 0xc + lbl_805ae0f4 + 0x14) -= 1;
                 } else {
-                    *(f32 *)(lbl_805ae0f4 + 0x18 + i * 0xc) += 0.15f;
-                    if (*(f32 *)(lbl_805ae0f4 + 0x18 + i * 0xc) > 1.0f) {
-                        *(f32 *)(lbl_805ae0f4 + 0x18 + i * 0xc) = 1.0f;
+                    *(f32 *)(i * 0xc + lbl_805ae0f4 + 0x18) += 0.15f;
+                    if (*(f32 *)(i * 0xc + lbl_805ae0f4 + 0x18) > 1.0f) {
+                        *(f32 *)(i * 0xc + lbl_805ae0f4 + 0x18) = 1.0f;
                     }
                 }
             }
@@ -2089,12 +2078,12 @@ s32 minuswinMain(void) {
             break;
         case 3:
             for (i = 0; i < *(s32 *)(lbl_805ae0f4 + 0x70); i++) {
-                if (*(s32 *)(lbl_805ae0f4 + 0x14 + i * 0xc) != 0) {
-                    *(s32 *)(lbl_805ae0f4 + 0x14 + i * 0xc) -= 1;
+                if (*(s32 *)(i * 0xc + lbl_805ae0f4 + 0x14) != 0) {
+                    *(s32 *)(i * 0xc + lbl_805ae0f4 + 0x14) -= 1;
                 } else {
-                    *(f32 *)(lbl_805ae0f4 + 0x18 + i * 0xc) -= 0.15f;
-                    if (*(f32 *)(lbl_805ae0f4 + 0x18 + i * 0xc) < 0.0f) {
-                        *(f32 *)(lbl_805ae0f4 + 0x18 + i * 0xc) = 0.0f;
+                    *(f32 *)(i * 0xc + lbl_805ae0f4 + 0x18) -= 0.15f;
+                    if (*(f32 *)(i * 0xc + lbl_805ae0f4 + 0x18) < 0.0f) {
+                        *(f32 *)(i * 0xc + lbl_805ae0f4 + 0x18) = 0.0f;
                     }
                 }
             }
@@ -4084,8 +4073,16 @@ void pluswinOpen(s32 startIdx, s32 fromMinus) {
         typedef struct { u8 r, g, b, a; } Color4;
         typedef struct { Color4 c0; Color4 c1; } ColorPair;
         typedef struct { u8 pad0[0x88]; s32 sel; u8 pad1[0x194 - 0x8c]; Color4 c0; Color4 c1; } PwColWork;
-        ((PwColWork *)lbl_805ae0f0)->c0 = ((const ColorPair *)lbl_80336b90)[((PwColWork *)lbl_805ae0f0)->sel].c0;
-        ((PwColWork *)lbl_805ae0f0)->c1 = ((const ColorPair *)lbl_80336b90)[((PwColWork *)lbl_805ae0f0)->sel].c0;
+        {
+            PwColWork *w = (PwColWork *)lbl_805ae0f0;
+            const Color4 *c = &((const ColorPair *)lbl_80336b90)[w->sel].c0;
+            w->c0.r = c->r; w->c0.g = c->g; w->c0.b = c->b; w->c0.a = c->a;
+        }
+        {
+            PwColWork *w = (PwColWork *)lbl_805ae0f0;
+            const Color4 *c = &((const ColorPair *)lbl_80336b90)[w->sel].c0;
+            w->c1.r = c->r; w->c1.g = c->g; w->c1.b = c->b; w->c1.a = c->a;
+        }
     }
 
     if (fromMinus == 0) {
@@ -4400,8 +4397,8 @@ static inline void pwMoveToInl2(s32 id, f32 x, f32 y) {
 }
 
 extern "C" void pluswinChapterWinOpen(void) {
-    const s32 *req = lbl_80429be8;
     u8 *bg = *(u8 **)(lbl_805ae930 + 4) + *(s32 *)(lbl_805ae0f0 + 0x24) * 0x78;
+    const s32 *req = lbl_80429be8;
     s32 i;
     s32 j;
     char msg[0x40];

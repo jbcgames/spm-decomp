@@ -54,7 +54,7 @@ s32 evt_mobj_check(u8 * evt, s32 isFirstCall);
 s32 func_800f429c(u8 * evt, s32 isFirstCall);
 s32 evt_mobj_exec_cancel(u8 * evt, s32 isFirstCall);
 s32 evt_mobj_entry(u8 * evt, s32 isFirstCall);
-void func_800fab88(const char * name, f64 x, f64 y, f64 z);
+void func_800fab88(const char * name, f32 x, f32 y, f32 z);
 s32 func_800f3714(u8 * evt, s32 isFirstCall);
 s32 func_800f5a48(u8 * evt, s32 isFirstCall);
 s32 evt_mobj_set_anim(u8 * evt, s32 isFirstCall);
@@ -220,12 +220,12 @@ s32 evt_mobj_entry(u8 * evt, s32 isFirstCall) {
     return 2;
 }
 
-void func_800fab88(const char * name, f64 x, f64 y, f64 z) {
+void func_800fab88(const char * name, f32 x, f32 y, f32 z) {
     f32 * p = *(f32 **)(mobjNameToPtr(name) + 0x230);
     f32 v[3];
-    v[0] = (f32)x;
-    v[1] = (f32)y;
-    v[2] = (f32)z;
+    v[0] = x;
+    v[1] = y;
+    v[2] = z;
     p[0] = v[0];
     p[1] = v[1];
     p[2] = v[2];
@@ -1004,14 +1004,9 @@ s32 evt_mobj_kaze(u8 *evt, s32 isFirstCall) {
 
     mobj = *(u8 **)(mobj + 0x230) = (u8 *)__memAlloc(1, 0x28);
     memset(mobj, 0, 0x28);
-    {
-        EmVec3 zero = {0.0f, 0.0f, 0.0f};
-        EmVec3 p1 = {x, y, z};
-        EmVec3 p2 = {x, y, z};
-        *(EmVec3 *)(mobj + 0) = p1;
-        *(EmVec3 *)(mobj + 0xc) = p2;
-        *(EmVec3 *)(mobj + 0x18) = zero;
-    }
+    *(EmVec3 *)(mobj + 0) = (EmVec3){x, y, z};
+    *(EmVec3 *)(mobj + 0xc) = (EmVec3){x, y, z};
+    *(EmVec3 *)(mobj + 0x18) = (EmVec3){0.0f, 0.0f, 0.0f};
     *(s32 *)(mobj + 0x24) = -1;
     return 2;
 }
@@ -1245,12 +1240,13 @@ s32 mobj_blk_decideItem(u8 *mobj) {
     s32 r;
     s32 acc;
     s32 i;
-    if ((s32)tbl < 0) {
-    } else if (tbl == NULL) {
-        tbl = (BlkItemWeight *)lbl_8041b108;
-    } else {
-        s32 id = (s32)tbl;
-        return (id == 0x226) ? 0 : id;
+    if ((s32)tbl >= 0) {
+        if (tbl == NULL) {
+            tbl = (BlkItemWeight *)lbl_8041b108;
+        } else {
+            s32 id = (s32)tbl;
+            return (id == 0x226) ? 0 : id;
+        }
     }
     total = 0;
     count = 0;
@@ -2253,9 +2249,9 @@ s32 evt_mobj_sui(u8 * evt, s32 isFirstCall) {
             break;
         default:
             *(void **)(mp + 0x240) = (void *)mobj_sui;
-            *(void **)(mp + 0x244) = script;
             break;
     }
+    *(void **)(mp + 0x244) = script;
 
     *(u32 *)(mp + 0) |= 4U;
     *(u32 *)(mp + 0) |= 0xeab00000U;
@@ -2585,8 +2581,7 @@ s32 mobj_sui_15(u8 * mp) {
                             __assert2(lbl_803303e0 + 0x7b, 0x28e, lbl_803303e0 + 0x86, lbl_803303e0 + 0xa5, mp + 8);
                         }
                         if (p != NULL) {
-                            const char * mname = mobjGetModelName(mp);
-                            if (strcmp(mobjGetModelName(p), mname) == 0) {
+                            if (strcmp(mobjGetModelName(p), mobjGetModelName(mp)) == 0) {
                                 if (strcmp(animPoseGetCurrentAnim(*(s32 *)(p + 0x48)), lbl_803303e0 + 0x73) == 0) {
                                     animPoseSetAnim(*(s32 *)(p + 0x48), lbl_803303e0 + 0x19, 1);
                                 } else {
@@ -2618,8 +2613,7 @@ s32 mobj_sui_15(u8 * mp) {
                     while (*list != NULL) {
                         u8 * p = mobjNameToPtrNoAssert(*list);
                         if (p != NULL) {
-                            const char * mname = mobjGetModelName(mp);
-                            if (strcmp(mobjGetModelName(p), mname) == 0) {
+                            if (strcmp(mobjGetModelName(p), mobjGetModelName(mp)) == 0) {
                                 if (strcmp(animPoseGetCurrentAnim(*(s32 *)(p + 0x48)), lbl_803303e0 + 0x19) == 0) {
                                     animPoseSetAnim(*(s32 *)(p + 0x48), lbl_803303e0 + 0xd6, 1);
                                 } else {
@@ -3014,7 +3008,7 @@ s32 func_800f7680(u8 * mp) {
             {
                 f32 w = *(f32 *)(mp + 0x1fc);
                 s32 n = ((s32)(w / 25.0f) + 1) >> 1;
-                f32 halfW = w * 0.5f;
+                f32 halfW = w / 2.0f;
                 f32 x = *(f32 *)(mp + 0x18);
                 f32 y = 12.5f + *(f32 *)(mp + 0x1c);
                 f32 z0 = (*(f32 *)(mp + 0x20) + halfW) - 12.5f;

@@ -10,13 +10,13 @@ CPP_WRAPPER(spm::homebuttondrv)
 
 typedef struct
 {
-    s32 state; ///< [0x0]
-    u16 flags; ///< [0x4]
-    u8 unknown_0x6[0xa0 - 0x6]; ///< [0x6]
+/* 0x00 */ s32 state;
+/* 0x04 */ u16 flags;
+/* 0x06 */ u8 unknown_0x6[0xa0 - 0x6];
 } HomeButtonWork;
 SIZE_ASSERT(HomeButtonWork, 0xa0)
 
-DECOMP_STATIC(HomeButtonWork * homebuttonWp)
+DECOMP_STATIC(HomeButtonWork * homebuttondrv_wp)
 
 void homebuttonInit();
 UNKNOWN_FUNCTION(func_802418c8)

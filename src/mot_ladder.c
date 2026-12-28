@@ -84,30 +84,30 @@ s32 func_8011b490(u8 *mp) {
 s32 func_8011afd0(u8 *mp) {
     s32 onLadder;
     s32 moveState;
+    LadderVec3 pos;
+    f32 outF;
+    f32 ang, mag;
+    f32 outN;
     {
-        LadderVec3 outN;
-        f32 outF;
-        LadderVec3 pos;
         f32 h;
         pos.x = *(f32 *)(mp + 0x5c);
         pos.y = *(f32 *)(mp + 0x60);
         pos.z = *(f32 *)(mp + 0x64);
         h = func_801317a0();
-        *(void **)(mp + 0x1f8) = func_8013d408(&pos, &outF, &outN, 1, 1, func_801318bc(), h);
-        if (*(void **)(mp + 0x1f8) != NULL) {
-            onLadder = 1;
-        } else {
+        *(void **)(mp + 0x1f8) = func_8013d408(&pos, &outF, (LadderVec3 *)&outN, 1, 1, func_801318bc(), h);
+        if (*(void **)(mp + 0x1f8) == NULL) {
             pos.x = *(f32 *)(mp + 0x5c);
             pos.y = *(f32 *)(mp + 0x60);
             pos.z = *(f32 *)(mp + 0x64);
             h = func_801317a0();
-            *(void **)(mp + 0x1f4) = func_8013dc60(&pos, &outF, &outN, 1, 1, func_801318bc(), h);
-            if (*(void **)(mp + 0x1f4) != NULL) {
-                onLadder = 1;
-            } else {
+            *(void **)(mp + 0x1f4) = func_8013dc60(&pos, &outF, (LadderVec3 *)&outN, 1, 1, func_801318bc(), h);
+            if (*(void **)(mp + 0x1f4) == NULL) {
                 onLadder = 0;
+                goto done_chk;
             }
         }
+        onLadder = 1;
+done_chk:;
     }
     if (!onLadder) {
         f32 stickAng = *(f32 *)(mp + 0x16c);
@@ -124,7 +124,6 @@ s32 func_8011afd0(u8 *mp) {
         return 99;
     }
     {
-        f32 mag, ang;
         moveState = 0;
         func_801510a4(&ang, &mag);
         if (mag) {

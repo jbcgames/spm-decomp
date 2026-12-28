@@ -136,8 +136,8 @@ typedef struct {
     /* 0x08 */ Mtx34 * mtx;
     /* 0x0C */ u8 unk_0xc[4];
     /* 0x10 */ s32 stage;
-    /* 0x14 */ s32 texCoordId;
-    /* 0x18 */ s32 texMapId;
+    /* 0x14 */ s32 texMapId;
+    /* 0x18 */ s32 texCoordId;
     /* 0x1C */ s32 indStage;
 } EnvUnkStruct;
 
@@ -272,23 +272,28 @@ void envMain(void) {
         u8 * buf = (u8 *)wp->alloc_0xe4->data;
         s32 y, x;
         for (y = 0; y < 32; y++) {
+            u8 * row = buf + (y / 4) * 32;
+            s32 ly = y % 4;
             for (x = 0; x < 32; x++) {
+                s32 bx = x / 4;
+                s32 lx = x % 4;
                 f32 dx = (f32)x * 0.03125f - 0.5f;
                 f32 dy = (f32)y * 0.03125f - 0.5f;
-                f32 d = 0.0f;
+                f32 d;
                 f32 s;
-                s32 offset;
+                u8 * dst;
                 if (0.0f != dx || 0.0f != dy) {
-                    f32 dist = (f32)sqrt(dx * dx + dy * dy);
-                    f32 inv = 1.0f / dist;
+                    d = (f32)sqrt(dx * dx + dy * dy);
+                    f32 inv = 1.0f / d;
                     dx *= inv;
                     dy *= inv;
-                    d = dist;
+                } else {
+                    d = 0.0f;
                 }
                 s = (f32)sin(0.1f * (f32)gp->frameCounter + 8.0f * d);
-                offset = ((y >> 2) << 8) + ((x >> 2) << 5) + ((y & 3) << 3) + ((x & 3) << 1);
-                buf[offset] = (u8)(127.0f * (0.05f * (dx * s)) + 128.0f);
-                buf[offset + 1] = (u8)(127.0f * (0.05f * (dy * s)) + 128.0f);
+                dst = row + bx * 256 + (ly + lx * 4) * 2;
+                dst[0] = (u8)(127.0f * (0.05f * (dx * s)) + 128.0f);
+                dst[1] = (u8)(127.0f * (0.05f * (dy * s)) + 128.0f);
             }
         }
         DCFlushRange(buf, 0x800);
@@ -297,13 +302,11 @@ void envMain(void) {
 
 void func_80063aa4(void) {
     s32 done = 0;
+    EnvWork * w = wp;
     CamEntry * cam;
     f32 halfW, halfH;
-    GXColor kcol;
 
-    if (!(wp->flags & 0x10000000) || !(wp->flags & 8)) {
-        return;
-    }
+    if ((w->flags & 0x10000000) && (w->flags & 8)) {
 
     cam = camGetPtr(11);
     GXSetProjection(camGetPtr(11)->projMtx, cam->projectionType);
@@ -323,21 +326,19 @@ void func_80063aa4(void) {
     GXSetTevKColorSel(GX_TEVSTAGE0, GX_TEV_KCSEL_K0);
     GXSetTevKAlphaSel(GX_TEVSTAGE0, GX_TEV_KASEL_K0_A);
 
-    if (wp->blurDuration != 0) {
-        f32 t = (f32)(gp->time - wp->blurTime) / (f32)wp->blurDuration;
+    if (w->blurDuration != 0) {
+        f32 t = (f32)OSTicksToMilliseconds((u64)(gp->time - w->blurTime)) / (f32)w->blurDuration;
         u8 alpha;
         if (t > 1.0f) {
             t = 1.0f;
             done = 1;
         }
-        if (wp->blurFlags & 1) {
+        if (w->blurFlags & 1) {
             alpha = (u8)(255.0f * (1.0f - t));
         } else {
             alpha = (u8)(120.0f * (1.0f - t) + 128.0f);
         }
-        kcol.r = 255;
-        kcol.g = 255;
-        kcol.b = 255;
+        GXColor kcol = { 255, 255, 255, 255 };
         kcol.a = alpha;
         GXSetTevKColor(GX_KCOLOR0, kcol);
     } else {
@@ -358,6 +359,7 @@ void func_80063aa4(void) {
     GXBegin(GX_QUADS, GX_VTXFMT0, 4);
 
     halfH = (f32)gp->framebufferHeight * 0.5f;
+    halfW = (f32)gp->framebufferWidth * 0.5f;
     halfW = halfH * camGetPtr(11)->aspect;
 
     GXPosition3f32(-halfW, halfH, 0.0f);
@@ -374,17 +376,26 @@ void func_80063aa4(void) {
         wp->flags &= ~0x10000000;
         __memFree(HEAP_MAP, wp->blurBuf);
     }
+    }
 }
 
 void func_80063f20(s32 flag, s32 duration) {
-    wp->flags |= 0x00000004;
+    struct EnvBlur {
+        u16 flags;
+        u8 unk_0x2[6];
+        s64 time;
+        s32 duration;
+        s32 unk_0x14;
+    } * p;
+    p = (struct EnvBlur *)&wp->blurFlags;
     wp->flags |= 0x10000000;
+    wp->flags |= 0x00000004;
     wp->flags &= ~0x00000008;
-    memset(&wp->blurFlags, 0, 0x18);
-    wp->blurTime = gp->time;
-    wp->blurDuration = duration;
+    memset(p, 0, 0x18);
+    p->time = gp->time;
+    p->duration = duration;
     if (flag != 0) {
-        wp->blurFlags |= 1;
+        p->flags |= 1;
     }
     wp->blurBuf = __memAlloc(HEAP_MAP, GXGetTexBufferSize((u16)(gp->framebufferWidth / 2), (u16)(gp->framebufferHeight / 2), GX_TF_RGB565, GX_FALSE, 0));
 }
@@ -520,23 +531,22 @@ void func_800646d8(EnvUnkStruct * p) {
     s32 texCoordId = p->texCoordId;
     s32 indStage = p->indStage;
     CamEntry * cam = camGetCurPtr();
-    u16 halfW = (u16)(gp->framebufferWidth / 2);
-    u16 halfH = (u16)(gp->framebufferHeight / 2);
+    u16 fbW = gp->framebufferWidth;
+    u16 fbH = gp->framebufferHeight;
+    u16 halfW = (u16)(fbW / 2);
+    u16 halfH = (u16)(fbH / 2);
     GXTexObj texObj;
     Mtx34 lightMtx;
-    GXColor kcol;
     f32 indMtx[2][3];
     GXTexMtx texMtx;
 
-    if (!(wp->flags & 0x01000000) || wp->alloc_0xe0 == NULL || wp->alloc_0xe4 == NULL) {
-        return;
-    }
-
-    if (wp->flags & 0x02000000) {
+    if ((wp->flags & 0x01000000) && wp->alloc_0xe0 != NULL && wp->alloc_0xe4 != NULL) {
+        if (wp->flags & 0x02000000) {
         wp->flags &= ~0x02000000;
-        GXSetTexCopySrc(0, 0, gp->framebufferWidth, gp->framebufferHeight);
+        void * data = wp->alloc_0xe0->data;
+        GXSetTexCopySrc(0, 0, fbW, fbH);
         GXSetTexCopyDst(halfW, halfH, GX_TF_RGB565, GX_TRUE);
-        GXCopyTex(wp->alloc_0xe0->data, GX_FALSE);
+        GXCopyTex(data, GX_FALSE);
         GXPixModeSync();
     }
 
@@ -549,7 +559,7 @@ void func_800646d8(EnvUnkStruct * p) {
     GXLoadTexObj(&texObj, texMapId + 1);
 
     if (cam->projectionType == 1) {
-        C_MTXLightOrtho(lightMtx, cam->top, cam->bottom, cam->left, cam->right, 0.5f, 0.5f, 0.5f, 0.5f);
+        C_MTXLightOrtho(lightMtx, cam->bottom, cam->top, cam->left, cam->right, 0.5f, 0.5f, 0.5f, 0.5f);
         PSMTXConcat(lightMtx, cam->viewMtx, lightMtx);
     } else {
         C_MTXLightPerspective(lightMtx, cam->fovY, cam->aspect, 0.5f, -0.5f, 0.5f, 0.5f);
@@ -560,17 +570,17 @@ void func_800646d8(EnvUnkStruct * p) {
     texMtx = texMtxTable[texMapId];
     GXSetTexCoordGen2(texCoordId, GX_TG_MTX3x4, GX_TG_POS, texMtx, GX_FALSE, GX_PTIDENTITY);
     GXLoadTexMtxImm(lightMtx, texMtx, GX_MTX3x4);
-    GXSetTevOrder((u8)stage, (u8)texCoordId, (u8)texMapId, GX_COLOR_NULL);
+    ((void (*)(s32, s32, s32, s32))GXSetTevOrder)(stage, texCoordId, texMapId, GX_COLOR_NULL);
     GXSetTevColorOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
     GXSetTevAlphaOp(stage, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
-    GXSetTevColorIn(stage, GX_CC_ZERO, GX_CC_TEXC, GX_CC_A0, GX_CC_ZERO);
+    GXSetTevColorIn(stage, 0, GX_CC_TEXC, GX_CC_A0, GX_CC_ZERO);
     GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_APREV);
 
-    kcol.r = 0;
-    kcol.g = 0;
-    kcol.b = 0;
-    kcol.a = wp->tevAlpha;
-    GXSetTevColor(GX_TEVREG0, kcol);
+    {
+        GXColor kcol = {0, 0, 0, 0};
+        kcol.a = wp->tevAlpha;
+        GXSetTevColor(GX_TEVREG0, kcol);
+    }
 
     indMtx[0][0] = 0.5f;
     indMtx[0][1] = 0.0f;
@@ -587,6 +597,7 @@ void func_800646d8(EnvUnkStruct * p) {
     p->texCoordId = texCoordId + 1;
     p->indStage = indStage + 1;
     p->texMapId = texMapId + 2;
+    }
 }
 
 void func_80064a58(EnvUnkStruct * p) {

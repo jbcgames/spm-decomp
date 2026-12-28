@@ -140,23 +140,19 @@ void animPoseSetStartTime(s32 id, s64 time) {
 }
 
 s32 animPaperPoseGetId(const char *name, s32 group) {
-    s32 num;
-    u8 *wp = lbl_805adf58;
+    u8 *pose;
     s32 i;
-    num = *(s32 *)(wp + 0x14);
-    for (i = 0; i < num; i++) {
-        u8 *pose = *(u8 **)(wp + 0x10) + i * 0x188;
-        if ((*(u32 *)pose & 1U) && (*(u32 *)(pose + 4) & 1U) && (*(u32 *)(pose + 4) & 2U)) {
-            if (*(s32 *)(pose + 0xc) == group) {
-                u8 *fileEntry = *(u8 **)wp + *(s32 *)(pose + 0x10) * 0x10;
-                u8 *base = **(u8 ***)(*(u8 **)(fileEntry + 8) + 0xa4);
-                if (strcmp((const char *)(base + 4), name) == 0) {
-                    break;
-                }
+    for (i = 0; i < *(s32 *)(lbl_805adf58 + 0x14); i++) {
+        pose = *(u8 **)(lbl_805adf58 + 0x10) + i * 0x188;
+        if ((*(u32 *)pose & 1U) && (*(u32 *)(pose + 4) & 1U) && (*(u32 *)(pose + 4) & 2U) && *(s32 *)(pose + 0xc) == group) {
+            u8 *fileEntry = *(u8 **)lbl_805adf58 + *(s32 *)(pose + 0x10) * 0x10;
+            u8 *base = **(u8 ***)(*(u8 **)(fileEntry + 8) + 0xa4);
+            if (!strcmp((const char *)(base + 4), name)) {
+                break;
             }
         }
     }
-    if (i == *(s32 *)(wp + 0x14)) {
+    if (i == *(s32 *)(lbl_805adf58 + 0x14)) {
         i = -1;
     }
     return i;
@@ -1325,35 +1321,7 @@ s32 animGroupBaseAsync(const char *name, s32 unused, void *cb);
 s32 animPoseGetGroupIdxSubname(s32 id, const char *subname);
 
 void animPaperPoseRelease(s32 id) {
-    u8 *pose;
-    CHECK_POSE_ID(id);
-    pose = *(u8 **)(lbl_805adf58 + 0x10) + id * 0x188;
-    if (!(*(u32 *)pose & 1U)) {
-        __assert2(lbl_80326828 + 9, 0x10eb, lbl_80326828 + 0x2ce, lbl_80326828 + 0x2ed);
-    }
-    if (*(s32 *)(pose + 4) == 0) {
-        __assert2(lbl_80326828 + 9, 0x10ec, lbl_80326828 + 0x312, lbl_80326828 + 0x2ed);
-    }
-    if (--*(s32 *)(pose + 8) < 0) {
-        u8 *ag = *(u8 **)lbl_805adf58 + *(s32 *)(pose + 0x10) * 0x10;
-        if (--*(s32 *)(ag + 4) < 0) {
-            __assert2(lbl_80326828 + 9, 0x1094, lbl_80326828 + 0x324, lbl_80326828 + 0x333);
-        }
-        if (*(s32 *)(ag + 4) <= 0) {
-            u8 *tg;
-            *(u32 *)ag = 0;
-            tg = *(u8 **)(lbl_805adf58 + 8) + *(s32 *)(ag + 0xc) * 0xc;
-            if (--*(s32 *)(tg + 4) < 0) {
-                __assert2(lbl_80326828 + 9, 0x10ae, lbl_80326828 + 0x35a, lbl_80326828 + 0x36a);
-            }
-            if (*(s32 *)(tg + 4) <= 0) {
-                fileFree(*(void **)(tg + 8));
-                *(u32 *)tg = 0;
-            }
-            fileFree(*(void **)(ag + 8));
-        }
-        *(u32 *)pose = 0;
-    }
+    _animPaperPoseRelease(id);
 }
 
 void animPoseWorldPositionEvalOn(s32 id) {
@@ -1465,10 +1433,11 @@ s32 animSetMaterial_ChangeTexture(s32 count, void *idxTblV, void *texOffTblV, vo
     for (i = 0; i < count; i++) {
         u32 rev = (u32)(count - i - 1);
         s32 idx = idxTbl[rev];
+        s32 frameExt = texIdxTbl[idx * 0x18];
         s32 texIdx = texOffTbl[idx * 2] + texIdxTbl[idx * 0x18];
         if (texIdx < 0 || texIdx >= maxTex) {
             texIdx = 0;
-            printf(lbl_80326828 + 0x4ba);
+            printf(lbl_80326828 + 0x4ba, frameExt);
         }
         if (*(s32 *)(texInfoTbl + texIdx * 0x40 + 8) == matchVal) {
             if (tpl != NULL) {
@@ -1781,14 +1750,15 @@ s32 animPoseSetAnim(s32 id, const char *name, s32 force) {
 
 void animPoseSetEffectAnim(s32 id, const char *name, s32 force) {
     u8 *pose;
+    s32 effId;
     s32 animIdx;
     CHECK_POSE_ID(id);
-    id = *(s32 *)(*(u8 **)(lbl_805adf58 + 0x10) + id * 0x188 + 0x98);
-    if (id == -1) {
+    effId = *(s32 *)(*(u8 **)(lbl_805adf58 + 0x10) + id * 0x188 + 0x98);
+    if (effId == -1) {
         return;
     }
-    CHECK_POSE_ID(id);
-    pose = *(u8 **)(lbl_805adf58 + 0x10) + id * 0x188;
+    CHECK_POSE_ID(effId);
+    pose = *(u8 **)(lbl_805adf58 + 0x10) + effId * 0x188;
     animIdx = func_80042ec8(*(s32 *)(pose + 0x10), (s32)name);
     if (force == 0 && animIdx == *(s32 *)(pose + 0x14)) {
         return;

@@ -106,17 +106,15 @@ void func_80182be8(void)
 {
     memset(wp, 0, sizeof(*wp));
     wp->state = 0;
-    wp->unk_0 = 0;
+    *(s32 *)((u8 *)wp + 8) = 0;
     wp->cursorIdx = 0;
-    wp->unk_10 = 0;
-    wp->unk_14 = 0;
     wp->targetX = -205.0f;
-    wp->targetY = 90.0f;
     wp->curX = -205.0f;
+    wp->targetY = 90.0f;
     wp->curY = 90.0f;
     wp->nameLen = 0;
-    wp->starY = -203.0f;
     wp->targetStarY = -203.0f;
+    wp->starY = -203.0f;
     if (gp->language == 0)
     {
         wp->table = hiraganaTable;

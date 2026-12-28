@@ -2268,6 +2268,887 @@ void func_80243f64(void) {
     }
 }
 
+
+typedef struct SearchPickEntry {
+    /* 0x00 */ void *ptr;
+    /* 0x04 */ s32 type;
+    /* 0x08 */ Vec3 min;
+    /* 0x14 */ Vec3 max;
+    /* 0x20 */ f32 unk_20;
+} SearchPickEntry;
+
+typedef struct SearchMapEntryFull {
+    /* 0x00 */ const char *mapName;
+    /* 0x04 */ s32 (*cond)(void);
+    /* 0x08 */ s16 type;
+    /* 0x0a */ u8 unk_0a[0x02];
+    /* 0x0c */ const char *msgName;
+    /* 0x10 */ const char *objName;
+    /* 0x14 */ const char *hitNames[2];
+} SearchMapEntryFull;
+
+extern const u8 lbl_8034a150[];
+extern void __memFree(s32 heap, void *ptr);
+extern void func_80153978(s32 id, s32 a, s32 *x, s32 *y, s32 *w, s32 *h, s32 b);
+extern void func_80154694(s32 id, s32 sx, s32 sy, s32 *x, s32 *y, s32 *w, s32 *h);
+extern void getScreenPoint(const Vec3 *in, Vec3 *out);
+extern void *fairyIdToPtr(s32 id);
+extern void *fairyGetExtra(void);
+extern u8 *npcGetWorkPtr(void);
+extern s32 marioGetPaneForPos(const Vec3 *pos);
+extern void func_801c4afc(void *npc, Vec3 *min, Vec3 *max);
+extern u8 *mapGetWork(void);
+extern u32 animPoseGetFlagF0(s32 id);
+extern s32 camCheck3d(s32 camId);
+extern void PSMTXScale(f32 m[3][4], f32 sx, f32 sy, f32 sz);
+extern void PSMTXMultVec(const f32 m[3][4], const Vec3 *src, Vec3 *dst);
+extern u8 *itemGetWork(void);
+extern void PSVECScale(const Vec3 *src, Vec3 *dst, f32 scale);
+extern f32 func_8007d868(void *item);
+extern void PSVECAdd(const Vec3 *a, const Vec3 *b, Vec3 *ab);
+extern u8 *evt_door_get_map_door_descs(void);
+extern s32 evt_door_get_map_door_desc_num(void);
+extern s32 evtDoorCheckMapDoorDescInUnkMask(const char *name);
+extern s32 marioCheck3d(void);
+extern u8 *hitNameToPtr(const char *name);
+extern void hitObjGetNormal(void *obj, Vec3 *out);
+extern f32 PSVECDotProduct(const Vec3 *a, const Vec3 *b);
+extern void func_80090270(const char *name, Vec3 *min, Vec3 *max);
+extern void func_80070790(const char *name, Vec3 *min, Vec3 *max);
+extern u8 *func_8015ea1c(void);
+extern void func_80061e18(const char *name, void **out, s32 *count);
+extern void qqsort(void *base, s32 num, s32 size, s32 (*cmp)(const SearchSortItem *, const SearchSortItem *));
+
+static inline void search_sort_bbox(Vec3 *min, Vec3 *max) {
+    if (min->x > max->x) {
+        f32 t = min->x;
+        min->x = max->x;
+        max->x = t;
+    }
+    if (min->y > max->y) {
+        f32 t = min->y;
+        min->y = max->y;
+        max->y = t;
+    }
+    if (min->z > max->z) {
+        f32 t = min->z;
+        min->z = max->z;
+        max->z = t;
+    }
+}
+
+void func_802473a8(void) {
+    void *prevPtr = (void *)lbl_805ae1c0->unk_440;
+    s32 prevType = lbl_805ae1c0->unk_444;
+    SearchPickEntry *list;
+    SearchPickEntry *cur;
+    u8 *mario;
+    s32 x, y, w, h;
+    Vec3 min, max;
+    s32 i, j, n;
+    const SearchMapEntryFull *mapTbl = (const SearchMapEntryFull *)(lbl_8034a150 + 0x2910);
+
+    lbl_805ae1c0->unk_440 = 0;
+    lbl_805ae1c0->unk_444 = -1;
+    list = (SearchPickEntry *)__memAlloc(1, 0x2400);
+    cur = list;
+
+    /* Type 0: Mario */
+    mario = (u8 *)marioGetPtr();
+    func_80153978(*(s8 *)((u8 *)marioGetPtr() + 0x38), 1, &x, &y, &w, &h, 1);
+    {
+        Vec3 sp;
+        getScreenPoint((const Vec3 *)(mario + 0x5c), &sp);
+        y = 240 - y;
+        x -= 304;
+        min.x = (f32)x;
+        min.y = (f32)(y - h);
+        min.z = sp.z;
+        max.x = (f32)(x + w);
+        max.y = (f32)y;
+        max.z = sp.z;
+        if (*(u32 *)camGetPtr(11) & 0x10000000U) {
+            min.x *= 1.3333333730697632f;
+            max.x *= 1.3333333730697632f;
+        }
+    }
+    cur->ptr = mario;
+    cur->type = 0;
+    cur->min = min;
+    cur->max = max;
+    cur++;
+
+    /* Type 1: Main Fairy */
+    {
+        u8 *fairy = (u8 *)fairyIdToPtr(0);
+        if (fairy != NULL) {
+            Vec3 pos = *(Vec3 *)(fairy + 0x48);
+            f32 sx, sy, sz;
+            marioGetScreenPos(&pos, &sx, &sy, &sz);
+            if (sz > 0.0f && sz < 1.0f) {
+                func_80154694(*(s32 *)(fairy + 4), (s32)sx, (s32)sy, &x, &y, &w, &h);
+                y = 240 - y;
+                x -= 304;
+                min.x = (f32)x;
+                min.y = (f32)(y - h);
+                min.z = sz;
+                max.x = (f32)(x + w);
+                max.y = (f32)y;
+                max.z = sz;
+                if (*(u32 *)camGetPtr(11) & 0x10000000U) {
+                    min.x *= 1.3333333730697632f;
+                    max.x *= 1.3333333730697632f;
+                }
+                cur->ptr = fairy;
+                cur->type = 1;
+                cur->min = min;
+                cur->max = max;
+                cur++;
+            }
+        }
+    }
+
+    /* Type 2: Extra Fairy */
+    {
+        u8 *fairy = (u8 *)fairyGetExtra();
+        if (fairy != NULL) {
+            Vec3 pos = *(Vec3 *)(fairy + 0x48);
+            f32 sx, sy, sz;
+            marioGetScreenPos(&pos, &sx, &sy, &sz);
+            if (sz > 0.0f && sz < 1.0f) {
+                func_80154694(0xdd, (s32)sx, (s32)sy, &x, &y, &w, &h);
+                y = 240 - y;
+                x -= 304;
+                min.x = (f32)x;
+                min.y = (f32)(y - h);
+                min.z = sz;
+                max.x = (f32)(x + w);
+                max.y = (f32)y;
+                max.z = sz;
+                if (*(u32 *)camGetPtr(11) & 0x10000000U) {
+                    min.x *= 1.3333333730697632f;
+                    max.x *= 1.3333333730697632f;
+                }
+                cur->ptr = fairy;
+                cur->type = 2;
+                cur->min = min;
+                cur->max = max;
+                cur++;
+            }
+        }
+    }
+
+    /* Type 3: NPCs */
+    {
+        u8 *npcWork = npcGetWorkPtr();
+        u8 *npc = *(u8 **)(npcWork + 8);
+        for (i = 0; i < *(s32 *)(npcWork + 4); i++, npc += 0x748) {
+            u32 flags = *(u32 *)(npc + 8);
+            u8 *doorDesc;
+            s32 id;
+
+            if (!(flags & 1U) || (flags & 0x40000000U) || *(f32 *)(npc + 0x2a4) <= -1000.0f) {
+                continue;
+            }
+            doorDesc = (u8 *)evtDoorGetActiveDoorDesc();
+            if (doorDesc != NULL) {
+                const char **names = *(const char ***)(doorDesc + 0x44);
+                s32 found = 0;
+                if (names != NULL) {
+                    while (*names != NULL) {
+                        u8 *other = (u8 *)npcNameToPtr_NoAssert(*names);
+                        if (other != NULL && strcmp((const char *)(npc + 0x24), (const char *)(other + 0x24)) == 0) {
+                            found = 1;
+                        }
+                        names++;
+                    }
+                    if (!found) {
+                        continue;
+                    }
+                }
+            } else {
+                if (*(u32 *)(npc + 0x46c) & 0x00020000U) {
+                    continue;
+                }
+                if (*(s32 *)(mario + 0x1550) != marioGetPaneForPos((const Vec3 *)(npc + 0x2a0))) {
+                    continue;
+                }
+            }
+            if (strcmp((const char *)(gp + 0x44), lbl_8034f6c0 + 0x579) == 0 &&
+                strcmp((const char *)(npc + 0x24), lbl_8034f6c0 + 0x580) == 0) {
+                continue;
+            }
+            id = *(s32 *)(npc + 0x4a0);
+            if (id != 0xc8 && id != 0xc9 && id != 0xca && id != 0xbc && id != 0xbd && id != 0xbe) {
+                if (*(u32 *)(npc + 0x88) & 0x80U) {
+                    continue;
+                }
+            }
+            if (id != 0x119 && id != 0x11b && id != 0x11d) {
+                u8 *part = *(u8 **)(npc + 0x714);
+                s32 skip = 0;
+                const s32 *p = (const s32 *)(lbl_8034a150 + 0x5390);
+                while (part != NULL) {
+                    if ((*(u32 *)(part + 0x2c) & 0x00100000U) && (*(u32 *)(part + 0x30) & 0x100U)) {
+                        skip = 1;
+                    }
+                    part = *(u8 **)(part + 0x390);
+                }
+                for (j = 0; j < 12; j++, p += 7) {
+                    if (id == p[0]) {
+                        skip = 1;
+                        break;
+                    } else if (id == p[1]) {
+                        skip = 1;
+                        break;
+                    } else if (id == p[2]) {
+                        skip = 1;
+                        break;
+                    } else if (id == p[3]) {
+                        skip = 1;
+                        break;
+                    } else if (id == p[4]) {
+                        skip = 1;
+                        break;
+                    } else if (id == p[5]) {
+                        skip = 1;
+                        break;
+                    } else if (id == p[6]) {
+                        skip = 1;
+                        break;
+                    }
+                }
+                if (skip) {
+                    continue;
+                }
+            }
+            func_801c4afc(npc, &min, &max);
+            getScreenPoint(&min, &min);
+            getScreenPoint(&max, &max);
+            if (min.z > 0.0f && min.z < 1.0f && max.z > 0.0f && max.z < 1.0f) {
+                search_sort_bbox(&min, &max);
+                cur->ptr = npc;
+                cur->type = 3;
+                cur->min = min;
+                cur->max = max;
+                cur++;
+            }
+        }
+    }
+
+    /* Type 4: MOBJs */
+    {
+        u8 *mobj = func_8002d890();
+        for (i = 0; i < func_8002d89c(); i++, mobj += 0x2a8) {
+            u32 flags = *(u32 *)mobj;
+            u8 *animBase;
+            f32 mT[3][4];
+            f32 mS[3][4];
+            f32 mR[3][4];
+
+            if (!(flags & 1U) || (*(u32 *)(mobj + 4) & 0x800U) || (flags & 0x4000U)) {
+                continue;
+            }
+            if ((*(u16 *)(mapGetWork() + 4) & 2U) && !(animPoseGetFlagF0(*(s32 *)(mobj + 0x48)) & 0x20000000U)) {
+                continue;
+            }
+            if ((*(u16 *)(mapGetWork() + 4) & 4U) && !(animPoseGetFlagF0(*(s32 *)(mobj + 0x48)) & 0x40000000U)) {
+                continue;
+            }
+            if (strcmp(mobjGetModelName(mobj), lbl_8034f6c0 + 0x570) == 0) {
+                continue;
+            }
+            if (strcmp((const char *)(gp + 0x44), lbl_8034f6c0 + 0x585) == 0) {
+                if (strcmp((const char *)(mobj + 8), lbl_8034f6c0 + 0x58c) == 0 ||
+                    strcmp((const char *)(mobj + 8), lbl_8034f6c0 + 0x591) == 0 ||
+                    strcmp((const char *)(mobj + 8), lbl_8034f6c0 + 0x596) == 0) {
+                    if (evtGetValue(NULL, GSW0_VAL) < 0x10) {
+                        continue;
+                    }
+                }
+            }
+            if (!camCheck3d(5)) {
+                if (!(*(u32 *)(mobj + 4) & 0x2000U)) {
+                    if (*(s32 *)(mario + 0x1550) != marioGetPaneForPos((const Vec3 *)(mobj + 0x18))) {
+                        continue;
+                    }
+                }
+                if ((*(u32 *)mobj & 0x8000U) && !(*(u16 *)(mobj + 0x25a) & 0x1000U)) {
+                    continue;
+                }
+            }
+            animBase = animPoseGetAnimBaseDataPtr(*(s32 *)(mobj + 0x48));
+            PSMTXTrans(mT, *(f32 *)(mobj + 0x18), *(f32 *)(mobj + 0x1c), *(f32 *)(mobj + 0x20));
+            PSMTXScale(mS, 10.0f * *(f32 *)(mobj + 0x24), 10.0f * *(f32 *)(mobj + 0x28), 10.0f * *(f32 *)(mobj + 0x2c));
+            PSMTXRotRad(mR, 'y', 0.01745329238474369f * *(f32 *)(mobj + 0x34));
+            PSMTXConcat(mT, mR, mT);
+            PSMTXConcat(mT, mS, mT);
+            PSMTXMultVec(mT, (const Vec3 *)(animBase + 0xd0), &min);
+            PSMTXMultVec(mT, (const Vec3 *)(animBase + 0xdc), &max);
+            getScreenPoint(&min, &min);
+            getScreenPoint(&max, &max);
+            if (min.z > 0.0f && min.z < 1.0f && max.z > 0.0f && max.z < 1.0f) {
+                search_sort_bbox(&min, &max);
+                cur->ptr = mobj;
+                cur->type = 4;
+                cur->min = min;
+                cur->max = max;
+                cur++;
+            }
+            if (strcmp(mobjGetModelName(mobj), lbl_8034f6c0 + 0x3a2) == 0) {
+                u8 *work = *(u8 **)(mobj + 0x230);
+                u8 *node = work + 0xc;
+                for (j = 1; j < *(s32 *)(work + 0xc); j++, node += 0xc) {
+                    f32 px = *(f32 *)(node + 0x50);
+                    f32 py = *(f32 *)(node + 0x54);
+                    f32 pz = *(f32 *)(node + 0x58);
+                    min.x = px - 10.0f;
+                    min.y = py - 10.0f;
+                    min.z = pz - 10.0f;
+                    max.x = px + 10.0f;
+                    max.y = py + 10.0f;
+                    max.z = pz + 10.0f;
+                    getScreenPoint(&min, &min);
+                    getScreenPoint(&max, &max);
+                    if (min.z > 0.0f && min.z < 1.0f && max.z > 0.0f && max.z < 1.0f) {
+                        search_sort_bbox(&min, &max);
+                        cur->ptr = mobj;
+                        cur->type = 4;
+                        cur->min = min;
+                        cur->max = max;
+                        cur++;
+                    }
+                }
+            }
+        }
+    }
+
+    /* Type 5: Items */
+    {
+        u8 *itemWork = itemGetWork();
+        u8 *item = *(u8 **)(itemWork + 4);
+        for (i = 0; i < *(s32 *)itemWork; i++, item += 0x88) {
+            u32 flags = *(u32 *)item;
+            Vec3 pos;
+            Vec3 bmin, bmax;
+            f32 mR[3][4];
+            if (!(flags & 1U) || (flags & 0x04000000U)) {
+                continue;
+            }
+            if ((*(u16 *)(mapGetWork() + 4) & 6U) && !(*(u32 *)(*(u8 **)(item + 0x24)) & 0x40U)) {
+                continue;
+            }
+            pos = *(Vec3 *)(item + 0x14);
+            bmin = *(const Vec3 *)(lbl_8034a150 + 0x54e0);
+            bmax = *(const Vec3 *)(lbl_8034a150 + 0x54ec);
+            min = bmin;
+            max = bmax;
+            PSVECScale(&min, &min, *(f32 *)(item + 0x20));
+            PSVECScale(&max, &max, *(f32 *)(item + 0x20));
+            PSMTXRotRad(mR, 'z', 0.01745329238474369f * func_8007d868(item));
+            PSMTXMultVec(mR, &min, &min);
+            PSMTXMultVec(mR, &max, &max);
+            PSVECAdd(&min, &pos, &min);
+            PSVECAdd(&max, &pos, &max);
+            getScreenPoint(&min, &min);
+            getScreenPoint(&max, &max);
+            if (min.z > 0.0f && min.z < 1.0f && max.z > 0.0f && max.z < 1.0f) {
+                search_sort_bbox(&min, &max);
+                cur->ptr = item;
+                cur->type = 5;
+                cur->min = min;
+                cur->max = max;
+                cur++;
+            }
+        }
+    }
+
+    /* Type 6: Doors */
+    {
+        u8 *door = evt_door_get_map_door_descs();
+        s32 doorNum = evt_door_get_map_door_desc_num();
+        const char *mapName = (const char *)(gp + 0x44);
+        if (strcmp(mapName, lbl_8034f6c0 + 0x59b) != 0 &&
+            strcmp(mapName, lbl_8034f6c0 + 0x5a2) != 0) {
+            for (i = 0; i < doorNum; i++, door += 0x20) {
+                u8 *mapObj = (u8 *)mapGetMapObj(*(const char **)(door + 4));
+                u32 f4 = *(u32 *)(mapObj + 4);
+                u32 df = *(u32 *)door;
+                u8 *hit;
+                if ((f4 & 0x00200000U) || (*(u32 *)mapObj & 0x401U) || (f4 & 0x4000U)) {
+                    continue;
+                }
+                if ((df & 2U) || (df & 0x00100000U)) {
+                    continue;
+                }
+                if (evtDoorCheckMapDoorDescInUnkMask(*(const char **)(door + 4))) {
+                    continue;
+                }
+                if ((df & 8U) && marioCheck3d() != 1) {
+                    continue;
+                }
+                hit = hitNameToPtr(*(const char **)(door + 0xc));
+                if (hit != NULL) {
+                    Vec3 nrm, pos;
+                    f32 dCam;
+                    hitObjGetNormal(**(void ***)(hit + 8), &nrm);
+                    hitObjGetPos(**(void ***)(hit + 8), (f32 *)&pos);
+                    dCam = PSVECDotProduct(&nrm, (const Vec3 *)(camGetPtr(5) + 0x15c));
+                    if (PSVECDotProduct(&nrm, &pos) > dCam) {
+                        continue;
+                    }
+                }
+                for (j = 0; j < 2; j++) {
+                    const char *name = *(const char **)(door + 4 + j * 4);
+                    if (name != NULL && mapGetMapObj(name) != NULL) {
+                        func_80090270(name, &min, &max);
+                        getScreenPoint(&min, &min);
+                        getScreenPoint(&max, &max);
+                        if (min.z > 0.0f && min.z < 1.0f && max.z > 0.0f && max.z < 1.0f) {
+                            search_sort_bbox(&min, &max);
+                            cur->ptr = door;
+                            cur->type = 6;
+                            cur->min = min;
+                            cur->max = max;
+                            cur++;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /* Type 7: SubEntries */
+    {
+        SearchSubEntry *se = lbl_805ae1c0->subEntries;
+        for (i = 0; i < lbl_805ae1c0->subEntryCount; i++, se++) {
+            u16 *info = se->unk_1c;
+            void (*cb)(void *, Vec3 *, Vec3 *);
+            u8 *mapObj;
+            if (info == NULL) {
+                continue;
+            }
+            if ((*info & 0x10U) && evtDoorGetActiveDoorDesc() == NULL) {
+                continue;
+            }
+            if ((*info & 0x20U) && evtDoorGetActiveDoorDesc() != NULL) {
+                continue;
+            }
+            cb = *(void (**)(void *, Vec3 *, Vec3 *))((u8 *)info + 0x14);
+            if (cb != NULL) {
+                cb(info, &min, &max);
+                cur->ptr = se;
+                cur->type = 7;
+                cur->min = min;
+                cur->max = max;
+                cur++;
+                continue;
+            }
+            mapObj = (u8 *)mapGetMapObj(*(const char **)((u8 *)info + 4));
+            if (mapObj == NULL || (*(u32 *)(mapObj + 4) & 0x4000U)) {
+                continue;
+            }
+            for (j = 0; j < 2; j++) {
+                const char *name = *(const char **)((u8 *)se->unk_1c + 8 + j * 4);
+                u8 *hit;
+                if (name == NULL) {
+                    continue;
+                }
+                hit = hitNameToPtr(name);
+                if (hit == NULL) {
+                    continue;
+                }
+                if (*(u32 *)(hit + 4) & 0x40000000U) {
+                    if (marioCheck3d() != 0) {
+                        continue;
+                    }
+                } else if (*(u32 *)(hit + 4) & 0x20000000U) {
+                    if (marioCheck3d() != 1) {
+                        continue;
+                    }
+                }
+                func_80070790(name, &min, &max);
+                getScreenPoint(&min, &min);
+                getScreenPoint(&max, &max);
+                if (min.z > 0.0f && min.z < 1.0f && max.z > 0.0f && max.z < 1.0f) {
+                    search_sort_bbox(&min, &max);
+                    cur->ptr = se;
+                    cur->type = 7;
+                    cur->min = min;
+                    cur->max = max;
+                    cur++;
+                }
+            }
+        }
+    }
+
+    /* Type 8: MapTable entries */
+    {
+        for (i = 0; i < 0x17a; i++) {
+            const SearchMapEntryFull *e = &mapTbl[i];
+            s32 ok = 0;
+            if (strcmp(e->mapName, (const char *)(gp + 0x44)) != 0) {
+                continue;
+            }
+            if (e->cond != NULL && e->cond() == 0) {
+                continue;
+            }
+            switch (e->type) {
+                case 0: {
+                    u8 *mapObj = (u8 *)mapGetMapObj(e->objName);
+                    if (mapObj != NULL && !(*(u32 *)(mapObj + 4) & 0x4000U)) {
+                        func_80090270(e->objName, &min, &max);
+                        ok = 1;
+                        if ((*(u16 *)(mapGetWork() + 4) & 2U) && !(*(u32 *)mapObj & 0x20000000U)) {
+                            ok = 0;
+                        }
+                        if ((*(u16 *)(mapGetWork() + 4) & 4U) && !(*(u32 *)mapObj & 0x40000000U)) {
+                            ok = 0;
+                        }
+                    }
+                    break;
+                }
+                case 1:
+                case 2:
+                    for (j = 1; j < 3; j++) {
+                        const char *hitName = e->hitNames[j - 1];
+                        u8 *hit = hitNameToPtr(hitName);
+                        if (hit == NULL) {
+                            continue;
+                        }
+                        if (*(u32 *)(hit + 4) & 0x40000000U) {
+                            if (marioCheck3d() != 0) {
+                                continue;
+                            }
+                        } else if (*(u32 *)(hit + 4) & 0x20000000U) {
+                            if (marioCheck3d() != 1) {
+                                continue;
+                            }
+                        }
+                        func_80070790(hitName, &min, &max);
+                        ok = 1;
+                        if (e->objName != NULL) {
+                            u8 *mapObj = (u8 *)mapGetMapObj(e->objName);
+                            if (mapObj != NULL) {
+                                if ((*(u32 *)mapObj & 0x401U) || (*(u32 *)(mapObj + 4) & 0x4000U)) {
+                                    ok = 0;
+                                }
+                                if ((*(u16 *)(mapGetWork() + 4) & 2U) && !(*(u32 *)mapObj & 0x20000000U)) {
+                                    ok = 0;
+                                }
+                                if ((*(u16 *)(mapGetWork() + 4) & 4U) && !(*(u32 *)mapObj & 0x40000000U)) {
+                                    ok = 0;
+                                }
+                            }
+                        }
+                    }
+                    break;
+                case 3: {
+                    u8 *item = (u8 *)itemNameToPtr(e->objName);
+                    if (item != NULL) {
+                        Vec3 pos = *(Vec3 *)(item + 0x14);
+                        Vec3 bmin = *(const Vec3 *)(lbl_8034a150 + 0x54f8);
+                        Vec3 bmax = *(const Vec3 *)(lbl_8034a150 + 0x5504);
+                        f32 mR[3][4];
+                        min = bmin;
+                        max = bmax;
+                        PSVECScale(&min, &min, *(f32 *)(item + 0x20));
+                        PSVECScale(&max, &max, *(f32 *)(item + 0x20));
+                        PSMTXRotRad(mR, 'z', 0.01745329238474369f * func_8007d868(item));
+                        PSMTXMultVec(mR, &min, &min);
+                        PSMTXMultVec(mR, &max, &max);
+                        PSVECAdd(&min, &pos, &min);
+                        PSVECAdd(&max, &pos, &max);
+                        ok = 1;
+                    }
+                    break;
+                }
+                case 4: {
+                    u8 *npc = (u8 *)npcNameToPtr_NoAssert(e->objName);
+                    if (npc != NULL && !(*(u32 *)(npc + 8) & 0x40000000U)) {
+                        func_801c4afc(npc, &min, &max);
+                        ok = 1;
+                    }
+                    break;
+                }
+                case 5: {
+                    u8 *mobj = (u8 *)mobjNameToPtrNoAssert(e->objName);
+                    if (mobj != NULL) {
+                        u8 *animBase = animPoseGetAnimBaseDataPtr(*(s32 *)(mobj + 0x48));
+                        f32 mT[3][4];
+                        f32 mS[3][4];
+                        f32 mR[3][4];
+                        PSMTXTrans(mT, *(f32 *)(mobj + 0x18), *(f32 *)(mobj + 0x1c), *(f32 *)(mobj + 0x20));
+                        PSMTXScale(mS, 10.0f * *(f32 *)(mobj + 0x24), 10.0f * *(f32 *)(mobj + 0x28), 10.0f * *(f32 *)(mobj + 0x2c));
+                        PSMTXRotRad(mR, 'y', 0.01745329238474369f * *(f32 *)(mobj + 0x34));
+                        PSMTXConcat(mT, mR, mT);
+                        PSMTXConcat(mT, mS, mT);
+                        PSMTXMultVec(mT, (const Vec3 *)(animBase + 0xd0), &min);
+                        PSMTXMultVec(mT, (const Vec3 *)(animBase + 0xdc), &max);
+                        ok = 1;
+                    }
+                    break;
+                }
+                case 6: {
+                    u8 *icon = (u8 *)iconNameToPtr(e->objName);
+                    if (icon != NULL) {
+                        Vec3 pos = *(Vec3 *)(icon + 4);
+                        Vec3 bmin = *(const Vec3 *)(lbl_8034a150 + 0x5510);
+                        Vec3 bmax = *(const Vec3 *)(lbl_8034a150 + 0x551c);
+                        min = bmin;
+                        max = bmax;
+                        PSVECAdd(&min, &pos, &min);
+                        PSVECAdd(&max, &pos, &max);
+                        ok = 1;
+                    }
+                    break;
+                }
+            }
+            if (!ok) {
+                continue;
+            }
+            getScreenPoint(&min, &min);
+            getScreenPoint(&max, &max);
+            if (strcmp(e->msgName, lbl_8034f6c0 + 0x5a9) == 0) {
+                if (min.z > 1.0f) {
+                    Vec3 m1 = *(const Vec3 *)(lbl_8034a150 + 0x5528);
+                    min = m1;
+                    max.z = min.z;
+                }
+            } else if (strcmp(e->msgName, lbl_8034f6c0 + 0x5c0) == 0) {
+                if (min.z > 1.0f) {
+                    Vec3 m2 = *(const Vec3 *)(lbl_8034a150 + 0x5534);
+                    min = m2;
+                    max.z = min.z;
+                }
+            }
+            if (min.z > 0.0f && min.z < 1.0f && max.z > 0.0f && max.z < 1.0f) {
+                search_sort_bbox(&min, &max);
+                cur->ptr = (void *)e;
+                cur->type = 8;
+                cur->min = min;
+                cur->max = max;
+                cur++;
+            }
+        }
+    }
+
+    /* Type 9: func_8015ea1c */
+    {
+        u8 *p = func_8015ea1c();
+        if (p != NULL) {
+            Vec3 pos = *(Vec3 *)(p + 0x14);
+            f32 halfW = *(f32 *)(p + 0x70) * 0.5f;
+            f32 ht = *(f32 *)(p + 0x74);
+            min.x = -halfW;
+            min.y = 0.0f;
+            min.z = -halfW;
+            max.x = halfW;
+            max.y = ht;
+            max.z = halfW;
+            PSVECAdd(&min, &pos, &min);
+            PSVECAdd(&max, &pos, &max);
+            getScreenPoint(&min, &min);
+            getScreenPoint(&max, &max);
+            if (min.z > 0.0f && min.z < 1.0f && max.z > 0.0f && max.z < 1.0f) {
+                search_sort_bbox(&min, &max);
+                cur->ptr = p;
+                cur->type = 9;
+                cur->min = min;
+                cur->max = max;
+                cur++;
+            }
+        }
+    }
+
+    /* Type 10: func_80130e80 */
+    {
+        u8 *p = (u8 *)func_80130e80(0);
+        if (p != NULL) {
+            Vec3 pos = *(Vec3 *)(p + 0x34);
+            f32 halfW = *(f32 *)(p + 0x20) * 0.5f;
+            f32 ht = *(f32 *)(p + 0x24);
+            min.x = -halfW;
+            min.y = 0.0f;
+            min.z = -halfW;
+            max.x = halfW;
+            max.y = ht;
+            max.z = halfW;
+            PSVECAdd(&min, &pos, &min);
+            PSVECAdd(&max, &pos, &max);
+            getScreenPoint(&min, &min);
+            getScreenPoint(&max, &max);
+            if (min.z > 0.0f && min.z < 1.0f && max.z > 0.0f && max.z < 1.0f) {
+                search_sort_bbox(&min, &max);
+                cur->ptr = p;
+                cur->type = 10;
+                cur->min = min;
+                cur->max = max;
+                cur++;
+            }
+        }
+    }
+
+    /* Type 11: Active door */
+    {
+        u8 *door = (u8 *)evtDoorGetActiveDoorDesc();
+        if (door != NULL && *(const char **)(door + 0xc) != NULL) {
+            func_80090270(*(const char **)(door + 0xc), &min, &max);
+            getScreenPoint(&min, &min);
+            getScreenPoint(&max, &max);
+            if (min.z > 0.0f && min.z < 1.0f && max.z > 0.0f && max.z < 1.0f) {
+                search_sort_bbox(&min, &max);
+                cur->ptr = door;
+                cur->type = 11;
+                cur->min = min;
+                cur->max = max;
+                cur++;
+            }
+        }
+    }
+
+    /* Type 12: spm_dimension */
+    {
+        void *arr[0x200];
+        s32 count = 0x200;
+        func_80061e18(lbl_8034f6c0 + 0xbf, arr, &count);
+        for (i = 0; i < count; i++) {
+            u8 *sub = *(u8 **)((u8 *)arr[i] + 0xc);
+            Vec3 pos;
+            pos.x = *(f32 *)(sub + 8);
+            pos.y = *(f32 *)(sub + 0xc);
+            pos.z = *(f32 *)(sub + 0x10);
+            min.x = -12.5f;
+            min.y = -30.0f;
+            min.z = -12.5f;
+            max.x = 12.5f;
+            max.y = 30.0f;
+            max.z = 12.5f;
+            PSVECAdd(&min, &pos, &min);
+            PSVECAdd(&max, &pos, &max);
+            getScreenPoint(&min, &min);
+            getScreenPoint(&max, &max);
+            if (min.z > 0.0f && min.z < 1.0f && max.z > 0.0f && max.z < 1.0f) {
+                search_sort_bbox(&min, &max);
+                cur->ptr = arr[i];
+                cur->type = 12;
+                cur->min = min;
+                cur->max = max;
+                cur++;
+            }
+        }
+    }
+
+    /* Sort by mid-Z */
+    n = cur - list;
+    qqsort(list, n, sizeof(SearchPickEntry), func_80247364);
+
+    /* Priority reorder for MapTable entries */
+    {
+        SearchPickEntry *pi = list;
+        for (i = 0; i < n - 1; i++, pi++) {
+            SearchPickEntry *pj = pi + 1;
+            for (j = i + 1; j < n; j++, pj++) {
+                s32 doSwap = 0;
+                if (pj->type == 8) {
+                    const SearchMapEntryFull *e = (const SearchMapEntryFull *)pj->ptr;
+                    switch (e->type) {
+                        case 1:
+                        case 2:
+                            if (pi->type == 6) {
+                                u8 *door = (u8 *)pi->ptr;
+                                s32 k;
+                                for (k = 0; k < 2; k++) {
+                                    const char *hn = e->hitNames[k];
+                                    if (hn == NULL) {
+                                        continue;
+                                    }
+                                    if (*(const char **)(door + 0xc) != NULL) {
+                                        if (strcmp(*(const char **)(door + 0xc), hn) == 0) {
+                                            doSwap = 1;
+                                        }
+                                    } else if (*(const char **)(door + 0x10) != NULL) {
+                                        if (strcmp(*(const char **)(door + 0x10), hn) == 0) {
+                                            doSwap = 1;
+                                        }
+                                    }
+                                }
+                            }
+                            break;
+                        case 3:
+                            if (pi->type == 8 || pi->type == 5) {
+                                doSwap = 1;
+                            }
+                            break;
+                        case 4:
+                            if (pi->type == 3 && pi->ptr == npcNameToPtr_NoAssert(e->objName)) {
+                                doSwap = 1;
+                            }
+                            break;
+                        case 5:
+                            if (pi->type == 4 && pi->ptr == mobjNameToPtrNoAssert(e->objName)) {
+                                doSwap = 1;
+                            }
+                            break;
+                    }
+                }
+                if (doSwap) {
+                    SearchPickEntry tmp = *pi;
+                    *pi = *pj;
+                    *pj = tmp;
+                }
+            }
+        }
+    }
+
+    /* Pick containing bbox */
+    {
+        u8 *sw = (u8 *)lbl_805ae1c0;
+        SearchPickEntry *p = list;
+        for (i = 0; i < n; i++, p++) {
+            f32 cx = *(f32 *)(sw + 0x494);
+            f32 cy;
+            if (cx < p->min.x || cx > p->max.x) {
+                continue;
+            }
+            cy = *(f32 *)(sw + 0x498);
+            if (cy < p->min.y || cy > p->max.y) {
+                continue;
+            }
+            lbl_805ae1c0->unk_440 = (s32)p->ptr;
+            lbl_805ae1c0->unk_444 = p->type;
+            *(Vec3 *)((u8 *)lbl_805ae1c0 + 0x448) = p->min;
+            *(Vec3 *)((u8 *)lbl_805ae1c0 + 0x454) = p->max;
+            break;
+        }
+    }
+
+    /* Fallback: nearest bbox center */
+    if (lbl_805ae1c0->unk_440 == 0) {
+        f32 bestDist = 100000.0f;
+        SearchPickEntry *p = list;
+        for (i = 0; i < n; i++, p++) {
+            f32 mx = (p->min.x + p->max.x) * 0.5f;
+            f32 my = (p->min.y + p->max.y) * 0.5f;
+            f32 d = distABf(*(f32 *)((u8 *)lbl_805ae1c0 + 0x494), *(f32 *)((u8 *)lbl_805ae1c0 + 0x498), mx, my);
+            if (bestDist > d) {
+                bestDist = d;
+                lbl_805ae1c0->unk_440 = (s32)p->ptr;
+                lbl_805ae1c0->unk_444 = p->type;
+                *(Vec3 *)((u8 *)lbl_805ae1c0 + 0x448) = p->min;
+                *(Vec3 *)((u8 *)lbl_805ae1c0 + 0x454) = p->max;
+            }
+        }
+    }
+
+    __memFree(1, list);
+
+    if (prevPtr != (void *)lbl_805ae1c0->unk_440 || prevType != lbl_805ae1c0->unk_444) {
+        func_80247028(prevType, (u8 *)prevPtr);
+        func_80246cb8(lbl_805ae1c0->unk_444, (u8 *)lbl_805ae1c0->unk_440);
+    }
+}
+
 #ifdef __cplusplus
 }
 #endif

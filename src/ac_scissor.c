@@ -811,7 +811,7 @@ bool func_80020c3c(Vec2 * a1, Vec2 * a2, Vec2 * b1, Vec2 * b2, Vec2 * out)
 
     if (typeA == 0 && typeB == 0)
     {
-        f32 ix, iy;
+        f32 ma, mb, denom, ix, iy;
         f32 adx = a2->x - a1->x;
         f32 ady = a2->y - a1->y;
         f32 bdx = b2->x - b1->x;
@@ -819,38 +819,38 @@ bool func_80020c3c(Vec2 * a1, Vec2 * a2, Vec2 * b1, Vec2 * b2, Vec2 * out)
 
         if (fabsf(adx) > fabsf(ady))
         {
-            f32 ma = ady / adx;
+            ma = ady / adx;
             if (fabsf(bdx) > fabsf(bdy))
             {
-                f32 mb = bdy / bdx;
-                f32 denom = (ma != mb) ? (ma - mb) : 1.0e-6f;
+                mb = bdy / bdx;
+                denom = (ma != mb) ? (ma - mb) : 1.0e-6f;
                 ix = ((b1->y - a1->y) + (ma * a1->x - mb * b1->x)) / denom;
                 iy = a1->y + ma * (ix - a1->x);
             }
             else
             {
-                f32 mb = bdx / bdy;
-                f32 denom = (1.0f != ma * mb) ? (1.0f - ma * mb) : 1.0e-6f;
+                mb = bdx / bdy;
+                denom = (1.0f != ma * mb) ? (1.0f - ma * mb) : 1.0e-6f;
                 ix = (b1->x + mb * ((a1->y + -ma * a1->x) - b1->y)) / denom;
                 iy = a1->y + ma * (ix - a1->x);
             }
         }
         else
         {
-            f32 na = adx / ady;
+            ma = adx / ady;
             if (fabsf(bdx) > fabsf(bdy))
             {
-                f32 mb = bdy / bdx;
-                f32 denom = (1.0f != na * mb) ? (1.0f - na * mb) : 1.0e-6f;
-                iy = (b1->y + mb * ((a1->x + -na * a1->y) - b1->x)) / denom;
-                ix = a1->x + na * (iy - a1->y);
+                mb = bdy / bdx;
+                denom = (1.0f != ma * mb) ? (1.0f - ma * mb) : 1.0e-6f;
+                iy = (b1->y + mb * ((a1->x + -ma * a1->y) - b1->x)) / denom;
+                ix = a1->x + ma * (iy - a1->y);
             }
             else
             {
-                f32 mb = bdx / bdy;
-                f32 denom = (na != mb) ? (na - mb) : 1.0e-6f;
-                iy = ((b1->x - a1->x) + (na * a1->y - mb * b1->y)) / denom;
-                ix = a1->x + na * (iy - a1->y);
+                mb = bdx / bdy;
+                denom = (ma != mb) ? (ma - mb) : 1.0e-6f;
+                iy = ((b1->x - a1->x) + (ma * a1->y - mb * b1->y)) / denom;
+                ix = a1->x + ma * (iy - a1->y);
             }
         }
 

@@ -140,8 +140,8 @@ s32 evt_shop_set_point_reward_collected(u8 *evt, s32 isFirstCall) {
     ShopPointReward *p = lbl_8041e0b0;
     u8 *pouch = pouchGetPtr();
     s32 pts = *(s32 *)(pouch + 0x104);
-    u32 mask = *(u32 *)(pouch + 0x108);
     s32 i = 0;
+    u32 mask = *(u32 *)(pouch + 0x108);
     (void)evt;
     (void)isFirstCall;
     while (p->points != -1) {
@@ -222,9 +222,8 @@ s32 evt_shop_get_card_give_info(u8 *evt, s32 isFirstCall) {
     s32 *args = *(s32 **)(evt + 0x14);
     s32 itemId = evtGetValue(evt, args[0]);
     u8 *item = itemDataTable + itemId * 0x2c;
-    u8 *pouch = pouchGetPtr();
     (void)isFirstCall;
-    if (pouch[itemId - 0xe] >= 99) {
+    if (((u8 *)pouchGetPtr())[itemId - 0xe] >= 99) {
         evtSetValue(evt, args[1], 1);
         evtSetValue(evt, args[2], (s32)msgSearch(*(const char **)(item + 0x10)));
         evtSetValue(evt, args[3], (s32)*(u16 *)(item + 4) - 0x87);
@@ -315,10 +314,13 @@ s32 evt_shop_remove_card(u8 *evt, s32 isFirstCall);
 s32 evt_shop_build_map_table(u8 *evt, s32 isFirstCall);
 
 s32 evt_shop_remove_card(u8 *evt, s32 isFirstCall) {
+    s32 cardId;
+    s32 mode;
     s32 *args = *(s32 **)(evt + 0x14);
-    s32 mode = evtGetValue(evt, args[0]);
-    s32 cardId = evtGetValue(evt, args[1]);
-    u8 *pouch = pouchGetPtr();
+    u8 *pouch;
+    mode = evtGetValue(evt, args[0]);
+    cardId = evtGetValue(evt, args[1]);
+    pouch = pouchGetPtr();
     (void)isFirstCall;
     switch (mode) {
         case 0: {
@@ -330,9 +332,8 @@ s32 evt_shop_remove_card(u8 *evt, s32 isFirstCall) {
                 }
             }
             if (lbl_8050fe88[i] != -1) {
-                s32 j;
-                for (j = i; j < 15; j++) {
-                    lbl_8050fe88[j] = lbl_8050fe88[j + 1];
+                for (; i < 15; i++) {
+                    lbl_8050fe88[i] = lbl_8050fe88[i + 1];
                 }
             }
             /* fallthrough */
@@ -340,8 +341,8 @@ s32 evt_shop_remove_card(u8 *evt, s32 isFirstCall) {
         case -1: {
             s32 i;
             for (i = 0; i < 15; i++) {
-                evtSetValue(evt, -170000000 + 0x199 + i * 2, lbl_8050fe88[i] >> 8);
-                evtSetValue(evt, -170000000 + 0x19a + i * 2, lbl_8050fe88[i] & 0xff);
+                evtSetValue(evt, -170000000 + 0x19 + i * 2, lbl_8050fe88[i] >> 8);
+                evtSetValue(evt, -170000000 + 0x1a + i * 2, lbl_8050fe88[i] & 0xff);
             }
             break;
         }
@@ -358,8 +359,9 @@ s32 evt_shop_remove_card(u8 *evt, s32 isFirstCall) {
 
 s32 evt_shop_build_map_table(u8 *evt, s32 isFirstCall) {
     s32 *args = *(s32 **)(evt + 0x14);
-    s32 seq = evtGetValue(evt, -170000000 + 0x180);
+    s32 *out;
     s32 limit, count, i;
+    s32 seq = evtGetValue(evt, -170000000);
     (void)isFirstCall;
     if (seq < 0xb) limit = 6;
     else if (seq < 0x42) limit = 8;
@@ -372,34 +374,43 @@ s32 evt_shop_build_map_table(u8 *evt, s32 isFirstCall) {
     else limit = (seq < 0x1a5) ? 11 : 12;
 
     if (evtGetValue(evt, -130000000 + 14) == 0) {
-        evtSetValue(evt, -170000000 + 0x182, 6);
+        evtSetValue(evt, -170000000 + 2, 6);
     }
     if (evtGetValue(evt, -130000000 + 0x1c7) != 0) {
-        limit = evtGetValue(evt, -170000000 + 0x182);
+        limit = evtGetValue(evt, -170000000 + 2);
     } else {
-        if (limit < evtGetValue(evt, -170000000 + 0x182)) {
-            limit = evtGetValue(evt, -170000000 + 0x182);
+        if (limit < evtGetValue(evt, -170000000 + 2)) {
+            limit = evtGetValue(evt, -170000000 + 2);
         }
         evtSetValue(evt, -130000000 + 0x1c7, 1);
     }
 
+    out = lbl_8050fec8;
     count = 0;
-    for (i = 0; count < limit && i < 0x30; i++) {
+    i = 0;
+    while (count < limit) {
+        if (i >= 0x30) {
+            break;
+        }
         if (pouchCheckHaveItem(i + 0xea)) {
+            i++;
             continue;
         }
-        if (*(u16 *)(itemDataTable + i * 0x2c + 0x285c) > evtGetValue(evt, -170000000 + 0x180)) {
+        if (*(u16 *)(itemDataTable + i * 0x2c + 0x285c) > evtGetValue(evt, -170000000)) {
+            i++;
             continue;
         }
-        lbl_8050fec8[count++] = i + 0xea;
+        *out++ = i + 0xea;
+        count++;
+        i++;
     }
     lbl_8050fec8[count] = -1;
-    if (evtGetValue(evt, -170000000 + 0x182) < count) {
+    if (evtGetValue(evt, -170000000 + 2) < count) {
         evtSetValue(evt, *args++, 1);
     } else {
         evtSetValue(evt, *args++, 0);
     }
-    evtSetValue(evt, -170000000 + 0x182, count);
+    evtSetValue(evt, -170000000 + 2, count);
     evtSetValue(evt, *args, count);
     return 2;
 }
@@ -600,11 +611,13 @@ s32 evt_shop_get_fortune_message(u8 * evt, s32 isFirstCall) {
 }
 
 s32 evt_shop_flimm_select_item(u8 * evt, s32 isFirstCall) {
+    typedef struct { u8 pad0[0x10]; const char * nameMsg; u8 pad1[4]; u16 price; u8 pad2[0x12]; } ShopItem;
+    ShopItem * tbl;
     s32 * args = *(s32 **)(evt + 0x14);
     s32 res;
     if (isFirstCall) {
         *(s32 *)(evt + 0x74) = func_8003bc78(lbl_8050ff8c, 0, 0x101);
-        spsndSFXOn("SFX_SYS_MENU_OPEN1");
+        spsndSFXOn(lbl_80332a30 + 0xde);
     }
     res = func_8003c8a8(*(s32 *)(evt + 0x74));
     if (res == 0) {
@@ -617,18 +630,21 @@ s32 evt_shop_flimm_select_item(u8 * evt, s32 isFirstCall) {
         evtSetValue(evt, args[2], -1);
     } else {
         evtSetValue(evt, args[0], res);
-        evtSetValue(evt, args[1], (s32)msgSearch(*(const char **)(itemDataTable + res * 0x2c + 0x10)));
-        evtSetValue(evt, args[2], *(u16 *)(itemDataTable + res * 0x2c + 0x18));
+        tbl = (ShopItem *)itemDataTable;
+        evtSetValue(evt, args[1], (s32)msgSearch(tbl[res].nameMsg));
+        evtSetValue(evt, args[2], tbl[res].price);
     }
     return 2;
 }
 
 s32 evt_shop_get_map_info(u8 * evt, s32 isFirstCall) {
+    typedef struct { u8 pad0[0x10]; const char * nameMsg; u8 pad1[4]; u16 price; u8 pad2[0x12]; } ShopItem;
+    ShopItem * tbl;
     s32 * args = *(s32 **)(evt + 0x14);
     s32 res;
     if (isFirstCall) {
         *(s32 *)(evt + 0x74) = func_8003bc78(lbl_8050fec8, 0, 5);
-        spsndSFXOn("SFX_SYS_MENU_OPEN1");
+        spsndSFXOn(lbl_80332a30 + 0xde);
     }
     res = func_8003c8a8(*(s32 *)(evt + 0x74));
     if (res == 0) {
@@ -641,18 +657,21 @@ s32 evt_shop_get_map_info(u8 * evt, s32 isFirstCall) {
         evtSetValue(evt, args[2], -1);
     } else {
         evtSetValue(evt, args[0], res);
-        evtSetValue(evt, args[1], (s32)msgSearch(*(const char **)(itemDataTable + res * 0x2c + 0x10)));
-        evtSetValue(evt, args[2], *(u16 *)(itemDataTable + res * 0x2c + 0x18));
+        tbl = (ShopItem *)itemDataTable;
+        evtSetValue(evt, args[1], (s32)msgSearch(tbl[res].nameMsg));
+        evtSetValue(evt, args[2], tbl[res].price);
     }
     return 2;
 }
 
 s32 evt_shop_select_item(u8 * evt, s32 isFirstCall) {
+    typedef struct { u8 pad0[0x10]; const char * nameMsg; u8 pad1[4]; u16 price; u8 pad2[0x12]; } ShopItem;
+    ShopItem * tbl;
     s32 * args = *(s32 **)(evt + 0x14);
     s32 res;
     if (isFirstCall) {
         *(s32 *)(evt + 0x74) = func_8003bc78(lbl_8050ff8c, 0, 0x101);
-        spsndSFXOn("SFX_SYS_MENU_OPEN1");
+        spsndSFXOn(lbl_80332a30 + 0xde);
     }
     res = func_8003c8a8(*(s32 *)(evt + 0x74));
     if (res == 0) {
@@ -665,8 +684,9 @@ s32 evt_shop_select_item(u8 * evt, s32 isFirstCall) {
         evtSetValue(evt, args[2], -1);
     } else {
         evtSetValue(evt, args[0], res);
-        evtSetValue(evt, args[1], (s32)msgSearch(*(const char **)(itemDataTable + res * 0x2c + 0x10)));
-        evtSetValue(evt, args[2], *(u16 *)(itemDataTable + res * 0x2c + 0x18));
+        tbl = (ShopItem *)itemDataTable;
+        evtSetValue(evt, args[1], (s32)msgSearch(tbl[res].nameMsg));
+        evtSetValue(evt, args[2], tbl[res].price);
     }
     return 2;
 }
@@ -1165,7 +1185,7 @@ s32 evt_shop_filter_flimm_flipside_items(u8 *evt, s32 isFirstCall) {
             s32 hi = evtGetValue(evt, -0x0a21fe7c + i * 2);
             s32 val = (hi << 8) | lo;
             lbl_8050ff8c[i] = val;
-            if ((u32)val == 0xffffU) {
+            if (val == 0xffff) {
                 break;
             }
         }
@@ -1285,13 +1305,13 @@ s32 evt_shop_get_otoya_bgm(u8 *evt, s32 isFirstCall);
 
 s32 func_8010ed70(u8 *evt, s32 isFirstCall) {
     s32 *args = (s32 *)*(s32 **)(evt + 0x14);
+    s32 sel, selIdx;
     u8 *pouch = (u8 *)pouchGetPtr();
     s32 skipIdx = evtGetValue(evt, args[0]);
-    s32 sel, selIdx;
 
     if (isFirstCall != 0) {
-        s32 count = 0;
         s32 i;
+        s32 count = 0;
         for (i = 0; i < 10; i++, pouch += 2) {
             if (count == skipIdx) {
                 skipIdx = -1;
@@ -1434,9 +1454,9 @@ s32 evt_shop_get_otoya_bgm(u8 *evt, s32 isFirstCall) {
     u8 *dst;
     s32 i;
     s32 *args;
+    u8 *entry;
     u8 *p;
     s32 f;
-    u8 *entry;
     s32 count;
     (void)isFirstCall;
     args = (s32 *)*(s32 **)(evt + 0x14);
@@ -1468,7 +1488,10 @@ s32 evt_shop_get_otoya_bgm(u8 *evt, s32 isFirstCall) {
         evtSetValue(evt, -0x07bfa381, 0);
     }
 
-    entry = lbl_805aea18 + candidates[irand(count - 1)] * 0xc;
+    {
+        s32 idx = candidates[irand(count - 1)];
+        entry = lbl_805aea18 + idx * 0xc;
+    }
     evtSetValue(evt, (s32)entry[0xb] - 0x07bfa381, 1);
     sprintf(lbl_80510010, lbl_80332a30 + 0x248, (s32)entry[0xb]);
     evtSetValue(evt, args[0], (s32)msgSearch(lbl_80510010));
@@ -1549,15 +1572,10 @@ s32 evt_shop_build_flimm_pit_item_tables(u8 *evt, s32 isFirstCall) {
         *priceBackup++ = *(u16 *)(it + 0x18);
         if (ptr[1] != -1) {
             *(u16 *)(it + 0x18) = (u16)ptr[1];
-        } else {
-            s32 price;
-            if (floor > 100 && evtGetValue(evt, -0x0a21fe68) >= 1) {
-                price = *(u16 *)(it + 0x18) * 2;
-                if (price > 999) {
-                    price = 999;
-                }
-            } else {
-                price = *(u16 *)(it + 0x18);
+        } else if (floor > 100 && evtGetValue(evt, -0x0a21fe68) >= 1) {
+            s32 price = *(u16 *)(it + 0x18) * 2;
+            if (price > 999) {
+                price = 999;
             }
             *(u16 *)(it + 0x18) = (u16)price;
         }
@@ -1572,13 +1590,14 @@ s32 evt_shop_build_flimm_pit_item_tables(u8 *evt, s32 isFirstCall) {
 }
 
 s32 func_80110ac4(u8 *evt, s32 isFirstCall) {
-    (void)isFirstCall;
+    u8 *work = lbl_8050fcc0;
     s32 *args = *(s32 **)((u8 *)evt + 0x14);
     s32 *ptr = (s32 *)evtGetValue(evt, args[0]);
-    u16 *priceBackup = (u16 *)(lbl_8050fcc0 + 0x90);
-    s32 *slot = (s32 *)(lbl_8050fcc0 + 0x2cc);
+    u16 *priceBackup = (u16 *)(work + 0x90);
+    s32 *slot = (s32 *)(work + 0x2cc);
     s32 i;
     s32 count;
+    (void)isFirstCall;
 
     for (i = 0; i < 8; i++, slot++) {
         evtSetValue(evt, -0x0a21fe7c + i * 2, *slot >> 8);
@@ -1586,17 +1605,16 @@ s32 func_80110ac4(u8 *evt, s32 isFirstCall) {
     }
 
     count = 0;
-    while (*ptr != -1) {
-        s32 item = ptr[0];
-        s32 *p2 = (s32 *)(lbl_8050fcc0 + 0x114);
+    while (ptr[0] != -1) {
+        s32 *p2 = (s32 *)(work + 0x114);
         s32 j;
         for (j = 0; j < count; j++, p2++) {
-            if (item == *p2) {
+            if (ptr[0] == *p2) {
                 break;
             }
         }
         if (j >= count) {
-            *(u16 *)((u8 *)itemDataTable + item * 0x2c + 0x18) = *priceBackup;
+            *(u16 *)((u8 *)itemDataTable + ptr[0] * 0x2c + 0x18) = *priceBackup;
         }
         count++;
         ptr += 3;
@@ -1682,6 +1700,18 @@ s32 evt_shop_set_defs(u8 *evt, s32 isFirstCall) {
 }
 
 
+static inline u8 *_findShopDefByName(const char *name) {
+    u8 *defs = *(u8 **)((u8 *)lbl_805ae030 + 0);
+    s32 count = *(s32 *)((u8 *)lbl_805ae030 + 4);
+    s32 i;
+    for (i = 0; i < count; i++, defs += 0x14) {
+        if (strcmp(*(const char **)(defs + 4), name) == 0) {
+            return defs;
+        }
+    }
+    return NULL;
+}
+
 s32 evt_shop_get_name_items(u8 *evt, s32 isFirstCall);
 s32 evt_shop_get_name_items(u8 *evt, s32 isFirstCall) {
     s32 *args = *(s32 **)(evt + 0x14);
@@ -1689,18 +1719,8 @@ s32 evt_shop_get_name_items(u8 *evt, s32 isFirstCall) {
     u8 *owner = *(u8 **)(evt + 0x168);
     (void)isFirstCall;
     if (owner != NULL) {
-        u8 *defs = *(u8 **)((u8 *)lbl_805ae030 + 0);
-        s32 count = *(s32 *)((u8 *)lbl_805ae030 + 4);
-        s32 i;
-        def = defs;
-        for (i = 0; i < count; i++, def += 0x14) {
-            if (strcmp(*(const char **)(def + 4), (const char *)(owner + 0x24)) == 0) {
-                goto found;
-            }
-        }
-        def = NULL;
+        def = _findShopDefByName((const char *)(owner + 0x24));
     }
-found:
     if (def == NULL) {
         __assert2(lbl_80332a30 + 0x26, 0x88, lbl_80332a30 + 0x31, lbl_80332a30 + 0x33);
     }

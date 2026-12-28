@@ -398,8 +398,9 @@ void * mapSearchDmdMaterial(const char * name) {
             s32 m = (s32)tbl[0];
             s32 j;
             for (j = 0; j < m; j++) {
-                if (strcmp((const char *)tbl[1 + j * 2], name) == 0) {
-                    return (void *)tbl[2 + j * 2];
+                u32 * p = &tbl[j * 2];
+                if (strcmp((const char *)p[1], name) == 0) {
+                    return (void *)p[2];
                 }
             }
         }
@@ -558,8 +559,7 @@ s32 mapTestXLU(u32 objFlags, u32 matFlags, MapColor objCol, MapColor matCol, u8 
 
 void func_800808f0(s32 entryIdx) {
     s32 i = 0;
-    u8 * work = (u8 *)&lbl_805adff0->works[lbl_805adff0->activeIdx];
-    u8 * entry = entryIdx * 0x1a4 + work;
+    u8 * entry = (u8 *)lbl_805adff0 + (lbl_805adff0->activeIdx * 0x34c + entryIdx * 0x1a4);
     MapObj * obj = *(MapObj **)(entry + 0x184);
     for (; i < *(s32 *)(entry + 0x180); i++, obj++) {
         u8 * joint = obj->joint;
@@ -1147,7 +1147,7 @@ void mapObjFlagOn(s32 isSub, const char *name, u32 flag) {
 
 void mapGetBoundingBox(s32 entryIdx, Vec3 *minOut, Vec3 *maxOut) {
     u8 *wp = (u8 *)lbl_805adff0;
-    u8 *entry = (wp + *(s32 *)(wp + 0x698) * 0x34c) + entryIdx * 0x1a4;
+    u8 *entry = wp + (*(s32 *)(wp + 0x698) * 0x34c + entryIdx * 0x1a4);
     Vec3 z1 = {0.0f, 0.0f, 0.0f};
     Vec3 z2 = {0.0f, 0.0f, 0.0f};
     u8 *obj;
@@ -1257,7 +1257,7 @@ typedef struct MapDmdJoint MapDmdJoint;
 MapDmdJoint *mapSearchDmdJointSub(MapDmdJoint *joint, const char *name);
 void mapGetJointsSub(u8 *joint, s32 *count);
 void setColor(u8 *obj, MapGXColor col, s32 checkSiblings);
-void _setOffScrnId(u8 *obj, s16 id, s32 checkSiblings);
+void _setOffScrnId(u8 *obj, s32 id, s32 checkSiblings);
 void mapGrpFlagOn(s32 isSub, const char *name, u32 flag);
 void mapGrpFlagOff(s32 isSub, const char *name, u32 flag);
 void mapGrpFlag4On(s32 isSub, const char *name, u32 flag);
@@ -1368,8 +1368,8 @@ void setColor(u8 *obj, MapGXColor col, s32 checkSiblings) {
     }
 }
 
-void _setOffScrnId(u8 *obj, s16 id, s32 checkSiblings) {
-    *(s16 *)(obj + 0xe8) = id;
+void _setOffScrnId(u8 *obj, s32 id, s32 checkSiblings) {
+    *(s16 *)(obj + 0xe8) = (s16)id;
     if (*(u8 **)(obj + 0xf0) != NULL) {
         _setOffScrnId(*(u8 **)(obj + 0xf0), id, 1);
     }
@@ -1440,16 +1440,21 @@ void mapGrpSetOffScreen(const char *name, const char *offscreenName) {
     if (obj->flags & 0x10) {
         obj->offscreenId = (s16)id;
     } else {
-        _setOffScrnId((u8 *)obj, (s16)id, 0);
+        _setOffScrnId((u8 *)obj, id, 0);
     }
 }
 
+extern const char lbl_80328e0c[];
+extern void __assert2(const char *file, s32 line, const char *cond, const char *msg, ...);
 void mapGrpClearOffScreen(const char *name, const char *offscreenName) {
     MapObj *obj = _inlineGetMapObj(name);
-    offscreenNameToId(offscreenName);
+    s32 id = offscreenNameToId(offscreenName);
     if (obj == NULL) {
         _inlineMapErrorEntry(0, name);
         return;
+    }
+    if (!((obj->offscreenId == id || obj->offscreenId == -1) ? 1 : 0)) {
+        __assert2(lbl_80328e0c, 0x174c, lbl_80328e0c + 0x24a, lbl_80328e0c + 0x279, name, offscreenName);
     }
     if (obj->flags & 0x10) {
         obj->offscreenId = -1;
@@ -1654,9 +1659,9 @@ void mapSetMaterialFog(void) {
         endZ = *(f32 *)(cam + 0x194) * (1.0f - *(f32 *)(cam + 0xec)) + *(f32 *)(entry + 0x44) * *(f32 *)(cam + 0xec);
         col = *(MapColor *)(entry + 0x48);
     } else {
-        col.r = (u8)(s32)((f32)*(u8 *)(entry + 0x48) * *(f32 *)(cam + 0xec) + (f32)*(u8 *)(entry + 0x34) * (1.0f - *(f32 *)(cam + 0xec)));
-        col.g = (u8)(s32)((f32)*(u8 *)(entry + 0x49) * *(f32 *)(cam + 0xec) + (f32)*(u8 *)(entry + 0x35) * (1.0f - *(f32 *)(cam + 0xec)));
-        col.b = (u8)(s32)((f32)*(u8 *)(entry + 0x4a) * *(f32 *)(cam + 0xec) + (f32)*(u8 *)(entry + 0x36) * (1.0f - *(f32 *)(cam + 0xec)));
+        col.r = (u8)(s32)((f32)*(u8 *)(entry + 0x34) * (1.0f - *(f32 *)(cam + 0xec)) + (f32)*(u8 *)(entry + 0x48) * *(f32 *)(cam + 0xec));
+        col.g = (u8)(s32)((f32)*(u8 *)(entry + 0x35) * (1.0f - *(f32 *)(cam + 0xec)) + (f32)*(u8 *)(entry + 0x49) * *(f32 *)(cam + 0xec));
+        col.b = (u8)(s32)((f32)*(u8 *)(entry + 0x36) * (1.0f - *(f32 *)(cam + 0xec)) + (f32)*(u8 *)(entry + 0x4a) * *(f32 *)(cam + 0xec));
         startZ = *(f32 *)(entry + 0x2c) * (1.0f - *(f32 *)(cam + 0xec)) + *(f32 *)(entry + 0x40) * *(f32 *)(cam + 0xec);
         endZ = *(f32 *)(entry + 0x30) * (1.0f - *(f32 *)(cam + 0xec)) + *(f32 *)(entry + 0x44) * *(f32 *)(cam + 0xec);
     }
@@ -1765,7 +1770,7 @@ void func_80090270(const char *name, Vec3 *minOut, Vec3 *maxOut) {
     } else {
         s32 nEntries = *(s32 *)work;
         s32 i;
-        for (i = 0; i < nEntries; i++, work += 0x1a4) {
+        for (i = 0; i < nEntries; work += 0x1a4, i++) {
             u8 * obj = *(u8 **)(work + 0x184);
             s32 nObjs = *(s32 *)(work + 0x180);
             s32 j;
@@ -1781,8 +1786,10 @@ void func_80090270(const char *name, Vec3 *minOut, Vec3 *maxOut) {
 done:
     {
         Vec3 vMin = {100000.0f, 100000.0f, 100000.0f};
-        Vec3 vMax = {-100000.0f, -100000.0f, -100000.0f};
         *minOut = vMin;
+    }
+    {
+        Vec3 vMax = {-100000.0f, -100000.0f, -100000.0f};
         *maxOut = vMax;
     }
     if (found == NULL) {
@@ -2350,7 +2357,7 @@ void mapMain(void) {
         s32 recalc = 0;
         s32 j;
 
-        for (j = 0; j < *(s32 *)(entry + 0x190); j++) {
+        for (j = 0; j < *(s32 *)(entry + 0x190); j++, anm += 0x28) {
             u16 flags = *(u16 *)anm;
             u8 *data = *(u8 **)(anm + 0x18);
             u32 *matList = *(u32 **)(data + 0xc);
@@ -2421,15 +2428,14 @@ void mapMain(void) {
                 if (uvList != NULL) {
                     s32 k;
                     for (k = 0; k < (s32)uvList[0]; k++) {
-                        u8 **uvArr = (u8 **)((u8 *)*(void **)(anm + 0x20) + k * 0xc);
-                        if (uvArr[0] != NULL) {
-                            func_80083eb4(uvArr[0], anm, (u8 *)uvList[1 + k]);
+                        if (((u8 **)((u8 *)*(void **)(anm + 0x20) + k * 0xc))[0] != NULL) {
+                            func_80083eb4(((u8 **)((u8 *)*(void **)(anm + 0x20) + k * 0xc))[0], anm, (u8 *)uvList[1 + k]);
                         }
-                        if (uvArr[1] != NULL) {
-                            func_80083eb4(uvArr[1], anm, (u8 *)uvList[1 + k]);
+                        if (((u8 **)((u8 *)*(void **)(anm + 0x20) + k * 0xc))[1] != NULL) {
+                            func_80083eb4(((u8 **)((u8 *)*(void **)(anm + 0x20) + k * 0xc))[1], anm, (u8 *)uvList[1 + k]);
                         }
-                        if (uvArr[2] != NULL) {
-                            func_80083eb4(uvArr[2], anm, (u8 *)uvList[1 + k]);
+                        if (((u8 **)((u8 *)*(void **)(anm + 0x20) + k * 0xc))[2] != NULL) {
+                            func_80083eb4(((u8 **)((u8 *)*(void **)(anm + 0x20) + k * 0xc))[2], anm, (u8 *)uvList[1 + k]);
                         }
                     }
                 }
@@ -2476,16 +2482,14 @@ void mapSetTextureMatrix(u8 *mat) {
     s32 n = mat[0xb] - 1;
     s32 idx = 0;
     s32 i;
-    for (i = n; i >= 0; i--, idx++) {
+    for (i = n; i >= 0; idx++, i--) {
         u8 *sub = mat + i * 0x1c;
         f32 rot = -*(f32 *)(sub + 0x3c);
         f32 sx = *(f32 *)(sub + 0x34);
         f32 ty = -*(f32 *)(sub + 0x30);
         f32 sy = *(f32 *)(sub + 0x38);
         f32 tx = *(f32 *)(sub + 0x2c);
-        if (1.0f == sx && 1.0f == sy && 0.0f == tx && 0.0f == ty && 0.0f == rot) {
-            GXSetTexCoordGen2(idx, 1, (mat[0xb] + 3) - idx, 0x3cU, 0, 0x7dU);
-        } else {
+        if (1.0f != sx || 1.0f != sy || 0.0f != tx || 0.0f != ty || 0.0f != rot) {
             f32 outMtx[3][4];
             f32 t2Mtx[3][4];
             f32 transMtx[3][4];
@@ -2528,6 +2532,8 @@ void mapSetTextureMatrix(u8 *mat) {
             }
             GXLoadTexMtxImm(outMtx, lbl_80328d60[i], 1U);
             GXSetTexCoordGen2(idx, 1, (mat[0xb] + 3) - idx, lbl_80328d60[i], 0, 0x7dU);
+        } else {
+            GXSetTexCoordGen2(idx, 1, (mat[0xb] + 3) - idx, 0x3cU, 0, 0x7dU);
         }
     }
 }
@@ -4404,9 +4410,9 @@ void mapObjGetPos(const char *name, Vec3 *outPos) {
     PSVECScale(&sum, outPos, 1.0f / (f32)count);
 }
 
-extern void hitReinit(void);
-extern void lightReInit(void);
-extern void envReInit(void);
+extern "C" void hitReinit(void);
+extern "C" void lightReInit(void);
+extern "C" void envReInit(void);
 
 extern "C" void mapUnLoad(void);
 extern "C" void mapUnLoad(void) {

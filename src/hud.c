@@ -20,7 +20,7 @@ void func_80199c9c(void);
 void func_80199cb0(void);
 void hudGetPos(f32 *x, f32 *y);
 void func_8019be84(void);
-void hudTurnOffFlipTimeBox(s32 idx);
+void hudDepleteFlipTimeCell(s32 idx);
 void hudStartCountdown(s32 a, s32 b);
 void hudHide(void);
 void hudUnhideAlt(void);
@@ -30,7 +30,7 @@ void hudLoadStats(void);
 s32 func_80199cf8(void);
 void hudUnhide(void);
 void hudInit(void);
-void func_8019af88(void);
+void hudRestoreFlipTimeCells(void);
 void hudReInit(void);
 
 void func_8019bea8(f32 val) {
@@ -64,7 +64,7 @@ void func_8019be84(void) {
     *(u16 *)(lbl_805ae100 + 0x72) = 0;
 }
 
-void hudTurnOffFlipTimeBox(s32 idx) {
+void hudDepleteFlipTimeCell(s32 idx) {
     lbl_805ae100[idx * 0x18 + 0x88] = 1;
     *(s32 *)(lbl_805ae100 + idx * 0x18 + 0x8c) = 0;
 }
@@ -165,7 +165,7 @@ void hudInit(void) {
     *(s32 *)(lbl_805ae100 + 0x18c) = -1;
 }
 
-void func_8019af88(void) {
+void hudRestoreFlipTimeCells(void) {
     s32 i;
     for (i = 0; i < 10; i++) {
         *(s32 *)(lbl_805ae100 + i * 0x18 + 0x84) = 3;
@@ -686,6 +686,308 @@ void hudDisp(s32 camId, void *param) {
         {
             HudGXColor col = { 255, 255, 255, 255 };
             iconNumberDispGx(mtx, *(s32 *)(wp + 0x60), 4, 2, &col, 0);
+        }
+    }
+}
+
+extern s32 camCheck3d(s32 id);
+extern s32 func_80146f0c(void);
+extern s32 func_8016e3b8(void);
+extern s32 evtGetValue(void *evt, s32 expr);
+extern s32 func_80061d78(void);
+extern f32 PSVECDistance(void *a, void *b);
+extern const char *msgSearch(const char *key);
+extern u16 FontGetMessageWidth(const char *msg);
+extern void FontDrawStart_alpha(u8 alpha);
+extern void FontDrawMessageMtx(f32 mtx[3][4], const char *msg);
+
+typedef struct HudFlipEntry {
+    s32 state;
+    u8 popActive;
+    u8 pad5[3];
+    s32 popFrame;
+    f32 y;
+    f32 targetY;
+    s32 delay;
+} HudFlipEntry;
+
+static inline f32 hudFabsf(f32 x) {
+    return (f32)__fabs(x);
+}
+
+static inline u8 hudFlipAlpha(f32 y) {
+    if (y > 35.0f) {
+        y = 35.0f;
+    }
+    if (y < 9.0f) {
+        y = 9.0f;
+    }
+    return (u8)(255.0f - 255.0f * ((y - 9.0f) / 26.0f));
+}
+
+void func_8019b0dc(void) {
+    u8 *mp;
+    s32 showControls;
+    s32 showFlip;
+    s32 i;
+    f32 mtx[3][4];
+    f32 smtx[3][4];
+    f32 smtx2[3][4];
+
+    mp = marioGetPtr();
+    showControls = 1;
+    showFlip = 1;
+
+    if (marioKeyOffChk() || marioCtrlOffChk()) {
+        showFlip = 0;
+    }
+    if (!camCheck3d(*(s32 *)(mp + 0x120)) && *(s32 *)((u8 *)pouchGetPtr() + 0x14) == 10) {
+        showFlip = 0;
+    }
+    if (*(u8 *)(lbl_805ae100 + 0x174) != 0) {
+        showFlip = 1;
+    }
+
+    if (marioKeyOffChk() || marioCtrlOffChk() || !(*(u32 *)mp & 1)) {
+        showControls = 0;
+        *(s32 *)(lbl_805ae100 + 0x7c) = 0;
+    }
+    if (!func_80146f0c()) {
+        showControls = 0;
+        *(s32 *)(lbl_805ae100 + 0x7c) = 0;
+    }
+    if (func_8016e3b8()) {
+        showControls = 0;
+        *(s32 *)(lbl_805ae100 + 0x7c) = 0;
+    }
+    if (*(u32 *)lbl_805ae100 & 0x200) {
+        showControls = 0;
+        *(s32 *)(lbl_805ae100 + 0x7c) = 0;
+    }
+    if (evtGetValue(0, -130000090)) {
+        showControls = 0;
+        *(s32 *)(lbl_805ae100 + 0x7c) = 0;
+    }
+    if (func_80061d78()) {
+        showControls = 0;
+        *(s32 *)(lbl_805ae100 + 0x7c) = 0;
+    }
+    if (PSVECDistance(mp + 0xec, mp + 0x5c) != 0.0f) {
+        showControls = 0;
+        *(s32 *)(lbl_805ae100 + 0x7c) = 0;
+    } else {
+        *(s32 *)(lbl_805ae100 + 0x7c) += 1;
+        if (*(s32 *)(lbl_805ae100 + 0x7c) < *(s32 *)(gp + 4) * 3) {
+            showControls = 0;
+        }
+    }
+
+    if (showControls) {
+        *(f32 *)(lbl_805ae100 + 0x74) = 1.0f;
+    } else {
+        *(f32 *)(lbl_805ae100 + 0x74) = 0.0f;
+    }
+    *(f32 *)(lbl_805ae100 + 0x78) += 0.125f * (*(f32 *)(lbl_805ae100 + 0x74) - *(f32 *)(lbl_805ae100 + 0x78));
+
+    if (showFlip) {
+        *(f32 *)(lbl_805ae100 + 0x80) += 0.25f * (1.0f - *(f32 *)(lbl_805ae100 + 0x80));
+        if (*(f32 *)(lbl_805ae100 + 0x80) > 0.9f) {
+            for (i = 0; i < 10; i++) {
+                if (((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].state != 3 &&
+                    ((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].state != 2) {
+                    ((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].state = 2;
+                    ((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].y = 35.0f;
+                    ((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].targetY = 9.0f;
+                    ((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].delay = i;
+                }
+            }
+        }
+    } else {
+        for (i = 0; i < 10; i++) {
+            if (((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].state != 1) {
+                ((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].state = 1;
+                ((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].targetY = 35.0f;
+                ((HudFlipEntry *)(lbl_805ae100 + 0x84))[9 - i].delay = i;
+            }
+        }
+        if (hudFabsf(*(f32 *)(lbl_805ae100 + 0x108) - *(f32 *)(lbl_805ae100 + 0x10c)) < 1.0f) {
+            *(f32 *)(lbl_805ae100 + 0x80) += 0.25f * (-*(f32 *)(lbl_805ae100 + 0x80));
+        }
+    }
+
+    for (i = 0; i < 10; i++) {
+        switch (((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].state) {
+            case 1:
+                ((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].targetY = 35.0f;
+                break;
+            case 2:
+            case 3:
+                ((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].targetY = 9.0f;
+                break;
+        }
+        if (((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].delay != 0) {
+            ((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].delay--;
+        } else {
+            ((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].y +=
+                0.25f * (((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].targetY -
+                         ((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].y);
+            if (hudFabsf(((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].y -
+                         ((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].targetY) < 0.1f) {
+                ((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].y =
+                    ((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].targetY;
+            }
+        }
+    }
+
+    if (*(f32 *)(lbl_805ae100 + 0x78) > 0.01f) {
+        u8 *cam = camGetPtr(11);
+        f32 screenW = (f32)(*(u16 *)(gp + 0x1a)) * *(f32 *)(cam + 0x18c);
+        f32 t = *(f32 *)(lbl_805ae100 + 0x78);
+        u8 bgAlpha = (u8)(192.0f * t);
+        u8 txtAlpha = (u8)(255.0f * t);
+        u16 w, h;
+        const char *msg;
+        u16 msgW;
+        f32 xBase, yBase, msgWf, maxW;
+
+        if (!showControls) {
+            t = 1.0f;
+        }
+
+        iconGetWidthHight(&w, &h, 0x1b2);
+        xBase = (-screenW * 0.5f) - (f32)w * (1.0f - t);
+        yBase = -210.0f;
+        PSMTXTrans(mtx, (xBase + (f32)w * 0.5f) - 2.0f, 20.0f + yBase, 0.0f);
+        {
+            HudGXColor c = { 255, 255, 255, bgAlpha };
+            HudGXColor col = c;
+            iconDispGxCol(mtx, 0x4010, 0x1b3, &col);
+        }
+        msg = msgSearch(lbl_80337528 + 0xf6);
+        msgW = FontGetMessageWidth(msg);
+        msgWf = 0.8f * (f32)msgW;
+        maxW = ((f32)w - 30.0f) - 42.0f;
+        PSMTXTrans(mtx, 30.0f + xBase, 30.0f + yBase, 0.0f);
+        if (msgWf > maxW) {
+            PSMTXScale(smtx, (0.8f * maxW) / msgWf, 0.8f, 0.8f);
+        } else {
+            PSMTXScale(smtx, 0.8f, 0.8f, 0.8f);
+        }
+        PSMTXConcat(mtx, smtx, mtx);
+        FontDrawStart_alpha(txtAlpha);
+        FontDrawMessageMtx(mtx, msg);
+
+        iconGetWidthHight(&w, &h, 0x1b3);
+        xBase = (screenW * 0.5f) + (f32)w * (1.0f - t);
+        yBase = -210.0f;
+        PSMTXTrans(mtx, 2.0f + (xBase - (f32)w * 0.5f), 20.0f + yBase, 0.0f);
+        {
+            HudGXColor c = { 255, 255, 255, bgAlpha };
+            HudGXColor col = c;
+            iconDispGxCol(mtx, 0x4010, 0x1b2, &col);
+        }
+        msg = msgSearch(lbl_80337528 + 0xff);
+        msgW = FontGetMessageWidth(msg);
+        msgWf = 0.8f * (f32)msgW;
+        maxW = ((f32)w - 30.0f) - 42.0f;
+        PSMTXTrans(mtx, 42.0f + (xBase - (f32)w), 30.0f + yBase, 0.0f);
+        if (msgWf > maxW) {
+            PSMTXScale(smtx, (0.8f * maxW) / msgWf, 0.8f, 0.8f);
+        } else {
+            PSMTXScale(smtx, 0.8f, 0.8f, 0.8f);
+        }
+        PSMTXConcat(mtx, smtx, mtx);
+        FontDrawStart_alpha(txtAlpha);
+        FontDrawMessageMtx(mtx, msg);
+    }
+
+    if (*(f32 *)(lbl_805ae100 + 0x80) > 0.01f) {
+        u16 flags = 0x10;
+        f32 bx, by;
+        u16 w, h;
+
+        if (camCheck3d(5) && *(s32 *)((u8 *)pouchGetPtr() + 0x14) < 4) {
+            flags |= 0x800;
+        }
+
+        bx = *(f32 *)(lbl_805ae100 + 0x20);
+        by = *(f32 *)(lbl_805ae100 + 0x24);
+        if (*(u32 *)camGetPtr(11) & 0x10000000U) {
+            bx -= 75.0f;
+        }
+
+        iconGetWidthHight(&w, &h, 0xc6);
+        {
+            f32 s = *(f32 *)(lbl_805ae100 + 0x80);
+            PSMTXTrans(
+                mtx,
+                (bx - 205.0f) - ((f32)w - (f32)w * s) * 0.5f,
+                (132.0f + by) + ((f32)h - (f32)h * s),
+                0.0f
+            );
+            PSMTXScale(smtx2, *(f32 *)(lbl_805ae100 + 0x80), *(f32 *)(lbl_805ae100 + 0x80), 0.0f);
+            PSMTXConcat(mtx, smtx2, mtx);
+            {
+                HudGXColor col = { 255, 255, 255, 255 };
+                iconDispGxCol(mtx, flags, 0xc6, &col);
+            }
+        }
+
+        bx = *(f32 *)(lbl_805ae100 + 0x20);
+        by = *(f32 *)(lbl_805ae100 + 0x24);
+        if (*(u32 *)camGetPtr(11) & 0x10000000U) {
+            bx -= 75.0f;
+        }
+
+        for (i = 0; i < 10; i++) {
+            f32 x = (bx - 205.0f) + (8.0f + (16.0f * (f32)i - 80.0f));
+            f32 y = 132.0f + by;
+
+            if (((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].state == 3) {
+                PSMTXTrans(mtx, x, 9.0f + y, 0.0f);
+                {
+                    HudGXColor col = { 255, 255, 255, hudFlipAlpha(9.0f) };
+                    iconDispGxCol(mtx, 0x10, 0xc7, &col);
+                }
+            }
+            if (i < *(s32 *)((u8 *)pouchGetPtr() + 0x14)) {
+                PSMTXTrans(mtx, x, y + ((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].y, 0.0f);
+                {
+                    HudGXColor col = { 255, 255, 255, hudFlipAlpha(((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].y) };
+                    iconDispGxCol(mtx, flags, (u16)(0xc8 + i), &col);
+                }
+            } else {
+                PSMTXTrans(mtx, x, y + ((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].y, 0.0f);
+                {
+                    HudGXColor col = { 255, 255, 255, hudFlipAlpha(((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].y) };
+                    iconDispGxCol(mtx, 0x10, 0xc7, &col);
+                }
+            }
+        }
+
+        for (i = 0; i < 10; i++) {
+            f32 x = (bx - 205.0f) + (8.0f + (16.0f * (f32)i - 80.0f));
+            f32 y = (132.0f + by) + 17.0f;
+
+            if (((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].popActive) {
+                f32 scales[18] = {
+                    1.0f, 1.1f, 1.2f, 1.3f, 1.4f, 1.5f, 1.6f, 1.7f, 1.8f,
+                    1.6f, 1.4f, 1.2f, 1.0f, 0.8f, 0.6f, 0.4f, 0.2f, 0.0f
+                };
+                if ((u32)((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].popFrame < 18U) {
+                    f32 sc = scales[((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].popFrame];
+                    PSMTXTrans(mtx, x, y, 0.0f);
+                    PSMTXScale(smtx2, sc, sc, 1.0f);
+                    PSMTXConcat(mtx, smtx2, mtx);
+                    {
+                        HudGXColor col = { 255, 255, 255, 255 };
+                        iconDispGxCol(mtx, (u32)(flags | 0x4000), (u16)(0xc8 + i), &col);
+                    }
+                    ((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].popFrame++;
+                } else {
+                    ((HudFlipEntry *)(lbl_805ae100 + 0x84))[i].popActive = 0;
+                }
+            }
         }
     }
 }

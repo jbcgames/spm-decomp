@@ -185,9 +185,9 @@ static void addSpot(MarioWorkFleepOverlay * mp, Vec3 * pos, EvtScriptCode * scri
 }
 void func_8019c234(void)
 {
-    MarioWorkFleepOverlay * mp = (MarioWorkFleepOverlay *)marioGetPtr();
     s32 i, j;
     TreasureMapEntry * entry;
+    MarioWorkFleepOverlay * mp = (MarioWorkFleepOverlay *)marioGetPtr();
     memset(wp->foundFlags, 0, sizeof(wp->foundFlags));
     entry = wp->entries;
     for (i = 0; i < wp->num; i++, entry++)

@@ -91,30 +91,30 @@ void hitReinit(void) {
 }
 
 void hitDelete(const char *name) {
-    u8 *work = mapGetWork();
-    s32 count = *(s32 *)work;
-    u8 *entry = work;
+    u8 *entry = mapGetWork();
+    s32 count = *(s32 *)entry;
+    s32 num;
+    s32 j;
     s32 i;
+    u8 *hitObj;
     for (i = 0; i < count; i++) {
-        u8 *hitObj = *(u8 **)(entry + 0x18c);
-        s32 num = *(s32 *)(entry + 0x188);
-        s32 j;
-        for (j = 0; j < num; j++) {
+        hitObj = *(u8 **)(entry + 0x18c);
+        num = *(s32 *)(entry + 0x188);
+        for (j = 0; j < num; j++, hitObj += 0x114) {
             if (!(*(u16 *)hitObj & 0x80U)) {
                 const char *objName = **(const char ***)(hitObj + 8);
                 if (strcmp(name, objName) == 0) {
                     if (*(void **)(hitObj + 0xdc) != NULL) {
                         __memFree(1, *(void **)(hitObj + 0xdc));
+                        *(void **)(hitObj + 0xdc) = NULL;
+                        *(u16 *)(hitObj + 0xd8) = 0;
                     }
-                    *(void **)(hitObj + 0xdc) = NULL;
-                    *(u16 *)(hitObj + 0xd8) = 0;
                     *(void **)(hitObj + 8) = NULL;
                     *(u16 *)hitObj |= 0x80U;
                     func_8006f710();
                     return;
                 }
             }
-            hitObj += 0x114;
         }
         entry += 0x1a4;
     }
@@ -222,12 +222,13 @@ s32 chkFilterAttr(u8 *a, u8 *b) {
 void func_8006f710(void) {
     u8 *work = mapGetWork();
     u8 *entry = work;
-    u8 *prev = NULL;
     s32 i;
+    u8 *prev;
     lbl_805ae830 = NULL;
+    prev = NULL;
     for (i = 0; i < *(s32 *)work; i++) {
-        u8 *hitObj = *(u8 **)(entry + 0x18c);
         s32 j;
+        u8 *hitObj = *(u8 **)(entry + 0x18c);
         for (j = 0; j < *(s32 *)(entry + 0x188); j++) {
             if (!(*(u16 *)hitObj & 0x85U)) {
                 u8 *joint = *(u8 **)(hitObj + 8);
@@ -457,16 +458,12 @@ void * hitCheckAttr(u32 attr, f32 * outX, f32 * outY, f32 * outZ, f32 * outDist,
     start.x = (f32)x;
     start.y = (f32)y;
     start.z = (f32)z;
+    check.start = start;
     dir.x = (f32)dx;
     dir.y = (f32)dy;
     dir.z = (f32)dz;
+    check.dir = dir;
     check.attr = attr;
-    check.start.x = (f32)x;
-    check.start.y = (f32)y;
-    check.start.z = (f32)z;
-    check.dir.x = (f32)dx;
-    check.dir.y = (f32)dy;
-    check.dir.z = (f32)dz;
     check.dist = *outDist;
     ret = hitCheckVecFilter(&check, (void *)chkFilterAttr);
     if (ret == NULL) {
@@ -510,27 +507,25 @@ s32 func_8006ef1c(u8 * check, u8 * obj) {
 void hitMain(void) {
     u8 * entry;
     u8 * work = mapGetWork();
-    s32 updated;
+    s32 j;
     s32 i;
     u8 * anm;
-    s32 j;
-    u8 * anmList;
-    u8 * hitObj;
+    s32 updated;
     u8 * item;
     s32 k;
     func_8006f710();
     entry = work;
-    for (i = 0; i < *(s32 *)work; i++, entry += 0x1a4) {
+    for (i = 0; i < *(s32 *)work; entry += 0x1a4, i++) {
         anm = *(u8 **)(entry + 0x194);
-        j = 0;
         updated = 0;
+        j = 0;
         for (; j < *(s32 *)(entry + 0x190); j++, anm += 0x28) {
             u16 flags = *(u16 *)anm;
-            anmList = *(u8 **)(*(u8 **)(anm + 0x18) + 0xc);
+            u8 * anmList = *(u8 **)(*(u8 **)(anm + 0x18) + 0xc);
             if ((flags & 1U) && (!(flags & 2U) || !(flags & 0x1000U)) && anmList != NULL) {
                 item = anmList;
-                for (k = 0; k < *(s32 *)anmList; k++, item += 4) {
-                    hitObj = hitNameToPtr(**(const char ***)(item + 4));
+                for (k = 0; k < *(s32 *)anmList; item += 4, k++) {
+                    u8 * hitObj = hitNameToPtr(**(const char ***)(item + 4));
                     if (hitObj != NULL) {
                         mapCalcAnimMatrix(hitObj + 0x6c, hitObj + 0x3c, anm, *(void **)(item + 4));
                         *(u16 *)hitObj |= 0x50U;
@@ -576,7 +571,7 @@ void hitReCalcMatrix2(void * objPtr, const void * parentMtx, s32 force) {
         }
         PSMTXMultVec(obj + 0xc, obj + 0xcc, obj + 0xf0);
         hitCalcVtxPosition(obj);
-        *(u16 *)obj &= (u16)~0x40U;
+        *(u16 *)obj &= ~0x40U;
         if (*(u8 **)(obj + 0x108) != NULL) {
             hitReCalcMatrix2(*(u8 **)(obj + 0x108), obj + 0xc, 1);
         }
@@ -858,13 +853,24 @@ extern const char lbl_80328598[];
 u8 *hitEntryMOBJ(void *joint, const void *mtx);
 u8 *hitEntrySub(void *joint, u8 *parent, const void *mtx, s32 noSiblings, s32 arg4);
 
-static inline u8 *_hitEntrySubOnce(void *joint, u8 *parent, const void *mtx, s32 noSiblings, s32 arg4) {
+static inline u8 *_hitEntrySubL1(void *joint, u8 *parent, const void *mtx, s32 noSiblings, s32 arg4) {
     u8 *hit = _hitEnt(joint, parent, mtx, arg4);
     if (*(void **)((u8 *)joint + 0xc) != NULL) {
         *(u8 **)(hit + 0x108) = hitEntrySub(*(void **)((u8 *)joint + 0xc), hit, hit + 0xc, 0, arg4);
     }
     if (!noSiblings && *(void **)((u8 *)joint + 0x10) != NULL) {
         *(u8 **)(hit + 0x10c) = hitEntrySub(*(void **)((u8 *)joint + 0x10), parent, mtx, 0, arg4);
+    }
+    return hit;
+}
+
+static inline u8 *_hitEntrySubOnce(void *joint, u8 *parent, const void *mtx, s32 noSiblings, s32 arg4) {
+    u8 *hit = _hitEnt(joint, parent, mtx, arg4);
+    if (*(void **)((u8 *)joint + 0xc) != NULL) {
+        *(u8 **)(hit + 0x108) = _hitEntrySubL1(*(void **)((u8 *)joint + 0xc), hit, hit + 0xc, 0, arg4);
+    }
+    if (!noSiblings && *(void **)((u8 *)joint + 0x10) != NULL) {
+        *(u8 **)(hit + 0x10c) = _hitEntrySubL1(*(void **)((u8 *)joint + 0x10), parent, mtx, 0, arg4);
     }
     return hit;
 }
@@ -887,17 +893,71 @@ u8 *hitEntryMOBJ(void *joint, const void *mtx) {
             __assert2(lbl_80328598, 0x134, lbl_80328598 + 0x61, lbl_80328598 + 0xb5);
         }
     }
-    return _hitEntrySubOnce(joint, NULL, mtx, 1, 0);
+    {
+        u8 *hit = _hitEnt(joint, NULL, mtx, 0);
+        if (*(void **)((u8 *)joint + 0xc) != NULL) {
+            *(u8 **)(hit + 0x108) = _hitEntrySubOnce(*(void **)((u8 *)joint + 0xc), hit, hit + 0xc, 0, 0);
+        }
+        return hit;
+    }
 }
 
 #pragma dont_inline on
 u8 *hitEntrySub(void *joint, u8 *parent, const void *mtx, s32 noSiblings, s32 arg4) {
     u8 *hit = _hitEnt(joint, parent, mtx, arg4);
     if (*(void **)((u8 *)joint + 0xc) != NULL) {
-        *(u8 **)(hit + 0x108) = _hitEntrySubOnce(*(void **)((u8 *)joint + 0xc), hit, hit + 0xc, 0, arg4);
+        u8 *j1 = *(u8 **)((u8 *)joint + 0xc);
+        u8 *h1 = _hitEnt(j1, hit, hit + 0xc, arg4);
+        if (*(void **)(j1 + 0xc) != NULL) {
+            u8 *j2 = *(u8 **)(j1 + 0xc);
+            u8 *h2 = _hitEnt(j2, h1, h1 + 0xc, arg4);
+            if (*(void **)(j2 + 0xc) != NULL) {
+                *(u8 **)(h2 + 0x108) = hitEntrySub(*(void **)(j2 + 0xc), h2, h2 + 0xc, 0, arg4);
+            }
+            if (*(void **)(j2 + 0x10) != NULL) {
+                *(u8 **)(h2 + 0x10c) = hitEntrySub(*(void **)(j2 + 0x10), h1, h1 + 0xc, 0, arg4);
+            }
+            *(u8 **)(h1 + 0x108) = h2;
+        }
+        if (*(void **)(j1 + 0x10) != NULL) {
+            u8 *j2 = *(u8 **)(j1 + 0x10);
+            u8 *h2 = _hitEnt(j2, hit, hit + 0xc, arg4);
+            if (*(void **)(j2 + 0xc) != NULL) {
+                *(u8 **)(h2 + 0x108) = hitEntrySub(*(void **)(j2 + 0xc), h2, h2 + 0xc, 0, arg4);
+            }
+            if (*(void **)(j2 + 0x10) != NULL) {
+                *(u8 **)(h2 + 0x10c) = hitEntrySub(*(void **)(j2 + 0x10), hit, hit + 0xc, 0, arg4);
+            }
+            *(u8 **)(h1 + 0x10c) = h2;
+        }
+        *(u8 **)(hit + 0x108) = h1;
     }
     if (!noSiblings && *(void **)((u8 *)joint + 0x10) != NULL) {
-        *(u8 **)(hit + 0x10c) = _hitEntrySubOnce(*(void **)((u8 *)joint + 0x10), parent, mtx, 0, arg4);
+        u8 *j1 = *(u8 **)((u8 *)joint + 0x10);
+        u8 *h1 = _hitEnt(j1, parent, mtx, arg4);
+        if (*(void **)(j1 + 0xc) != NULL) {
+            u8 *j2 = *(u8 **)(j1 + 0xc);
+            u8 *h2 = _hitEnt(j2, h1, h1 + 0xc, arg4);
+            if (*(void **)(j2 + 0xc) != NULL) {
+                *(u8 **)(h2 + 0x108) = hitEntrySub(*(void **)(j2 + 0xc), h2, h2 + 0xc, 0, arg4);
+            }
+            if (*(void **)(j2 + 0x10) != NULL) {
+                *(u8 **)(h2 + 0x10c) = hitEntrySub(*(void **)(j2 + 0x10), h1, h1 + 0xc, 0, arg4);
+            }
+            *(u8 **)(h1 + 0x108) = h2;
+        }
+        if (*(void **)(j1 + 0x10) != NULL) {
+            u8 *j2 = *(u8 **)(j1 + 0x10);
+            u8 *h2 = _hitEnt(j2, parent, mtx, arg4);
+            if (*(void **)(j2 + 0xc) != NULL) {
+                *(u8 **)(h2 + 0x108) = hitEntrySub(*(void **)(j2 + 0xc), h2, h2 + 0xc, 0, arg4);
+            }
+            if (*(void **)(j2 + 0x10) != NULL) {
+                *(u8 **)(h2 + 0x10c) = hitEntrySub(*(void **)(j2 + 0x10), parent, mtx, 0, arg4);
+            }
+            *(u8 **)(h1 + 0x10c) = h2;
+        }
+        *(u8 **)(hit + 0x10c) = h1;
     }
     return hit;
 }
@@ -1012,21 +1072,24 @@ typedef s32 (*HitFilterCb)(void *ctx, u8 *obj);
 
 s32 func_80071f44(HitFilterCb cb, s32 is3d, f32 x, f32 y, f32 z, f32 radius, u8 **outArr, s32 maxOut);
 s32 func_80071f44(HitFilterCb cb, s32 is3d, f32 x, f32 y, f32 z, f32 radius, u8 **outArr, s32 maxOut) {
+    u8 *entry;
     u8 *mw = mapGetWork();
     u8 ctx[0x50];
     Vec3 pos;
     Vec3 tmp;
-    s32 count;
     u32 mask;
-    s32 i, j;
-    u8 *entry;
+    s32 i;
+    s32 j;
+    u8 *pctx;
+    s32 count;
     pos.x = x;
     pos.y = y;
     pos.z = z;
+    pctx = ctx;
     count = 0;
     mask = is3d ? 0x40000000U : 0x20000000U;
     entry = mw;
-    for (i = 0; i < *(s32 *)(mw + 0); i++, entry += 0x1a4) {
+    for (i = 0; i < *(s32 *)(mw + 0); entry += 0x1a4, i++) {
         u8 *obj = *(u8 **)(entry + 0x18c);
         for (j = 0; j < *(s32 *)(entry + 0x188); j++, obj += 0x114) {
             f32 dist, objRad;
@@ -1044,14 +1107,14 @@ s32 func_80071f44(HitFilterCb cb, s32 is3d, f32 x, f32 y, f32 z, f32 radius, u8 
                 tmp.z = tmp.z - *(f32 *)(obj + 0xf8);
                 objRad = (f32)sqrt(tmp.x * tmp.x + tmp.y * tmp.y);
             } else {
-                f32 dx = pos.x - *(f32 *)(obj + 0xf0);
-                f32 dy = pos.y - *(f32 *)(obj + 0xf4);
-                f32 dz = pos.z - *(f32 *)(obj + 0xf8);
-                dist = (f32)sqrt(dx * dx + dy * dy + dz * dz);
+                dist = (f32)sqrt(
+                    (pos.x - *(f32 *)(obj + 0xf0)) * (pos.x - *(f32 *)(obj + 0xf0)) +
+                    (pos.y - *(f32 *)(obj + 0xf4)) * (pos.y - *(f32 *)(obj + 0xf4)) +
+                    (pos.z - *(f32 *)(obj + 0xf8)) * (pos.z - *(f32 *)(obj + 0xf8)));
                 objRad = *(f32 *)(obj + 0xfc);
             }
             if (dist > radius + objRad) continue;
-            if (cb != NULL && !cb(ctx, obj)) continue;
+            if (cb != NULL && !cb(pctx, obj)) continue;
             if (count < maxOut) {
                 *outArr++ = obj;
                 count++;
@@ -1116,21 +1179,25 @@ s32 func_8006e400(u8 *chk, u8 *tri) {
 
 u8 *func_8006f47c(HitFilterCb cb, void *dir, s32 is2d, f32 x, f32 y, f32 z, f32 radius);
 u8 *func_8006f47c(HitFilterCb cb, void *dir, s32 is2d, f32 x, f32 y, f32 z, f32 radius) {
+    u8 *entry;
     u8 *mw = mapGetWork();
     u8 ctx[0x48];
     Vec3 pos;
     Vec3 tmp;
     f32 bestDist = -1.0f;
+    s32 i;
+    s32 j;
+    s32 bestObj;
     s32 bestEntry;
-    s32 bestObj = -1;
-    s32 i, j;
-    u8 *entry;
+    u8 *pctx;
     pos.x = x;
     pos.y = y;
     pos.z = z;
+    pctx = ctx;
     *(u32 *)(ctx + 4) = is2d ? 0x20000000U : 0x40000000U;
     entry = mw;
-    for (i = 0; i < *(s32 *)(mw + 0); i++, entry += 0x1a4) {
+    bestObj = -1;
+    for (i = 0; i < *(s32 *)(mw + 0); entry += 0x1a4, i++) {
         u8 *obj = *(u8 **)(entry + 0x18c);
         for (j = 0; j < *(s32 *)(entry + 0x188); j++, obj += 0x114) {
             f32 dist, objRad;
@@ -1148,19 +1215,20 @@ u8 *func_8006f47c(HitFilterCb cb, void *dir, s32 is2d, f32 x, f32 y, f32 z, f32 
                 tmp.z = tmp.z - *(f32 *)(obj + 0xf8);
                 objRad = (f32)sqrt(tmp.x * tmp.x + tmp.y * tmp.y);
             } else {
-                f32 dx = pos.x - *(f32 *)(obj + 0xf0);
-                f32 dy = pos.y - *(f32 *)(obj + 0xf4);
-                f32 dz = pos.z - *(f32 *)(obj + 0xf8);
-                dist = (f32)sqrt(dx * dx + dy * dy + dz * dz);
+                dist = (f32)sqrt(
+                    (pos.x - *(f32 *)(obj + 0xf0)) * (pos.x - *(f32 *)(obj + 0xf0)) +
+                    (pos.y - *(f32 *)(obj + 0xf4)) * (pos.y - *(f32 *)(obj + 0xf4)) +
+                    (pos.z - *(f32 *)(obj + 0xf8)) * (pos.z - *(f32 *)(obj + 0xf8)));
                 objRad = *(f32 *)(obj + 0xfc);
             }
             if (dist > radius + objRad) continue;
-            if (cb != NULL && !cb(ctx, obj)) continue;
-            if (bestDist >= 0.0f && bestDist <= dist) continue;
-            if (func_8006f128(obj, &pos, dir, radius)) {
-                bestDist = dist;
-                bestObj = j;
-                bestEntry = i;
+            if (cb != NULL && !cb(pctx, obj)) continue;
+            if (bestDist < 0.0f || bestDist > dist) {
+                if (func_8006f128(obj, &pos, dir, radius)) {
+                    bestDist = dist;
+                    bestObj = j;
+                    bestEntry = i;
+                }
             }
         }
     }
@@ -1495,19 +1563,20 @@ u8 *_hitEnt(void *jointPtr, u8 *parent, const void *mtx, s32 mapId) {
             u8 pad8[8];
             HitDispList dls[1];
         } HitMesh1;
-        total = 0;
-        for (j = 0; j < *(s32 *)(*(u8 **)(obj + 8) + 0x5c); j++) {
-            HitMesh0 *mesh = *(HitMesh0 **)(*(u8 **)(obj + 8) + 0x64 + j * 8);
-            if (mesh != NULL) {
-                if (mesh->isDispList == 0) {
-                    for (i = 0; i < mesh->count; i++) {
-                        total += (s32)mesh->polys[i][0] - 2;
-                    }
-                } else {
-                    HitMesh1 *m1 = (HitMesh1 *)mesh;
-                    for (k = 0; k < m1->count; k++) {
-                        total += (s32)*(u16 *)(m1->dls[k].dl + 1) - 2;
-                    }
+        for (total = 0, k = 0; k < *(s32 *)(*(u8 **)(obj + 8) + 0x5c); k++) {
+            HitMesh0 *mesh = *(HitMesh0 **)(*(u8 **)(obj + 8) + 0x64 + k * 8);
+            if (mesh == NULL) {
+                continue;
+            }
+            if (mesh->isDispList == 0) {
+                for (j = 0; j < mesh->count; j++) {
+                    total += (s32)mesh->polys[j][0] - 2;
+                }
+            } else {
+                HitMesh1 *m1 = (HitMesh1 *)mesh;
+                for (i = 0; i < m1->count; i++) {
+                    j = (s32)m1->dls[i].dl;
+                    total += (s32)*(u16 *)((u8 *)j + 1) - 2;
                 }
             }
         }

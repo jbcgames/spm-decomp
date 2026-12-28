@@ -157,11 +157,11 @@ s32 evt_door_flag_onoff(EvtEntry * entry, bool firstRun)
     s32 cmd = *args;
     if (cmd == 0)
     {
-        wp->flags &= ~(u16) args[1];
+        wp->flags &= ~args[1];
     }
     else if (cmd == 1)
     {
-        wp->flags |= (u16) args[1];
+        wp->flags |= args[1];
     }
     else if (cmd == 2)
     {
@@ -457,10 +457,9 @@ s32 func_800e1934(EvtEntry * entry, bool firstRun)
         mp = marioGetPtr();
         if (mp != NULL)
         {
-            u8 * mpPtr = (u8 *)mp;
-            for (i = 0; i < 5; i++, mpPtr += 4)
+            for (i = 0; i < 5; i++)
             {
-                s32 id = *(s32 *)(mpPtr + 0x24c);
+                s32 id = *(s32 *)((u8 *)mp + i * 4 + 0x24c);
                 if (id != -1)
                     ((void (*)(s32, s32))animPoseSetFlagF0On)(id, 0x20000000);
             }
@@ -472,7 +471,7 @@ s32 func_800e1934(EvtEntry * entry, bool firstRun)
         s32 nFairies = fairyGetNum();
         {
             FairyEntry * fp = fairies;
-            for (s32 i = 0; i < nFairies; i++, fp++)
+            for (i = 0; i < nFairies; i++, fp++)
             {
                 s32 id = *(s32 *)((u8 *)fp + 0xc);
                 if (id != -1)
@@ -524,13 +523,12 @@ s32 func_800e1934(EvtEntry * entry, bool firstRun)
     }
     else
     {
-        MarioWork * mp = marioGetPtr();
+        mp = marioGetPtr();
         if (mp != NULL)
         {
-            u8 * mpPtr = (u8 *)mp;
-            for (s32 i = 0; i < 5; i++, mpPtr += 4)
+            for (i = 0; i < 5; i++)
             {
-                s32 id = *(s32 *)(mpPtr + 0x24c);
+                s32 id = *(s32 *)((u8 *)mp + i * 4 + 0x24c);
                 if (id != -1)
                     ((void (*)(s32, s32))animPoseSetFlagF0Off)(id, 0x20000000);
             }
@@ -542,7 +540,7 @@ s32 func_800e1934(EvtEntry * entry, bool firstRun)
         s32 nFairies = fairyGetNum();
         {
             FairyEntry * fp = fairies;
-            for (s32 i = 0; i < nFairies; i++, fp++)
+            for (i = 0; i < nFairies; i++, fp++)
             {
                 s32 id = *(s32 *)((u8 *)fp + 0xc);
                 if (id != -1)
@@ -1010,29 +1008,31 @@ s32 evt_door_enable_disable_door_desc(EvtEntry * entry, bool firstRun)
         u32 mask = 1U << i;
         if (wp->doorActiveMask & mask)
             return EVT_RET_CONTINUE;
-        DoorDesc * cur = &wp->doorDescs[i];
+        void * cur[13];
+        DoorDesc * desc = &wp->doorDescs[i];
+        cur[0] = desc;
         u32 flags = 5;
-        if (cur->flags & 2)
+        if (desc->flags & 2)
             flags |= 0x4000;
         s32 j = 0;
-        if (cur->closeCase1Name != NULL)
+        if (desc->closeCase1Name != NULL)
         {
-            wp->doorCaseIds[i][j] = func_800e0d78(flags, 1, cur->closeCase1Name, 0, (EvtScriptCode *)lbl_80411fc8, &cur);
+            wp->doorCaseIds[i][j] = func_800e0d78(flags, 1, desc->closeCase1Name, 0, (EvtScriptCode *)lbl_80411fc8, cur);
             j++;
         }
-        if (cur->openCase1Name != NULL)
+        if (desc->openCase1Name != NULL)
         {
-            wp->doorCaseIds[i][j] = func_800e0d78(flags, 1, cur->openCase1Name, 0, (EvtScriptCode *)lbl_80411060, &cur);
+            wp->doorCaseIds[i][j] = func_800e0d78(flags, 1, desc->openCase1Name, 0, (EvtScriptCode *)lbl_80411060, cur);
             j++;
         }
-        if (cur->closeCase2Name != NULL)
+        if (desc->closeCase2Name != NULL)
         {
-            wp->doorCaseIds[i][j] = func_800e0d78(flags, 1, cur->closeCase2Name, 0, (EvtScriptCode *)lbl_80411fc8, &cur);
+            wp->doorCaseIds[i][j] = func_800e0d78(flags, 1, desc->closeCase2Name, 0, (EvtScriptCode *)lbl_80411fc8, cur);
             j++;
         }
-        if (cur->openCase2Name != NULL)
+        if (desc->openCase2Name != NULL)
         {
-            wp->doorCaseIds[i][j] = func_800e0d78(flags, 1, cur->openCase2Name, 0, (EvtScriptCode *)lbl_80411060, &cur);
+            wp->doorCaseIds[i][j] = func_800e0d78(flags, 1, desc->openCase2Name, 0, (EvtScriptCode *)lbl_80411060, cur);
         }
         wp->doorActiveMask |= mask;
     }
@@ -1325,7 +1325,8 @@ s32 evt_door_set_dokan_descs(EvtEntry * entry, bool firstRun)
     {
         if ((descs->flags & 1) || (descs->flags & 4))
             continue;
-        DokanDesc * cur = descs;
+        void * cur[13];
+        cur[0] = descs;
         EvtScriptCode * script;
         u32 flags;
         if (descs->mapName != NULL && descs->destMapName != NULL && strcmp(descs->mapName, descs->destMapName) != 0)

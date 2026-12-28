@@ -414,7 +414,6 @@ extern u8 *pouchGetPixlInfo(s32);
 extern u8 itemDataTable[];
 typedef struct {
     u8 unk0;
-    u8 pad[3];
     s32 itemId;
     u8 *info;
 } PixlTabEntry;
@@ -423,7 +422,7 @@ void initPixlTab(s32 arg0);
 
 void initPixlTab(s32 arg0) {
     u8 *tab = (u8 *)lbl_805ae0f8 + 0x64;
-    s32 i, j, selId, top, maxTop;
+    s32 i, j, selId, maxTop;
     memset(tab, 0, 0x20);
     *(void **)tab = __memAlloc(1, 0xcc);
     memset(*(void **)tab, 0, 0xcc);
@@ -444,12 +443,11 @@ void initPixlTab(s32 arg0) {
     selId = ((PixlTabEntry *)(*(void **)tab))[*(s32 *)(tab + 8)].itemId;
     for (i = 0; i < *(s32 *)(tab + 4) - 1; i++) {
         for (j = i + 1; j < *(s32 *)(tab + 4); j++) {
-            PixlTabEntry *arr = (PixlTabEntry *)(*(void **)tab);
-            if (*(u16 *)(itemDataTable + arr[i].itemId * 0x2c + 0x2a) >
-                *(u16 *)(itemDataTable + arr[j].itemId * 0x2c + 0x2a)) {
-                PixlTabEntry tmp = arr[i];
-                arr[i] = arr[j];
-                arr[j] = tmp;
+            if (*(u16 *)(itemDataTable + ((PixlTabEntry *)(*(void **)tab))[i].itemId * 0x2c + 0x2a) >
+                *(u16 *)(itemDataTable + ((PixlTabEntry *)(*(void **)tab))[j].itemId * 0x2c + 0x2a)) {
+                PixlTabEntry tmp = ((PixlTabEntry *)(*(void **)tab))[i];
+                ((PixlTabEntry *)(*(void **)tab))[i] = ((PixlTabEntry *)(*(void **)tab))[j];
+                ((PixlTabEntry *)(*(void **)tab))[j] = tmp;
             }
         }
     }
@@ -459,11 +457,7 @@ void initPixlTab(s32 arg0) {
         }
     }
     *(s32 *)(tab + 8) = i;
-    top = i - 5;
-    if (top < 0) {
-        top = 0;
-    }
-    *(s32 *)(tab + 0xc) = top;
+    *(s32 *)(tab + 0xc) = (i > 5) ? i - 5 : 0;
     maxTop = *(s32 *)(tab + 4) - 8;
     if (maxTop > 0) {
         if (*(s32 *)(tab + 0xc) > maxTop) {
@@ -595,12 +589,11 @@ void func_80198874(void *winPtr, TabWork *tabPtr) {
     u32 sx, sy, sw, sh;
     CpGXColor textCol = {0, 0, 0, 255};
     CpGXColor iconCol = {255, 255, 255, 255};
-    CpGXColor fogCol = {255, 255, 255, 255};
     s32 i;
 
     textCol.a = (u8)*(s32 *)(win + 0x34);
     iconCol.a = (u8)*(s32 *)(win + 0x34);
-    GXSetFog(0, 0.0f, 0.0f, 0.0f, 0.0f, fogCol);
+    GXSetFog(0, 0.0f, 0.0f, 0.0f, 0.0f, (CpGXColor){255, 255, 255, 255});
     GXGetScissor(&sx, &sy, &sw, &sh);
     if (tab != (u8 *)lbl_805ae0f8 + 0x44) {
         func_80193888(
@@ -615,7 +608,6 @@ void func_80198874(void *winPtr, TabWork *tabPtr) {
         const char *msg = msgSearch(*(const char **)(item + 0x10));
         f32 y = *(f32 *)(tab + 0x10) + ((((*(f32 *)(win + 8) - 12.0f) - 20.0f) - 12.0f) - 25.0f * (f32)i) - 14.0f;
         f32 xOff, yOff;
-        u16 w;
         f32 maxW;
 
         marioGetPtr();
@@ -627,7 +619,7 @@ void func_80198874(void *winPtr, TabWork *tabPtr) {
         if (*(s32 *)(*(u8 **)tab + i * 0xc + 4) == 0xdb) {
             yOff = -3.0f;
         }
-        if (y - 32.0f > *(f32 *)(win + 8) || 32.0f + y < *(f32 *)(win + 8) - *(f32 *)(win + 0x10)) {
+        if (*(f32 *)(win + 8) < y - 32.0f || *(f32 *)(win + 8) - *(f32 *)(win + 0x10) > 32.0f + y) {
             continue;
         }
         if (*(u8 *)(*(u8 **)tab + i * 0xc) == 0) {
@@ -663,12 +655,14 @@ void func_80198874(void *winPtr, TabWork *tabPtr) {
         PSMTXTrans(mtx1, 45.0f + *(f32 *)(win + 4) + xOff,
                    yOff + (*(f32 *)(tab + 0x10) + (((*(f32 *)(win + 8) - 12.0f) - 20.0f) - 25.0f * (f32)i)),
                    0.0f);
-        w = FontGetMessageWidth(msg);
-        maxW = (*(f32 *)(win + 0xc) - 45.0f) - 10.0f;
-        if (maxW < (f32)w) {
-            PSMTXScale(mtx2, maxW / (f32)w, 1.0f, 1.0f);
-        } else {
-            PSMTXScale(mtx2, 1.0f, 1.0f, 1.0f);
+        {
+            f32 width = (f32)FontGetMessageWidth(msg);
+            maxW = (*(f32 *)(win + 0xc) - 45.0f) - 10.0f;
+            if (width > maxW) {
+                PSMTXScale(mtx2, maxW / width, 1.0f, 1.0f);
+            } else {
+                PSMTXScale(mtx2, 1.0f, 1.0f, 1.0f);
+            }
         }
         PSMTXConcat(mtx1, mtx2, mtx1);
         FontDrawStart();

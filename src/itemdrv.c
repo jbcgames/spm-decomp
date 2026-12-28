@@ -31,7 +31,7 @@ void func_8007dd50(void);
 void itemReInit(void);
 void func_80077c48(void);
 void func_80077c90(void);
-s32 itemCheckForId(s32 id);
+s32 itemCheckForType(s32 id);
 f32 func_8007d868(u8 *item);
 void itemInit(void);
 void func_80077724(s32 camId, u8 *item);
@@ -80,7 +80,7 @@ void func_80077c90(void) {
     }
 }
 
-s32 itemCheckForId(s32 id) {
+s32 itemCheckForType(s32 id) {
     s32 i;
     u8 *wp = lbl_805adfe0;
     s32 n = *(s32 *)wp;
@@ -129,10 +129,12 @@ void func_80077724(s32 camId, u8 *item) {
 }
 
 u8 *itemNameToPtr(const char *name) {
-    s32 i;
     u8 *wp = lbl_805adfe0;
-    u8 *entry = *(u8 **)(wp + 4);
-    s32 n = *(s32 *)wp;
+    s32 n;
+    u8 *entry;
+    s32 i;
+    entry = *(u8 **)(wp + 4);
+    n = *(s32 *)wp;
     for (i = 0; i < n; i++, entry += 0x88) {
         if ((*(u32 *)entry & 1U) && strcmp((const char *)(entry + 4), name) == 0) {
             break;
@@ -160,9 +162,9 @@ void itemSetAnim(const char *name, const char *anim) {
 }
 
 void itemDelete(const char *name) {
+    s32 n;
     u8 *wp;
     u8 *entry;
-    s32 n;
     s32 i;
     wp = lbl_805adfe0;
     entry = *(u8 **)(wp + 4);
@@ -184,8 +186,9 @@ void itemDelete(const char *name) {
 }
 
 s32 func_8007be24(u8 *a, u8 *b) {
+    u32 both;
     u32 fb = *(u32 *)(b + 4);
-    u32 both = fb & *(u32 *)(a + 4);
+    both = fb & *(u32 *)(a + 4);
     if (both & 0x60000000U) {
         return 0;
     }
@@ -213,19 +216,15 @@ s32 func_8007be24(u8 *a, u8 *b) {
             return 0;
         }
     }
-    return __fabs(*(f32 *)(a + 0xc) - *(f32 *)(b + 0xf0)) <= 100.0f;
+    return !(__fabsf(*(f32 *)(a + 0xc) - *(f32 *)(b + 0xf0)) > 100.0f);
 }
 
 void func_8007e0e4(u8 *item) {
     if (*(u32 *)item & 0x00004000U) {
-        u8 **holder;
-        u8 *wp = lbl_805adfe0;
-        holder = *(u8 ***)(wp + 0x6c);
-        if (holder != NULL) {
-            s32 n;
-            u8 *p = *holder;
+        if (*(u8 ***)(lbl_805adfe0 + 0x6c) != NULL) {
+            u8 *p = **(u8 ***)(lbl_805adfe0 + 0x6c);
+            s32 n = *(s32 *)(lbl_805adfe0 + 0x70);
             s32 i;
-            n = *(s32 *)(wp + 0x70);
             for (i = 0; i < n; i++, p += 0x1c) {
                 if (*p != 0) {
                     u8 *it = *(u8 **)(p + 0x18);
@@ -315,11 +314,10 @@ void func_8007dc24(void);
 void func_8007d684(u8 * item);
 
 void func_8007d568(u8 * item) {
-    s32 i;
-    u8 * p;
     *(u32 *)item = (*(u32 *)item | 8U) & ~0x00040000U;
     if (camCheck3d(5) == 0) {
-        p = *(u8 **)(lbl_805adfe0 + 4);
+        u8 * p = *(u8 **)(lbl_805adfe0 + 4);
+        s32 i;
         for (i = 0; i < *(s32 *)lbl_805adfe0; i++, p += 0x88) {
             if ((*(u32 *)p & 1U) && (*(u32 *)p & 0x00800000U)) {
                 s32 sw = *(s32 *)(p + 0x2c);
@@ -929,7 +927,6 @@ typedef struct ItemRay {
     f32 dist;
     f32 outDist;
     void *hitPtr;
-    u32 pad;
 } ItemRay;
 
 void *func_8007bee4(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 *outAngle, f32 dx, f32 dz, f32 angle) {
@@ -937,7 +934,8 @@ void *func_8007bee4(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 *outAngle, f3
     f32 w = 0.8f * h;
     f32 rotDeg;
     ItemMtx34 mtx;
-    ItemVec3 vIn;
+    ItemVec3 hitPos;
+    ItemVec3 tmpVec;
     ItemVec3 vRot;
     ItemVec3 vNorm;
     u32 mask;
@@ -948,7 +946,6 @@ void *func_8007bee4(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 *outAngle, f3
     s32 denom = 2;
     void *hitPtr;
     f32 minDist;
-    ItemVec3 hitPos;
     s32 hitIdx;
 
     *outX = *(f32 *)(item + 0x14);
@@ -973,12 +970,12 @@ void *func_8007bee4(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 *outAngle, f3
     }
 
     PSMTXRotRad(mtx, 'z', 0.017453292f * rotDeg);
-    vIn.x = 0.0f;
-    vIn.y = 0.0f;
-    vIn.z = 0.0f;
-    vIn.x = dx;
-    vIn.z = dz;
-    PSMTXMultVec(mtx, &vIn, &vRot);
+    {
+        ItemVec3 vIn = {0.0f, 0.0f, 0.0f};
+        vIn.x = dx;
+        vIn.z = dz;
+        PSMTXMultVec(mtx, &vIn, &vRot);
+    }
     PSVECNormalize(&vRot, &vNorm);
 
     if (camCheck3d(5)) {
@@ -994,19 +991,15 @@ void *func_8007bee4(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 *outAngle, f3
     dist += w * 0.5f;
 
     for (i = 0; i < 3; i++) {
-        ItemVec3 off;
-        ItemVec3 offRot;
+        ItemVec3 off = {0.0f, 0.0f, 0.0f};
         ItemVec3 base;
-        off.x = 0.0f;
-        off.y = 0.0f;
-        off.z = 0.0f;
         off.y = (f32)i * (h / (f32)denom) + 0.01f;
-        offRot = off;
-        PSMTXMultVec(mtx, &offRot, &offRot);
+        tmpVec = off;
+        PSMTXMultVec(mtx, &tmpVec, &tmpVec);
         base.x = *(f32 *)(item + 0x14);
         base.y = *(f32 *)(item + 0x18);
         base.z = *(f32 *)(item + 0x1c);
-        PSVECAdd(&offRot, &base, &rays[i].pos);
+        PSVECAdd(&tmpVec, &base, &rays[i].pos);
         rays[i].f0 = 0;
         rays[i].f4 = mask;
         rays[i].dir = vNorm;
@@ -1017,19 +1010,19 @@ void *func_8007bee4(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 *outAngle, f3
 
     hitPtr = NULL;
     minDist = 10000.0f;
-    if (rays[0].hitPtr != NULL && rays[0].outDist < minDist) {
-        minDist = rays[0].outDist;
+    if (rays[0].hitPtr != NULL && minDist > rays[0].dist) {
+        minDist = rays[0].dist;
         hitPtr = rays[0].hitPtr;
         hitPos = rays[0].hitPos;
         hitIdx = 0;
     }
-    if (rays[1].hitPtr != NULL && rays[1].outDist < minDist) {
-        minDist = rays[1].outDist;
+    if (rays[1].hitPtr != NULL && minDist > rays[1].dist) {
+        minDist = rays[1].dist;
         hitPtr = rays[1].hitPtr;
         hitPos = rays[1].hitPos;
         hitIdx = 1;
     }
-    if (rays[2].hitPtr != NULL && rays[2].outDist < minDist) {
+    if (rays[2].hitPtr != NULL && minDist > rays[2].dist) {
         hitPtr = rays[2].hitPtr;
         hitPos = rays[2].hitPos;
         hitIdx = 2;
@@ -1037,16 +1030,15 @@ void *func_8007bee4(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 *outAngle, f3
 
     if (hitPtr != NULL) {
         ItemVec3 corr;
-        ItemVec3 corrRot;
         *outAngle = reviseAngle(angle + 180.0f);
         corr.x = (w * 0.5f) * (f32)sin(0.017453292f * *outAngle);
         corr.y = -((f32)hitIdx * (h / (f32)denom) + 0.01f);
-        corr.z = (w * 0.5f) * -(f32)cos(0.017453292f * *outAngle);
-        corrRot = corr;
-        PSMTXMultVec(mtx, &corrRot, &corrRot);
-        *outX = hitPos.x + corrRot.x;
-        *outY = hitPos.y + corrRot.y;
-        *outZ = hitPos.z + corrRot.z;
+        corr.z = -(f32)cos(0.017453292f * *outAngle) * (w * 0.5f);
+        tmpVec = corr;
+        PSMTXMultVec(mtx, &tmpVec, &tmpVec);
+        *outX = hitPos.x + tmpVec.x;
+        *outY = hitPos.y + tmpVec.y;
+        *outZ = hitPos.z + tmpVec.z;
         return hitPtr;
     }
 
@@ -1153,7 +1145,7 @@ void func_8007a598(u8 *win) {
     u8 *item = *(u8 **)(win + 0x2c);
     s16 type = *(s16 *)(item + 0x10);
     const char *name = msgSearch(*(const char **)(itemDataTable + type * 0x2c + 0x10));
-    u16 width;
+    s32 width;
 
     type = *(s16 *)(item + 0x10);
     if (type >= 0x11a && type < 0x21a) {
@@ -1168,9 +1160,9 @@ void func_8007a598(u8 *win) {
     }
 
     width = FontGetMessageWidthLine(buf, &lines);
-    if ((s32)width + 0x14 > *(s32 *)(win + 0x20)) {
-        *(s32 *)(win + 0x20) = (s32)width + 0x14;
-        *(s32 *)(win + 0x18) = -((s32)width + 0x14) / 2;
+    if (width + 0x14 > *(s32 *)(win + 0x20)) {
+        *(s32 *)(win + 0x20) = width + 0x14;
+        *(s32 *)(win + 0x18) = -(width + 0x14) / 2;
     }
     *(s32 *)(win + 0x24) = *(s32 *)(*(u8 **)(win + 0x28) + 0x18) + (s32)lines * 0x18;
     if (winMgrAction(*(s32 *)(lbl_805adfe0 + 0x10)) == 0) {
@@ -1180,7 +1172,7 @@ void func_8007a598(u8 *win) {
         col[2] = lbl_805b0102;
         col[3] = lbl_805b0103;
         FontDrawColor(col);
-        FontDrawMessage(-(s32)width / 2, *(s32 *)(win + 0x1c) - 8, buf);
+        FontDrawMessage(-width / 2, *(s32 *)(win + 0x1c) - 8, buf);
     }
 }
 
@@ -1300,8 +1292,8 @@ void func_8007de50(void) {
         }
         *(s32 *)(lbl_805adfe0 + 0x74) = animPoseEntry(lbl_80328940 + 0x2ce, 2);
         animPoseSetAnim(*(s32 *)(lbl_805adfe0 + 0x74), lbl_80328940 + 0x14c, 1);
-        animPoseMain(*(s32 *)(lbl_805adfe0 + 0x74));
     }
+    animPoseMain(*(s32 *)(lbl_805adfe0 + 0x74));
     if (*(void **)(lbl_805adfe0 + 0x6c) == NULL) {
         return;
     }
@@ -1368,21 +1360,24 @@ void func_80079df4(u8 *item) {
             pos.z = *(f32 *)(item + 0x1c);
             spsndSFXOn_3D(lbl_80328940 + 0x1b3, (f32 *)&pos);
             *(f32 *)(item + 0x38) = *(f32 *)(item + 0x18);
-            *(u32 *)item |= 0x2000U;
             *(f32 *)(item + 0x48) = 40.0f * -gravDown.y;
+            *(u32 *)item |= 0x2000U;
             break;
         }
         case 1: {
             f32 dt = (f32)ITEM_TICKS_TO_USEC(*(s64 *)(item + 0x58)) / 1000000.0f;
             (void)((f32)ITEM_TICKS_TO_USEC(*(s64 *)(item + 0x50)) / 1000000.0f);
             (void)((f32)ITEM_TICKS_TO_USEC(*(s64 *)(item + 0x50) + *(s64 *)(item + 0x58)) / 1000000.0f);
-            { f32 dy = *(f32 *)(item + 0x48) * dt; *(f32 *)(item + 0x18) += dy; }
+            {
+                f32 dy = *(f32 *)(item + 0x48) * dt;
+                *(f32 *)(item + 0x18) += dy;
+            }
             if (__fabsf(*(f32 *)(item + 0x38) - *(f32 *)(item + 0x18)) >= 25.0f) {
                 *(u16 *)(item + 0x36) = 2;
                 *(s64 *)(item + 0x50) = 0;
+                *(f32 *)(item + 0x18) = *(f32 *)(item + 0x38) + 25.0f * -gravDown.y;
                 *(f32 *)(item + 0x48) = 0.0f;
                 *(f32 *)(item + 0x3c) = 90.0f;
-                *(f32 *)(item + 0x18) = *(f32 *)(item + 0x38) + 25.0f * -gravDown.y;
                 if (*(u32 *)item & 0x00010000U) {
                     *(u32 *)item &= ~0x00010000U;
                     *(f32 *)(item + 0x3c) += 180.0f;
@@ -1438,12 +1433,14 @@ void func_80079df4(u8 *item) {
 }
 
 void *func_8007c3b8(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 vy) {
+    ItemVec3 hitPos;
+    ItemVec3 offRot;
+    ItemVec3 moveVec;
     ItemVec3 downVec = {0.0f, -1.0f, 0.0f};
     f32 w = 18.0f * *(f32 *)(item + 0x20);
     f32 h = w;
     f32 rotDeg;
     ItemMtx34 mtx;
-    ItemVec3 moveVec;
     u32 mask;
     f32 rayDist;
     ItemRay rays[3];
@@ -1451,7 +1448,6 @@ void *func_8007c3b8(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 vy) {
     s32 denom = 2;
     void *hitPtr;
     f32 minDist;
-    ItemVec3 hitPos;
 
     if (*(s16 *)(item + 0x10) == 10) {
         w = 0.8f * (18.0f * *(f32 *)(item + 0x20));
@@ -1499,15 +1495,11 @@ void *func_8007c3b8(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 vy) {
 
     rayDist = h * 0.5f + __fabsf(vy);
     for (i = 0; i < 3; i++) {
-        ItemVec3 offRot;
         rays[i].f0 = 0;
         rays[i].f4 = mask;
         if (*(u32 *)item & 0x20U) {
-            ItemVec3 off;
+            ItemVec3 off = {0.0f, 0.0f, 0.0f};
             ItemVec3 base;
-            off.x = 0.0f;
-            off.y = 0.0f;
-            off.z = 0.0f;
             off.x = -w * 0.5f + (f32)i * (w / (f32)denom);
             off.y = h * 0.5f;
             offRot = off;
@@ -1517,11 +1509,8 @@ void *func_8007c3b8(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 vy) {
             base.z = *(f32 *)(item + 0x1c);
             PSVECAdd(&offRot, &base, &rays[i].pos);
         } else {
-            ItemVec3 off;
+            ItemVec3 off = {0.0f, 0.0f, 0.0f};
             ItemVec3 base;
-            off.x = 0.0f;
-            off.y = 0.0f;
-            off.z = 0.0f;
             off.z = -w * 0.5f + (f32)i * (w / (f32)denom);
             off.y = h * 0.5f;
             offRot = off;
@@ -1540,23 +1529,16 @@ void *func_8007c3b8(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 vy) {
     hitPtr = NULL;
     minDist = 10000.0f;
     for (i = 0; i < 3; i++) {
-        if (rays[i].hitPtr != NULL && rays[i].dist < minDist) {
-            ItemVec3 offRot;
+        if (rays[i].hitPtr != NULL && minDist > rays[i].dist) {
             minDist = rays[i].dist;
             hitPtr = rays[i].hitPtr;
             hitPos = rays[i].hitPos;
             if (*(u32 *)item & 0x20U) {
-                ItemVec3 off;
-                off.x = 0.0f;
-                off.y = 0.0f;
-                off.z = 0.0f;
+                ItemVec3 off = {0.0f, 0.0f, 0.0f};
                 off.x = -w * 0.5f + (f32)i * (w / (f32)denom);
                 offRot = off;
             } else {
-                ItemVec3 off;
-                off.x = 0.0f;
-                off.y = 0.0f;
-                off.z = 0.0f;
+                ItemVec3 off = {0.0f, 0.0f, 0.0f};
                 off.z = -w * 0.5f + (f32)i * (w / (f32)denom);
                 offRot = off;
             }
@@ -1579,12 +1561,14 @@ void *func_8007c3b8(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 vy) {
 }
 
 void *func_8007c8ec(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 vy) {
+    ItemVec3 hitPos;
+    ItemVec3 offRot;
+    ItemVec3 moveVec;
     ItemVec3 downVec = {0.0f, -1.0f, 0.0f};
     f32 w = 18.0f * *(f32 *)(item + 0x20);
     f32 h = w;
     f32 rotDeg;
     ItemMtx34 mtx;
-    ItemVec3 moveVec;
     u32 mask;
     f32 rayDist;
     ItemRay rays[3];
@@ -1592,7 +1576,6 @@ void *func_8007c8ec(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 vy) {
     s32 denom = 2;
     void *hitPtr;
     f32 minDist;
-    ItemVec3 hitPos;
 
     if (*(s16 *)(item + 0x10) == 10) {
         w = 0.8f * (18.0f * *(f32 *)(item + 0x20));
@@ -1640,15 +1623,11 @@ void *func_8007c8ec(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 vy) {
 
     rayDist = h * 0.5f + __fabsf(vy);
     for (i = 0; i < 3; i++) {
-        ItemVec3 offRot;
         rays[i].f0 = 0;
         rays[i].f4 = mask;
         if (*(u32 *)item & 0x20U) {
-            ItemVec3 off;
+            ItemVec3 off = {0.0f, 0.0f, 0.0f};
             ItemVec3 base;
-            off.x = 0.0f;
-            off.y = 0.0f;
-            off.z = 0.0f;
             off.x = -w * 0.5f + (f32)i * (w / (f32)denom);
             off.y = h * 0.5f;
             offRot = off;
@@ -1658,11 +1637,8 @@ void *func_8007c8ec(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 vy) {
             base.z = *(f32 *)(item + 0x1c);
             PSVECAdd(&offRot, &base, &rays[i].pos);
         } else {
-            ItemVec3 off;
+            ItemVec3 off = {0.0f, 0.0f, 0.0f};
             ItemVec3 base;
-            off.x = 0.0f;
-            off.y = 0.0f;
-            off.z = 0.0f;
             off.z = -w * 0.5f + (f32)i * (w / (f32)denom);
             off.y = h * 0.5f;
             offRot = off;
@@ -1683,24 +1659,17 @@ void *func_8007c8ec(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 vy) {
     hitPtr = NULL;
     minDist = 10000.0f;
     for (i = 0; i < 3; i++) {
-        if (rays[i].hitPtr != NULL && rays[i].dist < minDist) {
-            ItemVec3 offRot;
+        if (rays[i].hitPtr != NULL && minDist > rays[i].dist) {
             minDist = rays[i].dist;
             hitPtr = rays[i].hitPtr;
             hitPos = rays[i].hitPos;
             if (*(u32 *)item & 0x20U) {
-                ItemVec3 off;
-                off.x = 0.0f;
-                off.y = 0.0f;
-                off.z = 0.0f;
+                ItemVec3 off = {0.0f, 0.0f, 0.0f};
                 off.x = -w * 0.5f + (f32)i * (w / (f32)denom);
                 off.y = h;
                 offRot = off;
             } else {
-                ItemVec3 off;
-                off.x = 0.0f;
-                off.y = 0.0f;
-                off.z = 0.0f;
+                ItemVec3 off = {0.0f, 0.0f, 0.0f};
                 off.z = -w * 0.5f + (f32)i * (w / (f32)denom);
                 off.y = h;
                 offRot = off;
@@ -2333,7 +2302,8 @@ s32 itemCollect(s32 idx, u8 *item) {
         evtEntry(*(void **)(item + 0x30), 0, 0);
     }
     if (*(s16 *)(item + 0x10) != 1 && *(s16 *)(item + 0x10) != 2) {
-        f32 off = (18.0f * *(f32 *)(item + 0x20)) / 2.0f;
+        f32 h = 18.0f * *(f32 *)(item + 0x20);
+        f32 off = h / 2.0f;
         if (*(u32 *)item & 0x10000000U) {
             func_80254c5c(0, *(f32 *)(item + 0x14), *(f32 *)(item + 0x18) + off, *(f32 *)(item + 0x1c));
         } else if (*(u32 *)item & 0x20000000U) {

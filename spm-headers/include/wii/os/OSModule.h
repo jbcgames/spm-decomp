@@ -4,7 +4,7 @@
 
 CPP_WRAPPER(wii::os)
 
-typedef void(RelExportFunc)();
+typedef void (RelExportFunc)();
 
 typedef struct
 {
@@ -72,8 +72,8 @@ typedef struct _RelHeader
 } RelHeader;
 SIZE_ASSERT(RelHeader, 0x4c)
 
-extern RelHeader * FIXED_ADDR(firstRel, 0x800030c8);
-extern RelHeader * FIXED_ADDR(lastRel, 0x800030cc);
+FIXED_ADDR(RelHeader *, firstRel, 0x800030c8);
+FIXED_ADDR(RelHeader *, lastRel, 0x800030cc);
 
 UNKNOWN_FUNCTION(OSNotifyLink)
 UNKNOWN_FUNCTION(OSNotifyUnlink)

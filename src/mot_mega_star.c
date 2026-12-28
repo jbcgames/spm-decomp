@@ -118,6 +118,7 @@ extern void spsndSFX_vol(u32, s32);
 void func_80118bbc(u8 *hit, u32 interval);
 
 void func_80118bbc(u8 *hit, u32 interval) {
+    u8 *tbl = lbl_80426480;
     u8 *mp = marioGetPtr();
     u32 timer = (u32)(s32)*(f32 *)(mp + 0x44);
     u32 sfx = 0xffffffffU;
@@ -134,15 +135,15 @@ void func_80118bbc(u8 *hit, u32 interval) {
                 return;
             }
             if (*(u32 *)(mp + 4) & 0x100U) {
-                sfx = spsndSFXOn_3D(((const char **)(lbl_80426480 + 0x48))[*(s8 *)(mp + 0x38) * 2], mp + 0x5c);
+                sfx = spsndSFXOn_3D(((const char **)(void *)(tbl + 0x48))[*(s8 *)(mp + 0x38) * 2], mp + 0x5c);
             } else if ((attr & 0x100U) || ((*(u32 *)(mp + 4) & 0x4000U) && (attr & 0x200U))) {
-                sfx = spsndSFXOn_3D(((const char **)(lbl_80426480 + 0x68))[*(s8 *)(mp + 0x38) * 2], mp + 0x5c);
+                sfx = spsndSFXOn_3D(((const char **)(void *)(tbl + 0x68))[*(s8 *)(mp + 0x38) * 2], mp + 0x5c);
             } else {
-                sfx = spsndSFXOn_3D(((const char **)(lbl_80426480 + 0x28))[*(s8 *)(mp + 0x38) * 2], mp + 0x5c);
+                sfx = spsndSFXOn_3D(((const char **)(void *)(tbl + 0x28))[*(s8 *)(mp + 0x38) * 2], mp + 0x5c);
             }
         }
         if (*(u32 *)mp & 0x40000000U) {
-            u8 *e = evtEntry(lbl_80426480, 0, 0);
+            u8 *e = evtEntry(tbl, 0, 0);
             *(s32 *)(e + 0x98) = 5;
         }
     } else if (timer % (interval >> 1) == 0) {
@@ -155,11 +156,11 @@ void func_80118bbc(u8 *hit, u32 interval) {
                 return;
             }
             if (*(u32 *)(mp + 4) & 0x100U) {
-                sfx = spsndSFXOn_3D(((const char **)(lbl_80426480 + 0x48))[*(s8 *)(mp + 0x38) * 2 + 1], mp + 0x5c);
+                sfx = spsndSFXOn_3D(((const char **)(void *)(tbl + 0x48))[*(s8 *)(mp + 0x38) * 2 + 1], mp + 0x5c);
             } else if ((attr & 0x100U) || ((*(u32 *)(mp + 4) & 0x4000U) && (attr & 0x200U))) {
-                sfx = spsndSFXOn_3D(((const char **)(lbl_80426480 + 0x68))[*(s8 *)(mp + 0x38) * 2 + 1], mp + 0x5c);
+                sfx = spsndSFXOn_3D(((const char **)(void *)(tbl + 0x68))[*(s8 *)(mp + 0x38) * 2 + 1], mp + 0x5c);
             } else {
-                sfx = spsndSFXOn_3D(((const char **)(lbl_80426480 + 0x28))[*(s8 *)(mp + 0x38) * 2 + 1], mp + 0x5c);
+                sfx = spsndSFXOn_3D(((const char **)(void *)(tbl + 0x28))[*(s8 *)(mp + 0x38) * 2 + 1], mp + 0x5c);
             }
         }
     }

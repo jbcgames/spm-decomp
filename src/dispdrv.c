@@ -152,7 +152,7 @@ void dispEntry(s32 cameraId, s32 renderMode, f32 z, DispCallback * callback, voi
 f32 dispCalcZ(Vec3 * pos);
 DispCallback * func_8005b52c(void);
 static int _sort(const void * a, const void * b);
-void func_8005b534(const Mtx34 src, Mtx34 dest);
+void func_8005b534(Mtx34 src, Mtx34 dest);
 void func_8005b60c(DispTexMtxParam * param, s32 type, u32 id1, u32 id2, u32 mtxType);
 void func_8005bd04(DispEnvWork * work);
 void func_8005bed8(void);
@@ -393,7 +393,7 @@ DispCallback * func_8005b52c(void)
     return lbl_805ae7d8;
 }
 
-void func_8005b534(const Mtx34 src, Mtx34 dest)
+void func_8005b534(Mtx34 src, Mtx34 dest)
 {
     if ((src[0][0] == 0.0f && src[0][1] == 0.0f && src[0][2] == 0.0f) ||
         (src[1][0] == 0.0f && src[1][1] == 0.0f && src[1][2] == 0.0f) ||
@@ -609,11 +609,15 @@ void func_8005bed8(void)
 
 void func_8005bf08(void)
 {
+    s32 i;
     func_8005bf88(0);
-    if (lbl_805ae7e4->unk_0x0a8 != 0)
+    for (i = 0; i < 1; i++)
     {
-        lbl_805ae7e4->unk_0x0a8 = 0;
-        lbl_805ae7e4->unk_0x0cc = 0;
+        if (lbl_805ae7e4->unk_0x0a8 != 0)
+        {
+            lbl_805ae7e4->unk_0x0a8 = 0;
+            lbl_805ae7e4->unk_0x0cc = 0;
+        }
     }
     lbl_805ae7e4->unk_0x0a4++;
 }

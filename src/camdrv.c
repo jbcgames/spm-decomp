@@ -297,9 +297,10 @@ s32 func_80058c80(void) {
 }
 
 void func_80056948(u8 *cam) {
+    const char *mapName = (const char *)(gp + 0x44);
     u32 i;
     for (i = 0; i < 14U; i++) {
-        if (strcmp((const char *)(gp + 0x44), lbl_80407dc8[i].name) == 0) {
+        if (strcmp(mapName, lbl_80407dc8[i].name) == 0) {
             break;
         }
     }
@@ -307,17 +308,15 @@ void func_80056948(u8 *cam) {
         u8 *c = camPtrTbl[*(s32 *)(cam + 4)];
         f32 limit = 10.0f * lbl_80407dc8[i].val;
         if (*(u16 *)(c + 0xa) == 0) {
-            f32 maxZ = limit - 225.0f;
-            if (*(f32 *)(cam + 0x10c) > maxZ) {
-                *(f32 *)(cam + 0x10c) = maxZ;
+            if (*(f32 *)(cam + 0x10c) > limit - 225.0f) {
+                *(f32 *)(cam + 0x10c) = limit - 225.0f;
             }
             if (*(f32 *)(cam + 0x10c) < 35.0f) {
                 *(f32 *)(cam + 0x10c) = 35.0f;
             }
         } else {
-            f32 maxZ = limit - 190.0f;
-            if (*(f32 *)(cam + 0x10c) > maxZ) {
-                *(f32 *)(cam + 0x10c) = maxZ;
+            if (*(f32 *)(cam + 0x10c) > limit - 190.0f) {
+                *(f32 *)(cam + 0x10c) = limit - 190.0f;
             }
             if (*(f32 *)(cam + 0x10c) < 0.0f) {
                 *(f32 *)(cam + 0x10c) = 0.0f;
@@ -422,7 +421,7 @@ extern void GXProject(f32 x, f32 y, f32 z, void * mtx, void * pm, void * vp, f32
 
 void func_80058700(s32 camId, s32 frames, f32 x, f32 y, f32 z);
 void func_80057ce0(u8 * dst);
-void getScreenPoint(const f32 * pos, f32 * out);
+void getScreenPoint(f32 * pos, f32 * out);
 void func_800550f8(s32 camId, s32 idx, s32 total);
 
 void func_80058700(s32 camId, s32 frames, f32 x, f32 y, f32 z) {
@@ -452,7 +451,7 @@ void func_80057ce0(u8 * dst) {
     }
 }
 
-void getScreenPoint(const f32 * pos, f32 * out) {
+void getScreenPoint(f32 * pos, f32 * out) {
     u8 * cam5 = camPtrTbl[5];
     GXProject(pos[0], pos[1], pos[2], cam5 + 0x54, cam5 + 0x38, cam5 + 0x20, &out[0], &out[1], &out[2]);
     out[0] = out[0] - 304.0f;
@@ -731,28 +730,46 @@ void camInit(void) {
     camPtrTbl[3] = camEntryOrtho(3, NULL, -240.0f, 240.0f, -304.0f, 304.0f, 1.0f, 32768.0f);
 
     camPtrTbl[4] = camEntryPersp(4, NULL, 50.0f, 608.0f / 480.0f, 100.0f, 10000.0f, 0.9f, 1.0f);
-    *(CamVec3 *)(camPtrTbl[4] + 0x15c) = camVec(0.0f, 0.0f, 240.0f / (f32)tan((f32)(25.0f * 0.017453292519943295f)));
+    {
+        CamVec3 v; v.x = 0.0f; v.y = 0.0f; v.z = 240.0f / (f32)tan((f32)(25.0f * 0.017453292519943295f));
+        *(CamVec3 *)(camPtrTbl[4] + 0x15c) = v;
+    }
 
     camPtrTbl[5] = camEntryPersp(5, (void *)cam3dMain, 25.0f, 608.0f / 480.0f, 1.0f, 32768.0f, 0.2f, 1.0f);
 
     camPtrTbl[6] = camEntryPersp(6, (void *)func_80057cb0, 25.0f, 4.0f / 3.0f, 1.0f, 32768.0f, 0.2f, 1.0f);
-    *(CamVec3 *)(camPtrTbl[6] + 0x15c) = camVec(0.0f, 0.0f, 24.0f / (f32)tan((f32)(12.5f * 0.017453292519943295f)));
+    {
+        CamVec3 v; v.x = 0.0f; v.y = 0.0f; v.z = 24.0f / (f32)tan((f32)(12.5f * 0.017453292519943295f));
+        *(CamVec3 *)(camPtrTbl[6] + 0x15c) = v;
+    }
 
     camPtrTbl[7] = camEntryPersp(7, (void *)func_80057cc8, 25.0f, 608.0f / 480.0f, 100.0f, 10000.0f, 0.2f, 0.3f);
 
     camPtrTbl[8] = camEntryPersp(8, (void *)func_80057cb0, 25.0f, 4.0f / 3.0f, 1.0f, 32768.0f, 0.2f, 1.0f);
-    *(CamVec3 *)(camPtrTbl[8] + 0x15c) = camVec(0.0f, 0.0f, 24.0f / (f32)tan((f32)(12.5f * 0.017453292519943295f)));
+    {
+        CamVec3 v; v.x = 0.0f; v.y = 0.0f; v.z = 24.0f / (f32)tan((f32)(12.5f * 0.017453292519943295f));
+        *(CamVec3 *)(camPtrTbl[8] + 0x15c) = v;
+    }
 
     camPtrTbl[9] = camEntryPersp(9, (void *)func_80057cc8, 25.0f, 608.0f / 480.0f, 100.0f, 10000.0f, 0.2f, 0.3f);
 
     camPtrTbl[10] = camEntryPersp(10, (void *)func_80057ce0, 25.0f, 608.0f / 480.0f, 100.0f, 10000.0f, 0.2f, 0.3f);
-    *(CamVec3 *)(camPtrTbl[10] + 0x15c) = camVec(0.0f, 0.0f, 240.0f / (f32)tan((f32)(12.5f * 0.017453292519943295f)));
+    {
+        CamVec3 v; v.x = 0.0f; v.y = 0.0f; v.z = 240.0f / (f32)tan((f32)(12.5f * 0.017453292519943295f));
+        *(CamVec3 *)(camPtrTbl[10] + 0x15c) = v;
+    }
 
     camPtrTbl[11] = camEntryPersp(11, NULL, 50.0f, 608.0f / 480.0f, 100.0f, 10000.0f, 0.1f, 0.2f);
-    *(CamVec3 *)(camPtrTbl[11] + 0x15c) = camVec(0.0f, 0.0f, 240.0f / (f32)tan((f32)(25.0f * 0.017453292519943295f)));
+    {
+        CamVec3 v; v.x = 0.0f; v.y = 0.0f; v.z = 240.0f / (f32)tan((f32)(25.0f * 0.017453292519943295f));
+        *(CamVec3 *)(camPtrTbl[11] + 0x15c) = v;
+    }
 
     camPtrTbl[12] = camEntryPersp(12, NULL, 25.0f, 4.0f / 3.0f, 1.0f, 32768.0f, 0.0f, 0.1f);
-    *(CamVec3 *)(camPtrTbl[12] + 0x15c) = camVec(0.0f, 0.0f, 24.0f / (f32)tan((f32)(12.5f * 0.017453292519943295f)));
+    {
+        CamVec3 v; v.x = 0.0f; v.y = 0.0f; v.z = 24.0f / (f32)tan((f32)(12.5f * 0.017453292519943295f));
+        *(CamVec3 *)(camPtrTbl[12] + 0x15c) = v;
+    }
 
     camPtrTbl[13] = camEntryOrtho(13, NULL, 0.0f, 480.0f, 0.0f, 608.0f, 1.0f, 32768.0f);
     camPtrTbl[14] = camEntryPersp(14, NULL, 25.0f, 608.0f / 480.0f, 1.0f, 32768.0f, 0.0f, 1.0f);
@@ -771,7 +788,6 @@ extern void func_800547a0(void);
 void func_80057ee8(s32 camId, f32 x, f32 y, f32 z);
 void func_80057ee8(s32 camId, f32 x, f32 y, f32 z) {
     u8 *cam = camPtrTbl[camId];
-    CamVec3 zero = {0};
 
     lbl_80407d88[0x18 / 4] = 1.0f;
     lbl_80407d88[0x38 / 4] = 1.0f;
@@ -789,15 +805,18 @@ void func_80057ee8(s32 camId, f32 x, f32 y, f32 z) {
     *(f32 *)(cam + 0x1c8) = lbl_80407d88[6];
     *(f32 *)(cam + 0x1cc) = lbl_80407d88[7];
     *(u32 *)(cam + 0x198) = *(u32 *)&lbl_80407d88[0];
-    *(u32 *)(cam + 0xd8) = *(u32 *)(gp + 0xf8);
-    *(u32 *)(cam + 0xdc) = *(u32 *)(gp + 0xfc);
+    *(s64 *)(cam + 0xd8) = *(s64 *)(gp + 0xf8);
     *(s32 *)(cam + 0xe0) = 0x10a;
     *(s32 *)(cam + 0xe4) = 0x10a;
     *(s16 *)(cam + 8) = 1;
     *(s16 *)(cam + 0xa) = 0;
     *(s32 *)(cam + 0x25c) = 0;
     if (!(*(u32 *)cam & 0x10U)) {
-        *(CamVec3 *)(cam + 0x100) = camVec(x, y, z);
+        CamVec3 v;
+        v.x = x;
+        v.y = y;
+        v.z = z;
+        *(CamVec3 *)(cam + 0x100) = v;
         *(f32 *)(cam + 0x10c) = y;
         *(u32 *)cam &= ~0x10U;
     }
@@ -807,7 +826,10 @@ void func_80057ee8(s32 camId, f32 x, f32 y, f32 z) {
     *(u32 *)cam &= ~0x600U;
     *(f32 *)(cam + 0x2c4) = 0.0f;
     *(f32 *)(cam + 0x2c8) = 0.0f;
-    *(CamVec3 *)(cam + 0x2cc) = zero;
+    {
+        CamVec3 zero = {0};
+        *(CamVec3 *)(cam + 0x2cc) = zero;
+    }
     *(f32 *)(cam + 0x2d8) = 1.0f;
     *(f32 *)(cam + 0x2dc) = 0.0f;
     *(s32 *)(lbl_805adf78 + 4) = 0;

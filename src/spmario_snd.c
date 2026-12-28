@@ -224,7 +224,7 @@ void spsndSetFlag(u16 flags) {
 }
 
 void spsndClearFlag(u16 flags) {
-    *(u16 *)(lbl_805339f0 + 0x6c) &= (u16)~flags;
+    *(u16 *)(lbl_805339f0 + 0x6c) &= ~flags;
 }
 
 s32 spsndSFXOn(const char * name) {
@@ -505,19 +505,21 @@ void spsndSFX_delay(u32 handle, s32 delayMsec) {
 }
 
 s32 func_80237ae8(void) {
-    s32 val = 0;
-    s32 sign = 1;
-    while (*(u8 *)lbl_805aea24 == ' ' || *(u8 *)lbl_805aea24 == '\r' || *(u8 *)lbl_805aea24 == '\n') {
+    s32 val;
+    s32 sign;
+    sign = 1;
+    val = 0;
+    while (*(u8 *)lbl_805aea24 == ' ' || *(u8 *)lbl_805aea24 == 0xdU || *(u8 *)lbl_805aea24 == 0xaU) {
         lbl_805aea24++;
     }
     if (*(u8 *)lbl_805aea24 == '-') {
         lbl_805aea24++;
         sign = -1;
     }
-    while (*(u8 *)lbl_805aea24 != '\n' && *(u8 *)lbl_805aea24 != 0x1a && *(u8 *)lbl_805aea24 != ',') {
-        u8 c = *(u8 *)lbl_805aea24++;
-        if (c >= '0' && c <= '9') {
-            val = val * 10 + (c - '0');
+    while (*(u8 *)lbl_805aea24 != 0xaU && *(u8 *)lbl_805aea24 != 0x1a && *(u8 *)lbl_805aea24 != ',') {
+        s32 d = (s32)*(u8 *)lbl_805aea24++ - '0';
+        if (d >= 0 && d <= 9) {
+            val = d + val * 10;
         }
     }
     lbl_805aea24++;
@@ -690,19 +692,19 @@ void func_8023cfe8(s32 player, s32 vol, s32 fadeMsec) {
 
 void func_8023b680(s32 vol, s32 fadeMsec) {
     SndSfxPlayer * p = lbl_80533068;
-    s16 target = (s16)(vol << 8);
+    s32 target = vol << 8;
     s32 i;
     for (i = 0; i < 32; i++, p++) {
         if (p->sfxEntry != NULL) {
             if (p->fadeState == 0) {
                 p->fadeCur = 0x6400;
             }
-            if (p->fadeCur < target) {
-                p->fadeCur = target;
+            if (p->fadeCur < (s16)target) {
+                p->fadeCur = (s16)target;
             }
             p->fadeState = 2;
-            p->fadeTarget = target;
-            p->fadeStep = (s16)((f32)(target - p->fadeCur) / ((f32)(s32)fadeMsec / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+            p->fadeTarget = (s16)target;
+            p->fadeStep = (s16)((f32)((s16)target - p->fadeCur) / ((f32)(s32)fadeMsec / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
             if (p->fadeStep >= 0) {
                 p->fadeStep = 0;
                 p->fadeCur = p->fadeTarget;
@@ -716,17 +718,34 @@ extern void func_802f56d8(void * a0, s32 a1, void * a2);
 
 void spsndUnpause(void);
 char * func_80237a48(void);
+struct SndHandleVtable {
+    virtual void v00() {}
+    virtual void v01() {}
+    virtual void v02() {}
+    virtual void v03() {}
+    virtual void stop(s32) {}
+    virtual void v05() {}
+    virtual void v06() {}
+    virtual void v07() {}
+    virtual void v08() {}
+    virtual void v09() {}
+    virtual void v10() {}
+    virtual void v11() {}
+    virtual void v12() {}
+    virtual void setPitch(f32) {}
+};
 void spsndSFXOff(u32 id);
 u8 func_8023d2b8(u8 * p);
 
 void spsndUnpause(void) {
     u32 i;
-    for (i = 0; i < *(u32 *)(lbl_80532d10 + 0x1a8 + 0x30); i++) {
-        void * handle = func_80304f00(lbl_80532d10 + 0x1a8, (s32)i);
-        func_803064c8(handle, 0, 0x12);
+    u8 * base = lbl_80532d10;
+    u8 * p = base + 0x1a8;
+    for (i = 0; i < *(u32 *)(p + 0x30); i++) {
+        func_803064c8(func_80304f00(p, (s32)i), 0, 0x12);
     }
-    func_802f56d8(func_802f4d0c(), 0, lbl_80532d10 + 0xd60);
-    *(u16 *)(lbl_80532d10 + 0xce0 + 0x6c) &= (u16)~0x0800U;
+    func_802f56d8(func_802f4d0c(), 0, base + 0xd60);
+    *(u16 *)((base + 0xce0) + 0x6c) &= ~0x800;
 }
 
 char * func_80237a48(void) {
@@ -772,15 +791,14 @@ void spsndSFXOff(u32 id) {
     if (p->soundHandle1 != NULL) {
         void * h = p->soundHandle1;
         if (h != NULL) {
-            (*(SndVtableStopFn *)(*(u8 **)h + 0x18))(h, 1);
+            ((SndHandleVtable *)h)->stop(1);
         }
     }
     if (*(u16 *)((u8 *)entry + 6) != 0) {
         if (p->soundHandle2 != NULL) {
             void * h = p->soundHandle2;
             if (h != NULL) {
-                SndVtableStopFn fn = *(SndVtableStopFn *)(*(u8 **)h + 0x18);
-                fn(h, 1);
+                ((SndHandleVtable *)h)->stop(1);
             }
         }
     }
@@ -1229,8 +1247,8 @@ bool func_8023db5c(s32 player, s32 fadeMsec) {
                 if (*(s16 *)((u8 *)p + 0xc) != 2) {
                     *(s16 *)((u8 *)p + 0xc) = 2;
                     *(s16 *)((u8 *)p + 0xe) = 0x6400;
-                    *(s16 *)((u8 *)p + 0x10) = 0;
                 }
+                *(s16 *)((u8 *)p + 0x10) = 0;
                 *(s16 *)((u8 *)p + 0x12) = (s16)((f32)(0 - *(s16 *)((u8 *)p + 0xe)) / ((f32)(s32)fadeMsec / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
                 if (*(s16 *)((u8 *)p + 0x12) >= 0) {
                     *(s16 *)((u8 *)p + 0x12) = 0;
@@ -1903,8 +1921,7 @@ void func_8023d218(s32 idx, s32 rate) {
         f32 pitch = (f32)rate / 22050.0f;
         obj = *(void **)(bgm + 4);
         if (obj != NULL) {
-            void (*fn)(void *, f32) = *(void (**)(void *, f32))((*(u8 **)obj) + 0x3c);
-            fn(obj, pitch);
+            ((SndHandleVtable *)obj)->setPitch(pitch);
         }
     }
 }
@@ -2032,8 +2049,8 @@ void * func_8023e334(void *p, s32 del) {
 void * func_8023e3b8(void *p, s32 del) {
     if (p != NULL) {
         *(void **)p = lbl_80508868;
-        ((void (*)(void *))lbl_80508868[4])(p);
-        ((void (*)(void *))(*(void ***)p)[7])(p);
+        ((SndHandleVtable *)p)->v02();
+        ((SndHandleVtable *)p)->v05();
         if (del > 0) {
             __dl__FPv(p);
         }
@@ -2501,6 +2518,492 @@ s32 __spsndSFXOn(const char * name, s8 volume, s8 pan, s32 delay, Vec3 * positio
     return slotIdx | ((s32)*(u16 *)(sub + 0x66) << 16);
 }
 
+
+extern s16 lbl_804e4fc8[];
+extern s32 marioCheck3d(void);
+extern void func_802fa928(void * h, f32 val, s32 frames);
+extern void func_802fa8e4(void * h, s32 mode);
+extern void func_802fa8f4(void * h, f32 vol, s32 frames);
+
+static inline void sfxSetLpf(void * h, f32 freq) {
+    if (h != NULL) {
+        ((void (*)(void *, f32))(*(void ***)h)[0x48 / 4])(h, freq);
+    }
+}
+
+static inline void sfxSetPan(void * h, f32 pan) {
+    if (h != NULL) {
+        ((void (*)(void *, f32))(*(void ***)h)[0x40 / 4])(h, pan);
+    }
+}
+
+static inline void sfxSetSurroundPan(void * h, f32 pan) {
+    if (h != NULL) {
+        ((void (*)(void *, f32))(*(void ***)h)[0x44 / 4])(h, pan);
+    }
+}
+
+static inline f32 sfxCalcPitchRatio(u8 * ch) {
+    s32 pitch = *(s16 *)(ch + 0x18) + *(s16 *)(ch + 0x14) + *(s16 *)(ch + 0x16);
+    if (pitch < -0x1fff) {
+        pitch = -0x1fff;
+    }
+    if (pitch > 0x1fff) {
+        pitch = 0x1fff;
+    }
+    if (pitch >= 0x1000) {
+        return (4.0f * (f32)pitch) / 8192.0f;
+    } else if (pitch >= 0) {
+        return (2.0f * (f32)(pitch + 0x1000)) / 8192.0f;
+    } else if (pitch <= -0x1000) {
+        return (f32)(pitch + 0x3000) / 16384.0f;
+    } else {
+        return (f32)(pitch + 0x2000) / 8192.0f;
+    }
+}
+
+static inline void sfxApplyReverb(u8 * ch, s32 handleOff, u8 * sub) {
+    s16 rev = (s16)(ch[0x0f] + lbl_804e4fc8[sub[0x6f]]);
+    f32 revF;
+    void * h;
+    if (rev > 0x7f) {
+        rev = 0x7f;
+    }
+    if (rev < 0) {
+        rev = 0;
+    }
+    if (rev > 0x7f) {
+        rev = 0x7e;
+    }
+    revF = (0.2f * (f32)(s32)rev) / 127.0f;
+    h = *(void **)(ch + handleOff);
+    if (h != NULL) {
+        func_802fa928(h, revF, 0);
+    }
+}
+
+static inline s32 sfxFindSlotIndex(u8 * base, u8 * ch) {
+    u8 * p = base + 0x358;
+    s32 i;
+    for (i = 0; i < 32; i++, p += 0x3c) {
+        if (ch == p) {
+            break;
+        }
+    }
+    return i;
+}
+
+static inline void sfxSetVolRaw(u8 * ch, s32 handleOff, f32 vf) {
+    void * h = *(void **)(ch + handleOff);
+    if (h != NULL) {
+        ((void (*)(void *, f32, s32))(*(void ***)h)[0x38 / 4])(h, vf, 0);
+    }
+}
+
+static inline void sfxSetPanRaw(u8 * ch, s32 handleOff, f32 pf) {
+    void * h = *(void **)(ch + handleOff);
+    if (h != NULL) {
+        ((void (*)(void *, f32))(*(void ***)h)[0x40 / 4])(h, pf);
+    }
+}
+
+static inline void sfxSetSurrRaw(u8 * ch, s32 handleOff, f32 sf) {
+    void * h = *(void **)(ch + handleOff);
+    if (h != NULL) {
+        ((void (*)(void *, f32))(*(void ***)h)[0x44 / 4])(h, sf);
+    }
+}
+
+static inline void sfxSetPitchRaw(u8 * ch, s32 handleOff, f32 pf) {
+    void * h = *(void **)(ch + handleOff);
+    if (h != NULL) {
+        ((void (*)(void *, f32))(*(void ***)h)[0x3c / 4])(h, pf);
+    }
+}
+
+typedef struct SndVolPan {
+    u8 vol;
+    u8 pan;
+    u8 surr;
+    u8 pad;
+} SndVolPan;
+
+static inline void sfxUpdateHandle(u8 * ch, s32 handleOff, u8 * sub, s16 volScale) {
+    if (*(u16 *)(ch + 0x1e) & 0x10U) {
+        u32 raw = func_80238b04(ch);
+        SndVolPan vp;
+        s32 v, pan, surr;
+        f32 vf, pf, sf;
+        vp.vol = (u8)(raw >> 24);
+        vp.pan = (u8)(raw >> 16);
+        vp.surr = (u8)(raw >> 8);
+        vp.pad = (u8)raw;
+        pan = vp.pan;
+        surr = vp.surr;
+        v = ((s32)vp.vol * (s32)volScale) / 100;
+        if (v < 0) {
+            v = 0;
+        }
+        if (v > 0x7f) {
+            v = 0x7f;
+        }
+        vf = (f32)v / 127.0f;
+        sfxSetVolRaw(ch, handleOff, vf);
+        if (pan < 0) {
+            pan = 0;
+        }
+        if (pan > 0x7f) {
+            pan = 0x7f;
+        }
+        pf = (f32)(pan - 0x40) * 0.015625f;
+        sfxSetPanRaw(ch, handleOff, pf);
+        if (surr < 0) {
+            surr = 0;
+        }
+        if (surr > 0x7f) {
+            surr = 0x7f;
+        }
+        sf = (f32)(surr - 0x40) * 0.015625f;
+        sfxSetSurrRaw(ch, handleOff, sf);
+        sfxSetPitchRaw(ch, handleOff, sfxCalcPitchRatio(ch));
+        sfxApplyReverb(ch, handleOff, sub);
+    } else {
+        s32 v = ((s32)func_802388f4(ch) * (s32)volScale) / 100;
+        s32 pan;
+        s32 surr = 0;
+        f32 vf, pf, sf;
+        if (v < 0) {
+            v = 0;
+        }
+        if (v > 0x7f) {
+            v = 0x7f;
+        }
+        vf = (f32)v / 127.0f;
+        sfxSetVolRaw(ch, handleOff, vf);
+        pan = ch[0x0e];
+        if (pan < 0) {
+            pan = 0;
+        }
+        if (pan > 0x7f) {
+            pan = 0x7f;
+        }
+        pf = (f32)(pan - 0x40) * 0.015625f;
+        sfxSetPanRaw(ch, handleOff, pf);
+        sf = (f32)(surr - 0x40) * 0.015625f;
+        sfxSetSurrRaw(ch, handleOff, sf);
+        sfxSetPitchRaw(ch, handleOff, sfxCalcPitchRatio(ch));
+        if (ch[0x0f] != 0) {
+            sfxApplyReverb(ch, handleOff, sub);
+        }
+    }
+}
+
+void spsndSFXMain(void) {
+    u8 * base = lbl_80532d10;
+    u8 * sub = base + 0xce0;
+    u8 * mp = marioGetPtr();
+    u8 * ch;
+    s32 i;
+
+    if (*(u16 *)(sub + 0x6c) & 0x20U) {
+        if (*(s16 *)(sub + 0x40) != 2) {
+            *(s16 *)(sub + 0x40) = 2;
+            *(s16 *)(sub + 0x44) = 0x1e00;
+            *(s16 *)(sub + 0x46) = (s16)((f32)(0x1e00 - *(s16 *)(sub + 0x42)) / (500.0f / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+            if (*(s16 *)(sub + 0x46) >= 0) {
+                *(s16 *)(sub + 0x42) = 0x1e00;
+                *(s16 *)(sub + 0x46) = 0;
+            }
+        }
+    } else {
+        if (*(s16 *)(sub + 0x40) != 1) {
+            *(s16 *)(sub + 0x40) = 1;
+            *(s16 *)(sub + 0x44) = 0x6400;
+            *(s16 *)(sub + 0x46) = (s16)((f32)(0x6400 - *(s16 *)(sub + 0x42)) / (2000.0f / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+            if (*(s16 *)(sub + 0x46) <= 0) {
+                *(s16 *)(sub + 0x42) = 0x6400;
+                *(s16 *)(sub + 0x46) = 0;
+            }
+        }
+    }
+    if (*(s16 *)(sub + 0x40) == 1) {
+        *(s16 *)(sub + 0x42) = (s16)(*(s16 *)(sub + 0x42) + *(s16 *)(sub + 0x46));
+        if (*(s16 *)(sub + 0x42) >= *(s16 *)(sub + 0x44)) {
+            *(s16 *)(sub + 0x42) = *(s16 *)(sub + 0x44);
+        }
+    }
+    if (*(s16 *)(sub + 0x40) == 2) {
+        *(s16 *)(sub + 0x42) = (s16)(*(s16 *)(sub + 0x42) + *(s16 *)(sub + 0x46));
+        if (*(s16 *)(sub + 0x42) <= 0) {
+            *(s16 *)(sub + 0x42) = 0;
+        }
+    }
+
+    if (*(u16 *)(sub + 0x6c) & 0x40U) {
+        if (*(s16 *)(sub + 0x50) != 2) {
+            *(s16 *)(sub + 0x50) = 2;
+            *(s16 *)(sub + 0x54) = 0;
+            *(s16 *)(sub + 0x56) = (s16)((f32)(0 - *(s16 *)(sub + 0x52)) / (500.0f / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+            if (*(s16 *)(sub + 0x56) >= 0) {
+                *(s16 *)(sub + 0x56) = 0;
+                *(s16 *)(sub + 0x52) = 0;
+            }
+        }
+    } else {
+        if (*(s16 *)(sub + 0x50) != 1) {
+            *(s16 *)(sub + 0x50) = 1;
+            *(s16 *)(sub + 0x54) = 0x6400;
+            *(s16 *)(sub + 0x56) = (s16)((f32)(0x6400 - *(s16 *)(sub + 0x52)) / (1000.0f / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+            if (*(s16 *)(sub + 0x56) <= 0) {
+                *(s16 *)(sub + 0x52) = 0x6400;
+                *(s16 *)(sub + 0x56) = 0;
+            }
+        }
+    }
+    if (*(s16 *)(sub + 0x50) == 1) {
+        *(s16 *)(sub + 0x52) = (s16)(*(s16 *)(sub + 0x52) + *(s16 *)(sub + 0x56));
+        if (*(s16 *)(sub + 0x52) >= *(s16 *)(sub + 0x54)) {
+            *(s16 *)(sub + 0x52) = *(s16 *)(sub + 0x54);
+        }
+    }
+    if (*(s16 *)(sub + 0x50) == 2) {
+        *(s16 *)(sub + 0x52) = (s16)(*(s16 *)(sub + 0x52) + *(s16 *)(sub + 0x56));
+        if (*(s16 *)(sub + 0x52) <= 0) {
+            *(s16 *)(sub + 0x52) = 0;
+        }
+    }
+
+    if (*(u16 *)(sub + 0x6c) & 0x80U) {
+        if (*(s16 *)(sub + 0x58) != 2) {
+            *(s16 *)(sub + 0x58) = 2;
+            *(s16 *)(sub + 0x5c) = 0;
+            *(s16 *)(sub + 0x5e) = (s16)((f32)(0 - *(s16 *)(sub + 0x5a)) / (500.0f / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+            if (*(s16 *)(sub + 0x5e) >= 0) {
+                *(s16 *)(sub + 0x5e) = 0;
+                *(s16 *)(sub + 0x5a) = 0;
+            }
+        }
+    } else {
+        if (*(s16 *)(sub + 0x58) != 1) {
+            *(s16 *)(sub + 0x58) = 1;
+            *(s16 *)(sub + 0x5c) = 0x6400;
+            *(s16 *)(sub + 0x5e) = (s16)((f32)(0x6400 - *(s16 *)(sub + 0x5a)) / (1000.0f / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+            if (*(s16 *)(sub + 0x5e) <= 0) {
+                *(s16 *)(sub + 0x5a) = 0x6400;
+                *(s16 *)(sub + 0x5e) = 0;
+            }
+        }
+    }
+    if (*(s16 *)(sub + 0x58) == 1) {
+        *(s16 *)(sub + 0x5a) = (s16)(*(s16 *)(sub + 0x5a) + *(s16 *)(sub + 0x5e));
+        if (*(s16 *)(sub + 0x5a) >= *(s16 *)(sub + 0x5c)) {
+            *(s16 *)(sub + 0x5a) = *(s16 *)(sub + 0x5c);
+        }
+    }
+    if (*(s16 *)(sub + 0x58) == 2) {
+        *(s16 *)(sub + 0x5a) = (s16)(*(s16 *)(sub + 0x5a) + *(s16 *)(sub + 0x5e));
+        if (*(s16 *)(sub + 0x5a) <= 0) {
+            *(s16 *)(sub + 0x5a) = 0;
+        }
+    }
+
+    ch = base + 0x358;
+    for (i = 0; i < 32; i++, ch += 0x3c) {
+        if (*(void **)ch != NULL && !(*(u16 *)(ch + 0x1e) & 1U) && *(void **)(ch + 4) == NULL) {
+            *(void **)ch = NULL;
+        }
+    }
+
+    ch = base + 0x358;
+    for (i = 0; i < 32; i++, ch += 0x3c) {
+        u8 * entry = *(u8 **)ch;
+        if (entry != NULL && (*(u16 *)(ch + 0x1e) & 1U)) {
+            *(u16 *)(ch + 0x1e) &= ~2U;
+            if (*(s16 *)(ch + 0x12) != 0) {
+                *(s16 *)(ch + 0x12) = (s16)(*(s16 *)(ch + 0x12) - 1);
+            } else {
+                func_803076d4(base + 0x1a8 + 0xc, ch + 4, *(u16 *)(entry + 4), 0, 0, 0);
+                if (*(void **)(ch + 4) == NULL) {
+                    s32 idx = sfxFindSlotIndex(base, ch);
+                    if (idx < 32) {
+                        spsndSFXOff((u32)idx | 0xffff0000U);
+                    }
+                    *(void **)ch = NULL;
+                } else {
+                    if (*(u16 *)(entry + 6) != 0) {
+                        func_803076d4(base + 0x1a8 + 0xc, ch + 8, *(u16 *)(entry + 6), 0, 0, 0);
+                        if (*(void **)(ch + 8) == NULL) {
+                            s32 idx = sfxFindSlotIndex(base, ch);
+                            if (idx < 32) {
+                                spsndSFXOff((u32)idx | 0xffff0000U);
+                            }
+                            *(void **)ch = NULL;
+                            continue;
+                        }
+                    }
+                    *(u16 *)(ch + 0x1e) &= ~1U;
+                }
+            }
+        }
+    }
+
+    if (marioCheck3d() == 0) {
+        *(s16 *)(sub + 0x4a) = (s16)(*(s16 *)(sub + 0x4a) + 0x1400);
+        if (*(s16 *)(sub + 0x4a) >= 0x6400) {
+            *(s16 *)(sub + 0x4a) = 0x6400;
+        }
+        *(s16 *)(sub + 0x4c) = (s16)(*(s16 *)(sub + 0x4c) - 0x1400);
+        if (*(s16 *)(sub + 0x4c) < 0) {
+            *(s16 *)(sub + 0x4c) = 0;
+        }
+    } else {
+        *(s16 *)(sub + 0x4c) = (s16)(*(s16 *)(sub + 0x4c) + 0x1400);
+        if (*(s16 *)(sub + 0x4c) >= 0x6400) {
+            *(s16 *)(sub + 0x4c) = 0x6400;
+        }
+        *(s16 *)(sub + 0x4a) = (s16)(*(s16 *)(sub + 0x4a) - 0x1400);
+        if (*(s16 *)(sub + 0x4a) < 0) {
+            *(s16 *)(sub + 0x4a) = 0;
+        }
+    }
+
+    ch = base + 0x358;
+    for (i = 0; i < 32; i++, ch += 0x3c) {
+        u8 * entry = *(u8 **)ch;
+        s32 volScale1, volScale2;
+        if (entry == NULL || (*(u16 *)(ch + 0x1e) & 1U)) {
+            continue;
+        }
+        if (*(u16 *)(entry + 6) == 0) {
+            volScale1 = 100;
+            volScale2 = 0;
+        } else {
+            volScale1 = *(s16 *)(sub + 0x4a) >> 8;
+            volScale2 = *(s16 *)(sub + 0x4c) >> 8;
+        }
+
+        *(s16 *)(ch + 0x16) = 0;
+        if ((*(u32 *)(mp + 4) & 0x4000U) && (*(u16 *)(ch + 0x1e) & 0x2000U)) {
+            if (!(entry[8] & 2U)) {
+                *(s16 *)(ch + 0x16) = (s16)(*(s16 *)(ch + 0x16) + 0x1000);
+            }
+            if (*(u16 *)(entry + 6) != 0 && !(entry[8] & 2U)) {
+                *(s16 *)(ch + 0x16) = (s16)(*(s16 *)(ch + 0x16) + 0x1000);
+            }
+        }
+        if (*(u16 *)(ch + 0x1e) & 0x0800U) {
+            u32 m10 = *(u32 *)(mp + 0x10);
+            if (m10 & 0x0400U) {
+                if (!(entry[8] & 2U)) {
+                    *(s16 *)(ch + 0x16) = (s16)(*(s16 *)(ch + 0x16) + 0x1000);
+                }
+                if (*(u16 *)(entry + 6) != 0 && !(entry[8] & 2U)) {
+                    *(s16 *)(ch + 0x16) = (s16)(*(s16 *)(ch + 0x16) + 0x1000);
+                }
+            } else if ((m10 & 0x0800U) || *(f32 *)((u8 *)gp + 0x1c) == 0.5f) {
+                if (!(entry[8] & 2U)) {
+                    *(s16 *)(ch + 0x16) = (s16)(*(s16 *)(ch + 0x16) - 0x1000);
+                }
+                if (*(u16 *)(entry + 6) != 0 && !(entry[8] & 2U)) {
+                    *(s16 *)(ch + 0x16) = (s16)(*(s16 *)(ch + 0x16) - 0x1000);
+                }
+            }
+        }
+
+        sfxUpdateHandle(ch, 4, sub, (s16)volScale1);
+        if (*(u16 *)(entry + 6) != 0) {
+            sfxUpdateHandle(ch, 8, sub, (s16)volScale2);
+        }
+
+        if ((*(u32 *)(mp + 4) & 0x100U) && (*(u16 *)(ch + 0x1e) & 0x100U)) {
+            sfxSetLpf(*(void **)(ch + 4), -0.6f);
+            if (*(u16 *)(entry + 6) != 0) {
+                sfxSetLpf(*(void **)(ch + 8), -0.6f);
+            }
+        }
+
+        if (*(s16 *)(ch + 0x2c) == 1) {
+            *(s16 *)(ch + 0x2e) = (s16)(*(s16 *)(ch + 0x2e) + *(s16 *)(ch + 0x32));
+            if (*(s16 *)(ch + 0x2e) >= *(s16 *)(ch + 0x30)) {
+                *(s16 *)(ch + 0x2e) = *(s16 *)(ch + 0x30);
+                *(s16 *)(ch + 0x2c) = 0;
+            }
+        }
+        if (*(s16 *)(ch + 0x2c) == 2) {
+            *(s16 *)(ch + 0x2e) = (s16)(*(s16 *)(ch + 0x2e) + *(s16 *)(ch + 0x32));
+            if (*(s16 *)(ch + 0x2e) <= 0) {
+                s32 idx;
+                *(s16 *)(ch + 0x2e) = 0;
+                idx = sfxFindSlotIndex(base, ch);
+                if (idx < 32) {
+                    spsndSFXOff((u32)idx | 0xffff0000U);
+                }
+            }
+        }
+        if (*(s16 *)(ch + 0x2c) == 3) {
+            *(s16 *)(ch + 0x2e) = (s16)(*(s16 *)(ch + 0x2e) + *(s16 *)(ch + 0x32));
+            if (*(s16 *)(ch + 0x2e) <= 0) {
+                *(s16 *)(ch + 0x2e) = 0;
+            }
+        }
+
+        if (*(s16 *)(ch + 0x34) == 1) {
+            *(s16 *)(ch + 0x36) = (s16)(*(s16 *)(ch + 0x36) + *(s16 *)(ch + 0x3a));
+            if (*(s16 *)(ch + 0x36) >= *(s16 *)(ch + 0x38)) {
+                *(s16 *)(ch + 0x36) = *(s16 *)(ch + 0x38);
+                *(s16 *)(ch + 0x34) = 0;
+            }
+        }
+        if (*(s16 *)(ch + 0x34) == 2) {
+            *(s16 *)(ch + 0x36) = (s16)(*(s16 *)(ch + 0x36) + *(s16 *)(ch + 0x3a));
+            if (*(s16 *)(ch + 0x36) <= *(s16 *)(ch + 0x38)) {
+                *(s16 *)(ch + 0x36) = *(s16 *)(ch + 0x38);
+            }
+        }
+
+        if (!(*(u16 *)(sub + 0x6c) & 2U)) {
+            sfxSetVolRaw(ch, 4, (f32)0 / 127.0f);
+            if (*(u16 *)(entry + 6) != 0) {
+                sfxSetVolRaw(ch, 8, (f32)0 / 127.0f);
+            }
+        }
+
+        if ((*(u16 *)(ch + 0x1e) & 8U) && WPADGetSpeakerVolume() != 0) {
+            f32 spkVol;
+            if (*(void **)(ch + 4) != NULL) {
+                func_802fa8e4(*(void **)(ch + 4), 2);
+            }
+            spkVol = (f32)WPADGetSpeakerVolume() / 127.0f;
+            if (*(void **)(ch + 4) != NULL) {
+                func_802fa8f4(*(void **)(ch + 4), spkVol, 0);
+            }
+            if (*(u16 *)(entry + 6) != 0) {
+                if (*(void **)(ch + 8) != NULL) {
+                    func_802fa8e4(*(void **)(ch + 8), 2);
+                }
+                spkVol = (f32)WPADGetSpeakerVolume() / 127.0f;
+                if (*(void **)(ch + 8) != NULL) {
+                    func_802fa8f4(*(void **)(ch + 8), spkVol, 0);
+                }
+            }
+        } else {
+            if (*(void **)(ch + 4) != NULL) {
+                func_802fa8e4(*(void **)(ch + 4), 1);
+            }
+            if (*(void **)(ch + 4) != NULL) {
+                func_802fa8f4(*(void **)(ch + 4), 0.0f, 0);
+            }
+            if (*(u16 *)(entry + 6) != 0) {
+                if (*(void **)(ch + 8) != NULL) {
+                    func_802fa8e4(*(void **)(ch + 8), 1);
+                }
+                if (*(void **)(ch + 8) != NULL) {
+                    func_802fa8f4(*(void **)(ch + 8), 0.0f, 0);
+                }
+            }
+        }
+    }
+}
 
 extern u8 lbl_80532d10[];
 extern void func_802fbe44(void *);
