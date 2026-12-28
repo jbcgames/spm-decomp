@@ -911,9 +911,13 @@ s32 evt_shop_init_flopside_cards(u8 *evt, s32 isFirstCall) {
             }
         }
         cnt = 0;
-        for (i = 0; i < 0x100; i++) {
-            if (pouch[0x20c + i] != 0) {
-                pool[cnt++] = (u16)i;
+        {
+            u16 *p = pool;
+            for (i = 0; i < 0x100; i++) {
+                if (pouch[0x20c + i] != 0) {
+                    *p++ = (u16)i;
+                    cnt++;
+                }
             }
         }
         for (i = 0; i < 1000; i++) {
@@ -924,8 +928,16 @@ s32 evt_shop_init_flopside_cards(u8 *evt, s32 isFirstCall) {
             pool[b] = tmp;
         }
         outCnt = 0;
-        for (i = 0; i < cnt && outCnt < numCards; i++) {
-            lbl_8050fe88[outCnt++] = pool[i] + 0x11a;
+        {
+            u16 *p = pool;
+            s32 *out = lbl_8050fe88;
+            for (i = 0; i < cnt; i++) {
+                if (outCnt >= numCards) {
+                    break;
+                }
+                *out++ = *p++ + 0x11a;
+                outCnt++;
+            }
         }
         lbl_8050fe88[outCnt] = -1;
         for (i = 0; i < outCnt - 1; i++) {
@@ -946,7 +958,7 @@ s32 evt_shop_init_flopside_cards(u8 *evt, s32 isFirstCall) {
             s32 hi = evtGetValue(evt, -0x0a21fe67 + i * 2);
             s32 val = (hi << 8) | lo;
             lbl_8050fe88[i] = val;
-            if ((u32)val == 0xffffU) {
+            if (val == 0xffff) {
                 break;
             }
         }
@@ -1312,11 +1324,11 @@ s32 func_8010ed70(u8 *evt, s32 isFirstCall) {
     if (isFirstCall != 0) {
         s32 i;
         s32 count = 0;
-        for (i = 0; i < 10; pouch += 2, i++) {
+        for (i = 0; i < 10; i++) {
             if (count == skipIdx) {
                 skipIdx = -1;
             } else {
-                u16 item = *(u16 *)(pouch + 0x60);
+                u16 item = *(u16 *)(pouch + i * 2 + 0x60);
                 if (item != 0 && count != skipIdx) {
                     lbl_8050fe58[count++] = item;
                 }

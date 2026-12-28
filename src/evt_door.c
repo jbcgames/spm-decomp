@@ -103,6 +103,7 @@ s32 func_801768b4(void);
 extern u8 lbl_80411060[];
 extern u8 lbl_80411fc8[];
 extern const char * lbl_80412ce8[];
+extern u8 jumptable_804107E8[];
 extern u8 lbl_80412D18[];
 extern u32 lbl_80415cf0[48];
 extern u32 lbl_80415db0[21];
@@ -1305,8 +1306,8 @@ s32 func_800e34f0(EvtEntry * entry, bool firstRun)
 s32 evt_door_set_dokan_descs(EvtEntry * entry, bool firstRun)
 {
     (void)firstRun;
-    u8 * dokanBase = lbl_80412D18 - 0x2530;
     EvtVar * args = entry->pCurData;
+    u8 * dokanBase = jumptable_804107E8;
     DokanDesc * descs = (DokanDesc *)evtGetValue(entry, args[0]);
     s32 n = evtGetValue(entry, args[1]);
     if (n >= 16)
@@ -1388,8 +1389,8 @@ s32 evt_door_set_dokan_descs(EvtEntry * entry, bool firstRun)
 s32 evt_door_enable_disable_dokan_desc(EvtEntry * entry, bool firstRun)
 {
     (void)firstRun;
-    u8 * dokanBase = lbl_80412D18 - 0x2530;
     EvtVar * args = entry->pCurData;
+    u8 * dokanBase = jumptable_804107E8;
     s32 enable = evtGetValue(entry, args[0]);
     const char * name = (const char *)evtGetValue(entry, args[1]);
     s32 i;
@@ -1409,7 +1410,7 @@ s32 evt_door_enable_disable_dokan_desc(EvtEntry * entry, bool firstRun)
         DokanDesc * desc = &wp->dokanDescs[i];
         if (!(desc->flags & 1))
         {
-            void * cur[13];
+            void * cur[15];
             cur[0] = desc;
             u32 flags;
             EvtScriptCode * script;

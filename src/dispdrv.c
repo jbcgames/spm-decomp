@@ -444,12 +444,12 @@ void func_8005b60c(DispTexMtxParam * param, s32 type, u32 id1, u32 id2, u32 mtxT
         }
         case 2:
         {
+            f32 s;
             Mtx34 m4;
             Vec3 base = { 0.0f, 0.0f, -1.0f };
             f32 ax = 3.1415927f * param->rotY / 180.0f;
             f32 ay = 3.1415927f * param->rotZ / 180.0f;
             Vec3 dir;
-            f32 s;
             Vec3 half;
 
             dir.x = -(f32)cos(ay) * (f32)sin(ax);
@@ -474,10 +474,12 @@ void func_8005b60c(DispTexMtxParam * param, s32 type, u32 id1, u32 id2, u32 mtxT
         case 3:
         {
             Mtx34 m5, m6;
+            Vec3 dir;
+            Vec3 half;
+            Vec3 axis;
             Vec3 base = { 0.0f, 0.0f, 1.0f };
             f32 ax = 3.1415927f * param->rotY / 180.0f;
             f32 ay = 3.1415927f * param->rotZ / 180.0f;
-            Vec3 dir;
             f32 dot;
 
             dir.x = (f32)cos(ay) * (f32)sin(ax);
@@ -492,7 +494,6 @@ void func_8005b60c(DispTexMtxParam * param, s32 type, u32 id1, u32 id2, u32 mtxT
             }
             else
             {
-                Vec3 half;
                 VECHalfAngle(&dir, &base, &half);
                 half.x = -half.x;
                 half.y = -half.y;
@@ -504,7 +505,6 @@ void func_8005b60c(DispTexMtxParam * param, s32 type, u32 id1, u32 id2, u32 mtxT
                 }
                 else
                 {
-                    Vec3 axis;
                     PSVECCrossProduct(&half, &base, &axis);
                     PSMTXRotAxisRad(m6, &axis, (f32)acos(PSVECDotProduct(&base, &half)));
                 }
@@ -530,7 +530,8 @@ void func_8005b60c(DispTexMtxParam * param, s32 type, u32 id1, u32 id2, u32 mtxT
         }
         case 5:
         {
-            Mtx34 m1, m2, m3, m4;
+            Mtx44 m3;
+            Mtx34 m2, m1, m4;
             Vec3 eye;
             Vec3 up;
             Vec3 target;
@@ -556,10 +557,10 @@ void func_8005b60c(DispTexMtxParam * param, s32 type, u32 id1, u32 id2, u32 mtxT
             }
 
             C_MTXLookAt(m4, &eye, &target, &up);
-            C_MTXLightFrustum(m3, -32.0f, 32.0f, -32.0f, 32.0f, 300.0f, 0.5f, 0.5f, 0.5f, 0.5f);
+            C_MTXLightFrustum((f32 (*)[4])m3, -32.0f, 32.0f, -32.0f, 32.0f, 300.0f, 0.5f, 0.5f, 0.5f, 0.5f);
             PSMTXInverse(*param->mtx0, m2);
             PSMTXConcat(m4, m2, m1);
-            PSMTXConcat(m3, m1, m0);
+            PSMTXConcat((f32 (*)[4])m3, m1, m0);
             GXLoadTexMtxImm(m0, id2, mtxType);
             break;
         }

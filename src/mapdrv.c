@@ -1659,11 +1659,11 @@ void mapSetMaterialFog(void) {
         endZ = *(f32 *)(cam + 0x194) * (1.0f - *(f32 *)(cam + 0xec)) + *(f32 *)(entry + 0x44) * *(f32 *)(cam + 0xec);
         col = *(MapColor *)(entry + 0x48);
     } else {
-        col.r = (u8)((f32)*(u8 *)(entry + 0x34) * (1.0f - *(f32 *)(cam + 0xec)) + (f32)*(u8 *)(entry + 0x48) * *(f32 *)(cam + 0xec));
-        col.g = (u8)((f32)*(u8 *)(entry + 0x35) * (1.0f - *(f32 *)(cam + 0xec)) + (f32)*(u8 *)(entry + 0x49) * *(f32 *)(cam + 0xec));
-        col.b = (u8)((f32)*(u8 *)(entry + 0x36) * (1.0f - *(f32 *)(cam + 0xec)) + (f32)*(u8 *)(entry + 0x4a) * *(f32 *)(cam + 0xec));
         startZ = *(f32 *)(entry + 0x2c) * (1.0f - *(f32 *)(cam + 0xec)) + *(f32 *)(entry + 0x40) * *(f32 *)(cam + 0xec);
         endZ = *(f32 *)(entry + 0x30) * (1.0f - *(f32 *)(cam + 0xec)) + *(f32 *)(entry + 0x44) * *(f32 *)(cam + 0xec);
+        col.r = (u8)(*(u8 *)(entry + 0x34) * (1.0f - *(f32 *)(cam + 0xec)) + *(u8 *)(entry + 0x48) * *(f32 *)(cam + 0xec));
+        col.g = (u8)(*(u8 *)(entry + 0x35) * (1.0f - *(f32 *)(cam + 0xec)) + *(u8 *)(entry + 0x49) * *(f32 *)(cam + 0xec));
+        col.b = (u8)(*(u8 *)(entry + 0x36) * (1.0f - *(f32 *)(cam + 0xec)) + *(u8 *)(entry + 0x4a) * *(f32 *)(cam + 0xec));
     }
 
     GXSetFog(lbl_804091c0[isOrtho][*(s32 *)(entry + 0x28)], startZ, endZ, *(f32 *)(cam + 0x190), *(f32 *)(cam + 0x194), col);
@@ -1824,29 +1824,19 @@ void mapSetMaterialFogMapObj(u8 *obj) {
         return;
     }
     if (*(s32 *)(work + 0x24) != 0 && *(s32 *)(work + 0x38) == 0) {
-        f32 t = *(f32 *)(cam + 0xec);
-        f32 inv = 1.0f - t;
-        f32 farz = *(f32 *)(cam + 0x194);
-        startZ = *(f32 *)(work + 0x2c) * inv + farz * t;
-        endZ = *(f32 *)(work + 0x30) * inv + farz * t;
+        startZ = *(f32 *)(work + 0x2c) * (1.0f - *(f32 *)(cam + 0xec)) + *(f32 *)(cam + 0x194) * *(f32 *)(cam + 0xec);
+        endZ = *(f32 *)(work + 0x30) * (1.0f - *(f32 *)(cam + 0xec)) + *(f32 *)(cam + 0x194) * *(f32 *)(cam + 0xec);
         col = *(MapColor *)(work + 0x34);
     } else if (*(s32 *)(work + 0x24) == 0 && *(s32 *)(work + 0x38) != 0) {
-        f32 t = *(f32 *)(cam + 0xec);
-        f32 inv = 1.0f - t;
-        f32 farz = *(f32 *)(cam + 0x194);
-        startZ = farz * inv + *(f32 *)(work + 0x40) * t;
-        endZ = farz * inv + *(f32 *)(work + 0x44) * t;
+        startZ = *(f32 *)(cam + 0x194) * (1.0f - *(f32 *)(cam + 0xec)) + *(f32 *)(work + 0x40) * *(f32 *)(cam + 0xec);
+        endZ = *(f32 *)(cam + 0x194) * (1.0f - *(f32 *)(cam + 0xec)) + *(f32 *)(work + 0x44) * *(f32 *)(cam + 0xec);
         col = *(MapColor *)(work + 0x48);
     } else {
-        f32 t = *(f32 *)(cam + 0xec);
-        f32 inv = 1.0f - t;
-        MapColor *c0 = (MapColor *)(work + 0x34);
-        MapColor *c1 = (MapColor *)(work + 0x48);
-        col.r = (u8)((f32)c0->r * inv + (f32)c1->r * t);
-        col.g = (u8)((f32)c0->g * inv + (f32)c1->g * t);
-        col.b = (u8)((f32)c0->b * inv + (f32)c1->b * t);
-        startZ = *(f32 *)(work + 0x2c) * inv + *(f32 *)(work + 0x40) * t;
-        endZ = *(f32 *)(work + 0x30) * inv + *(f32 *)(work + 0x44) * t;
+        startZ = *(f32 *)(work + 0x2c) * (1.0f - *(f32 *)(cam + 0xec)) + *(f32 *)(work + 0x40) * *(f32 *)(cam + 0xec);
+        endZ = *(f32 *)(work + 0x30) * (1.0f - *(f32 *)(cam + 0xec)) + *(f32 *)(work + 0x44) * *(f32 *)(cam + 0xec);
+        col.r = (u8)(*(u8 *)(work + 0x34) * (1.0f - *(f32 *)(cam + 0xec)) + *(u8 *)(work + 0x48) * *(f32 *)(cam + 0xec));
+        col.g = (u8)(*(u8 *)(work + 0x35) * (1.0f - *(f32 *)(cam + 0xec)) + *(u8 *)(work + 0x49) * *(f32 *)(cam + 0xec));
+        col.b = (u8)(*(u8 *)(work + 0x36) * (1.0f - *(f32 *)(cam + 0xec)) + *(u8 *)(work + 0x4a) * *(f32 *)(cam + 0xec));
     }
     GXSetFog(lbl_804091c0[isOrtho][*(s32 *)(work + 0x28)], startZ, endZ, *(f32 *)(cam + 0x190), *(f32 *)(cam + 0x194), col);
 }
@@ -4429,9 +4419,10 @@ extern "C" void mapUnLoad(void) {
     lightReInit();
     envReInit();
     {
-        u8 *sub = mw;
         char *name = (char *)(mw + 6);
-        for (i = 0; i < *(s32 *)mw; i++) {
+        u8 *sub = mw;
+        s32 idx;
+        for (idx = 0; idx < *(s32 *)mw; idx++) {
             strncpy(name, lbl_80328e0c + 0xe0, 0x10);
             sub[0x15] = 0;
             if (*(void (**)(void))(sub + 0x1a0) != NULL) {
