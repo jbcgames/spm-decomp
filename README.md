@@ -77,3 +77,11 @@ In its current state, the repo isn't really ready for direct editing, but functi
 - All contributors to the [PM64 decomp](https://github.com/ethteck/papermario)
 - All contributors to [asm-differ](https://github.com/simonlindholm/asm-differ)
 - All contributors to [decomp-toolkit](https://github.com/encounter/decomp-toolkit) and [dtk-template](https://github.com/encounter/dtk-template/)
+
+## EU1 Progress Treemap
+
+- **Exact code (100%):** `947,840 / 3,550,036 B` (**26.70%**)
+- **Matched functions:** `3,344 / 10,216`
+- **Fuzzy match:** **43.67%**
+
+![EU1 Progress Treemap](docs/eu1_progress_treemap.png)
