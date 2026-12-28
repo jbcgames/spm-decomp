@@ -941,12 +941,13 @@ void *func_8007bee4(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 *outAngle, f3
     u32 mask;
     f32 dist;
     f32 ang;
-    ItemRay rays[3];
-    s32 i;
-    s32 denom = 2;
     void *hitPtr;
     f32 minDist;
     s32 hitIdx;
+    ItemRay rays[3];
+    s32 i;
+    s32 denom = 2;
+
 
     *outX = *(f32 *)(item + 0x14);
     *outY = *(f32 *)(item + 0x18);
@@ -988,7 +989,7 @@ void *func_8007bee4(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 *outAngle, f3
     ang = angleABf(0.0f, 0.0f, dx, dz);
     sin(0.017453292f * ang);
     cos(0.017453292f * ang);
-    dist += w * 0.5f;
+    dist += w / 2.0f;
 
     for (i = 0; i < 3; i++) {
         ItemVec3 off = {0.0f, 0.0f, 0.0f};
@@ -1031,9 +1032,9 @@ void *func_8007bee4(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 *outAngle, f3
     if (hitPtr != NULL) {
         ItemVec3 corr;
         *outAngle = reviseAngle(angle + 180.0f);
-        corr.x = (w * 0.5f) * (f32)sin(0.017453292f * *outAngle);
+        corr.x = (w / 2.0f) * (f32)sin(0.017453292f * *outAngle);
         corr.y = -((f32)hitIdx * (h / (f32)denom) + 0.01f);
-        corr.z = -(f32)cos(0.017453292f * *outAngle) * (w * 0.5f);
+        corr.z = (w / 2.0f) * -(f32)cos(0.017453292f * *outAngle);
         tmpVec = corr;
         PSMTXMultVec(mtx, &tmpVec, &tmpVec);
         *outX = hitPos.x + tmpVec.x;
@@ -1436,13 +1437,12 @@ void *func_8007c3b8(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 vy) {
     ItemVec3 hitPos;
     ItemVec3 offRot;
     ItemVec3 moveVec;
-    ItemVec3 downVec = {0.0f, -1.0f, 0.0f};
     f32 w = 18.0f * *(f32 *)(item + 0x20);
     f32 h = w;
+    ItemVec3 downVec = {0.0f, -1.0f, 0.0f};
     f32 rotDeg;
     ItemMtx34 mtx;
     u32 mask;
-    f32 rayDist;
     ItemRay rays[3];
     s32 i;
     s32 denom = 2;
@@ -1493,15 +1493,14 @@ void *func_8007c3b8(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 vy) {
         mask |= 0x200U;
     }
 
-    rayDist = h * 0.5f + __fabsf(vy);
     for (i = 0; i < 3; i++) {
         rays[i].f0 = 0;
         rays[i].f4 = mask;
         if (*(u32 *)item & 0x20U) {
             ItemVec3 off = {0.0f, 0.0f, 0.0f};
             ItemVec3 base;
-            off.x = -w * 0.5f + (f32)i * (w / (f32)denom);
-            off.y = h * 0.5f;
+            off.x = -w / 2.0f + (f32)i * (w / (f32)denom);
+            off.y = h / 2.0f;
             offRot = off;
             PSMTXMultVec(mtx, &offRot, &offRot);
             base.x = *(f32 *)(item + 0x14);
@@ -1511,8 +1510,8 @@ void *func_8007c3b8(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 vy) {
         } else {
             ItemVec3 off = {0.0f, 0.0f, 0.0f};
             ItemVec3 base;
-            off.z = -w * 0.5f + (f32)i * (w / (f32)denom);
-            off.y = h * 0.5f;
+            off.y = h / 2.0f;
+            off.z = -w / 2.0f + (f32)i * (w / (f32)denom);
             offRot = off;
             PSMTXMultVec(mtx, &offRot, &offRot);
             base.x = *(f32 *)(item + 0x14);
@@ -1521,7 +1520,7 @@ void *func_8007c3b8(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 vy) {
             PSVECAdd(&offRot, &base, &rays[i].pos);
         }
         rays[i].dir = downVec;
-        rays[i].dist = rayDist;
+        rays[i].dist = h / 2.0f + __fabsf(vy);
     }
 
     func_800710b4(rays, 3, (void *)func_8007be24, 18.0f * *(f32 *)(item + 0x20));
@@ -1535,11 +1534,11 @@ void *func_8007c3b8(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 vy) {
             hitPos = rays[i].hitPos;
             if (*(u32 *)item & 0x20U) {
                 ItemVec3 off = {0.0f, 0.0f, 0.0f};
-                off.x = -w * 0.5f + (f32)i * (w / (f32)denom);
+                off.x = -w / 2.0f + (f32)i * (w / (f32)denom);
                 offRot = off;
             } else {
                 ItemVec3 off = {0.0f, 0.0f, 0.0f};
-                off.z = -w * 0.5f + (f32)i * (w / (f32)denom);
+                off.z = -w / 2.0f + (f32)i * (w / (f32)denom);
                 offRot = off;
             }
             PSMTXMultVec(mtx, &offRot, &offRot);
@@ -1564,13 +1563,12 @@ void *func_8007c8ec(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 vy) {
     ItemVec3 hitPos;
     ItemVec3 offRot;
     ItemVec3 moveVec;
-    ItemVec3 downVec = {0.0f, -1.0f, 0.0f};
     f32 w = 18.0f * *(f32 *)(item + 0x20);
     f32 h = w;
+    ItemVec3 downVec = {0.0f, -1.0f, 0.0f};
     f32 rotDeg;
     ItemMtx34 mtx;
     u32 mask;
-    f32 rayDist;
     ItemRay rays[3];
     s32 i;
     s32 denom = 2;
@@ -1621,15 +1619,14 @@ void *func_8007c8ec(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 vy) {
         mask |= 0x200U;
     }
 
-    rayDist = h * 0.5f + __fabsf(vy);
     for (i = 0; i < 3; i++) {
         rays[i].f0 = 0;
         rays[i].f4 = mask;
         if (*(u32 *)item & 0x20U) {
             ItemVec3 off = {0.0f, 0.0f, 0.0f};
             ItemVec3 base;
-            off.x = -w * 0.5f + (f32)i * (w / (f32)denom);
-            off.y = h * 0.5f;
+            off.x = -w / 2.0f + (f32)i * (w / (f32)denom);
+            off.y = h / 2.0f;
             offRot = off;
             PSMTXMultVec(mtx, &offRot, &offRot);
             base.x = *(f32 *)(item + 0x14);
@@ -1639,8 +1636,8 @@ void *func_8007c8ec(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 vy) {
         } else {
             ItemVec3 off = {0.0f, 0.0f, 0.0f};
             ItemVec3 base;
-            off.z = -w * 0.5f + (f32)i * (w / (f32)denom);
-            off.y = h * 0.5f;
+            off.y = h / 2.0f;
+            off.z = -w / 2.0f + (f32)i * (w / (f32)denom);
             offRot = off;
             PSMTXMultVec(mtx, &offRot, &offRot);
             base.x = *(f32 *)(item + 0x14);
@@ -1651,7 +1648,7 @@ void *func_8007c8ec(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 vy) {
         rays[i].dir.x = -downVec.x;
         rays[i].dir.y = -downVec.y;
         rays[i].dir.z = -downVec.z;
-        rays[i].dist = rayDist;
+        rays[i].dist = h / 2.0f + __fabsf(vy);
     }
 
     func_800710b4(rays, 3, (void *)func_8007be24, 18.0f * *(f32 *)(item + 0x20));
@@ -1665,12 +1662,12 @@ void *func_8007c8ec(u8 *item, f32 *outX, f32 *outY, f32 *outZ, f32 vy) {
             hitPos = rays[i].hitPos;
             if (*(u32 *)item & 0x20U) {
                 ItemVec3 off = {0.0f, 0.0f, 0.0f};
-                off.x = -w * 0.5f + (f32)i * (w / (f32)denom);
+                off.x = -w / 2.0f + (f32)i * (w / (f32)denom);
                 off.y = h;
                 offRot = off;
             } else {
                 ItemVec3 off = {0.0f, 0.0f, 0.0f};
-                off.z = -w * 0.5f + (f32)i * (w / (f32)denom);
+                off.z = -w / 2.0f + (f32)i * (w / (f32)denom);
                 off.y = h;
                 offRot = off;
             }

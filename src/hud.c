@@ -387,10 +387,9 @@ void hudMain(void) {
         *(f32 *)(lbl_805ae100 + 8) = *(f32 *)(lbl_805ae100 + 0xc);
         *(f32 *)(lbl_805ae100 + 0x10) = *(f32 *)(lbl_805ae100 + 0x18);
     } else {
-        f32 c = 1.0f - (f32)cos((3.1415927f * *(f32 *)(lbl_805ae100 + 8)) / *(f32 *)(lbl_805ae100 + 0xc));
-        *(f32 *)(lbl_805ae100 + 0x10) =
-            ((*(f32 *)(lbl_805ae100 + 0x18) - *(f32 *)(lbl_805ae100 + 0x14)) * c) * 0.5f +
-            *(f32 *)(lbl_805ae100 + 0x14);
+        f32 s = (f32)cos((3.1415927f * *(f32 *)(lbl_805ae100 + 8)) / *(f32 *)(lbl_805ae100 + 0xc));
+        f32 diff = *(f32 *)(lbl_805ae100 + 0x18) - *(f32 *)(lbl_805ae100 + 0x14);
+        *(f32 *)(lbl_805ae100 + 0x10) = (diff * (1.0f - s)) / 2.0f + *(f32 *)(lbl_805ae100 + 0x14);
     }
 
     {
@@ -593,11 +592,11 @@ void hudDisp(s32 camId, void *param) {
 
     {
         u16 coinIcons[8] = { 192, 193, 193, 194, 195, 196, 197, 193 };
-        f32 cy;
         f32 cx;
-        lowHpHide = (*(u32 *)(gp + 0x14) & 0xf) < 10;
+        f32 cy;
         cx = baseX + s_hudBaseX[3];
         cy = baseY + s_hudBaseY[3];
+        lowHpHide = (*(u32 *)(gp + 0x14) & 0xf) < 10;
         if (*(u32 *)camGetPtr(11) & 0x10000000U) {
             cx += 75.0f;
         }
@@ -625,8 +624,8 @@ void hudDisp(s32 camId, void *param) {
         s32 t = *(s32 *)(lbl_805ae100 + 0x178);
         s32 sec = t % 60;
         s32 min = t / 60;
-        f32 ty;
         f32 tx;
+        f32 ty;
         tx = (baseX + s_hudBaseX[3]) - 18.0f;
         ty = (baseY + s_hudBaseY[3]) - 35.0f;
         if (*(u32 *)camGetPtr(11) & 0x10000000U) {

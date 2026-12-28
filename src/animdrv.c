@@ -1518,16 +1518,16 @@ s32 animGroupEntry(const char *name) {
             return i;
         }
     }
-    foundIdx = -1;
-    ag = NULL;
     for (i = 0; i < *(s32 *)(wp + 4); i++) {
-        u8 *entry = *(u8 **)wp + i * 0x10;
-        if (*(s32 *)entry == 0) {
-            ag = entry;
-            foundIdx = i;
-            break;
+        ag = *(u8 **)wp + i * 0x10;
+        if (*(s32 *)ag == 0) {
+            goto found;
         }
     }
+    ag = NULL;
+    i = -1;
+found:
+    foundIdx = i;
     if (foundIdx == -1) {
         __assert2(lbl_80326828 + 9, 0x1b2, lbl_80326828 + 0x59, lbl_80326828 + 0x6b);
     }
@@ -2670,13 +2670,13 @@ void _animPoseDrawMtx(u8 *pose, const void *mtx, s32 xluStage, f32 rotY, f32 sca
     if (*(s32 *)(wp + 0x10c) == 0 && *(s32 *)(pose + 0xc) == 1) {
         return;
     }
-    if (xluStage == 2 && (*(u32 *)(base + 0xc4) & 1U)) {
-    } else if (!(*(u32 *)(base + 0xc4) & (1U << xluStage))) {
+    stage = xluStage;
+    if (stage == 2 && (*(u32 *)(base + 0xc4) & 1U)) {
+    } else if (!(*(u32 *)(base + 0xc4) & (1U << stage))) {
         return;
     }
 
     {
-        stage = xluStage;
         if (mapTestXLU(*(s32 *)(pose + 0xf0), *(s32 *)(pose + 0xf4),
                        *(GXColor_apdm *)(pose + 0xfc), *(GXColor_apdm *)(pose + 0x100),
                        pose[0x104], pose[0x105], pose[0x106])) {
@@ -2745,8 +2745,7 @@ void _animPoseDrawMtx(u8 *pose, const void *mtx, s32 xluStage, f32 rotY, f32 sca
     if (*(s32 *)(pose + 0x44) == -1) {
         s32 id = (s32)((u32)(pose - *(u8 **)(lbl_805adf58 + 0x10)) / 0x188U);
         if (*(u32 *)(pose + 4) & 2U) {
-            u8 *fe = *(u8 **)lbl_805adf58 + *(s32 *)(pose + 0x10) * 0x10;
-            u8 *b = **(u8 ***)(*(u8 **)(fe + 8) + 0xa4);
+            u8 *b = **(u8 ***)(*(u8 **)(*(u8 **)lbl_805adf58 + *(s32 *)(pose + 0x10) * 0x10 + 8) + 0xa4);
             s32 vtxCnt = *(s32 *)(b + 0xf0);
             s32 nrmCnt = *(s32 *)(b + 0xf8);
             s32 total = vtxCnt + nrmCnt;
@@ -2951,12 +2950,12 @@ void animPaperPoseDispSub(s32, void *poseArg) {
     }
 
     left = (u16)(left - 2);
-    top = (u16)(top - 2);
-    right = (u16)(right + 2);
-    bottom = (u16)(bottom + 2);
     left = (u16)(left - (left & 1));
+    top = (u16)(top - 2);
     top = (u16)(top - (top & 1));
+    right = (u16)(right + 2);
     right = (u16)(right + (right & 1));
+    bottom = (u16)(bottom + 2);
     bottom = (u16)(bottom + (bottom & 1));
 
     w = (u16)(right - left);

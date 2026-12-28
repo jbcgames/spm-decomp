@@ -1943,9 +1943,10 @@ void *func_8013f020(void *unused, Vec3 *pos, f32 dist, f32 angle) {
 
 void func_8013d938(void) {
     u8 *mp = (u8 *)marioGetPtr();
-    s32 flag;
     void *hit;
+    s32 flag;
     u32 attr;
+    u32 bit;
     f32 w, h, dist;
     Vec3 pos;
     *(void **)(mp + 0x1f4) = NULL;
@@ -2008,7 +2009,7 @@ void func_8013d938(void) {
         *(void **)(mp + 0x1f4) = hit;
         if (hit != NULL) {
             attr = hitGetAttr(hit);
-            u32 bit = attr & 0x400U;
+            bit = attr & 0x400U;
             if (bit) {
                 void *other = *(void **)(mp + 0x1f8);
                 if (other == NULL || !(hitGetAttr(other) & 0x400U)) {
@@ -2240,9 +2241,10 @@ void func_8014209c(void) {
             lbl_805ae040 = 8;
         } else if (lbl_805ae040++ > 8) {
             f32 c, s;
-            lbl_805ae040 = 0;
             f32 ang = *(f32 *)(m + 0x178);
-            sincosf(0.017453292519943295f * reviseAngle(-ang), &s, &c);
+            lbl_805ae040 = 0;
+            ang = -ang;
+            sincosf(0.017453292519943295f * reviseAngle(ang), &s, &c);
             lbl_805ae900 = !lbl_805ae900;
         }
     } else if (attr & 0x00100000U) {
@@ -3253,9 +3255,10 @@ void *func_801404a0(u8 *param, Vec3 *outPos, f32 extraH) {
     PSVECScale((const Vec3 *)(param + 0x88), &tmp, halfH);
     PSVECAdd((const Vec3 *)(param + 0x14), &tmp, &basePos);
     PSVECScale((const Vec3 *)(param + 0x88), &downDir, -1.0f);
-    mask = 0x40000000U;
     if (!marioCheck3d()) {
         mask = 0x20000000U;
+    } else {
+        mask = 0x40000000U;
     }
 
     sincosf(reviseAngle(180.0f + *(f32 *)(param + 0x54)), &s, &c);
@@ -3890,10 +3893,12 @@ void * func_80138b38(Vec3 * pos, f32 * outDist, f32 * outAngle, f32 * outY, f32 
     isSlim = func_80176a10();
     sincosf(angle, &sinA, &cosA);
     {
+        f32 c = cosA;
+        f32 s = sinA;
         u8 * m = (u8 *)marioGetPtr();
         Vec3 tmp;
-        PSVECScale((Vec3 *)(m + 0x1364), &dir, sinA);
-        PSVECScale((Vec3 *)(m + 0x137c), &tmp, cosA);
+        PSVECScale((Vec3 *)(m + 0x1364), &dir, s);
+        PSVECScale((Vec3 *)(m + 0x137c), &tmp, c);
         PSVECAdd(&dir, &tmp, &dir);
     }
     dir.x = (f32)(s32)(10000.0f * dir.x + (dir.x > 0.0f ? 0.5f : -0.5f)) / 10000.0f;
@@ -3916,7 +3921,7 @@ void * func_80138b38(Vec3 * pos, f32 * outDist, f32 * outAngle, f32 * outY, f32 
         moveZ[part - 1] = 0.0f;
 
         if (part == 3) {
-            f32 y = 0.0f;
+            f32 y;
             if (mh_get_count() < 3) {
                 continue;
             }
@@ -3926,6 +3931,7 @@ void * func_80138b38(Vec3 * pos, f32 * outDist, f32 * outAngle, f32 * outY, f32 
                 margin = 0.5f * ((130.0f * *(f32 *)(mp + 0x1a4)) / *(f32 *)(mp + 0x194));
             }
             cnt = 0;
+            y = 0.0f;
             while (cnt < 16 && y <= 160.0f) {
                 offsets[cnt] = y;
                 cnt++;
@@ -3997,34 +4003,37 @@ void * func_80138b38(Vec3 * pos, f32 * outDist, f32 * outAngle, f32 * outY, f32 
         }
         *(s32 *)(mp + 0x75c) = cnt;
         bestHit = NULL;
-        bestDist = 0.0f;
         *outY = -10000.0f;
-        for (i = 0; i < cnt; i++) {
-            void * hit = hc[i].hit;
-            if (hit != NULL) {
-                Vec3 gNorm;
-                marioGravityDotProduct(&hc[i].hitNorm, &gNorm);
-                if (angleABf(0.0f, 0.0f, (f32)sqrt(gNorm.x * gNorm.x + gNorm.z * gNorm.z), -gNorm.y) < 50.0f &&
-                    !(*(u32 *)(mp + 4) & 0x00400000U)) {
+        {
+            u8 * pHit = mp;
+            u8 * pPos = mp;
+            for (i = 0; i < cnt; i++, pHit += 4, pPos += 0xc) {
+                void * hit = hc[i].hit;
+                if (hit != NULL) {
+                    Vec3 gNorm;
+                    marioGravityDotProduct(&hc[i].hitNorm, &gNorm);
+                    if (angleABf(0.0f, 0.0f, (f32)sqrt(gNorm.x * gNorm.x + gNorm.z * gNorm.z), -gNorm.y) < 50.0f &&
+                        !(*(u32 *)(mp + 4) & 0x00400000U)) {
+                        hit = NULL;
+                    }
+                }
+                if (isSlim != 0 && hit != NULL) {
                     hit = NULL;
                 }
-            }
-            if (isSlim != 0 && hit != NULL) {
-                hit = NULL;
-            }
-            if ((*(u32 *)(mp + 4) & 0x00004000U) && hit != NULL && (hitGetAttr(hit) & 0x10U)) {
-                hit = NULL;
-            }
-            if (firstHit == NULL) {
-                ((void **)(mp + 0x694))[i] = hit;
-                ((Vec3 *)(mp + 0x760))[i] = hc[i].pos;
-            }
-            if (hit != NULL && (bestHit == NULL || hc[i].dist < bestDist)) {
-                bestHit = hit;
-                bestNorm = hc[i].hitNorm;
-                bestDist = hc[i].dist;
-                if ((hitGetAttr(hit) & 0x400U) && *outY < hc[i].hitPos.y) {
-                    *outY = hc[i].hitPos.y;
+                if ((*(u32 *)(mp + 4) & 0x00004000U) && hit != NULL && (hitGetAttr(hit) & 0x10U)) {
+                    hit = NULL;
+                }
+                if (firstHit == NULL) {
+                    *(void **)(pHit + 0x694) = hit;
+                    *(Vec3 *)(pPos + 0x760) = hc[i].pos;
+                }
+                if (hit != NULL && (bestHit == NULL || hc[i].dist < bestDist)) {
+                    bestHit = hit;
+                    bestNorm = hc[i].hitNorm;
+                    bestDist = hc[i].dist;
+                    if ((hitGetAttr(hit) & 0x400U) && *outY < hc[i].hitPos.y) {
+                        *outY = hc[i].hitPos.y;
+                    }
                 }
             }
         }
@@ -4595,7 +4604,12 @@ void *func_8014093c(u8 *work, Vec3 *pos, Vec3 *outNorm, f32 f1, f32 ang, f32 ste
 
 void *func_801361fc(Vec3 *outPos, f32 f1, f32 f2) {
     u8 *mp = (u8 *)marioGetPtr();
-    u32 mask = marioCheck3d() ? 0x40000000U : 0x20000000U;
+    u32 mask;
+    if (!marioCheck3d()) {
+        mask = 0x20000000U;
+    } else {
+        mask = 0x40000000U;
+    }
     *(f32 *)(mp + 0x23c) = 0.0f;
     *(f32 *)(mp + 0x240) = 0.0f;
     *(f32 *)(mp + 0x244) = 0.0f;
@@ -4632,7 +4646,7 @@ void *func_801361fc(Vec3 *outPos, f32 f1, f32 f2) {
         PSVECAdd(&base, (Vec3 *)(mp + 0x68), &base);
         PSVECScale((Vec3 *)(mp + 0x1370), &down, -1.0f);
         marioGravityDotProduct(&base, &gravBase);
-        dist += halfH;
+        dist = halfH + dist;
 
         for (i = 0; i < 5; i++) {
             f32 ox, oz;
@@ -4660,11 +4674,11 @@ void *func_801361fc(Vec3 *outPos, f32 f1, f32 f2) {
 
             if (func_80176a10()) {
                 hit = hitCheckVecFilter(&hc, (s32 (*)(u8 *, u8 *))func_80132eb4);
-            } else if (!(*(u32 *)(mp + 4) & 0x00800000U) &&
-                       ((*(u32 *)(mp + 4) & 0x4000U) == 0 || (*(u32 *)(mp + 4) & 0x100U) != 0)) {
-                hit = hitCheckVecFilter(&hc, (s32 (*)(u8 *, u8 *))func_80132d7c);
-            } else {
+            } else if ((*(u32 *)(mp + 4) & 0x00800000U) ||
+                       ((*(u32 *)(mp + 4) & 0x4000U) != 0 && (*(u32 *)(mp + 4) & 0x100U) == 0)) {
                 hit = hitCheckVecFilter(&hc, (s32 (*)(u8 *, u8 *))func_80132f04);
+            } else {
+                hit = hitCheckVecFilter(&hc, (s32 (*)(u8 *, u8 *))func_80132d7c);
             }
 
             if (hit != NULL) {
@@ -7072,8 +7086,11 @@ s32 func_80134dd8(void * outPos_v, void * outDist_v, void * outAngle_v, f32 f1, 
     }
 
     *(s32 *)(mp + 0x570) = *(s32 *)(mp + 0x44c);
-    for (i = 0; i < *(s32 *)(mp + 0x44c); i++) {
-        *(Vec3 *)(mp + 0x574 + i * 0xc) = checks[i].start;
+    {
+        u8 * pDst = mp;
+        for (i = 0; i < *(s32 *)(mp + 0x44c); i++, pDst += 0xc) {
+            *(Vec3 *)(pDst + 0x574) = checks[i].start;
+        }
     }
 
     PSVECAdd(mp + 0x5c, mp + 0x68, &sumPos);
@@ -7095,107 +7112,110 @@ s32 func_80134dd8(void * outPos_v, void * outDist_v, void * outAngle_v, f32 f1, 
     bestHit = 0;
     slopeSet = 0;
     bestY = 10000.0f;
-
-    for (i = 0; i < *(s32 *)(mp + 0x44c); i++) {
-        angles[i] = 0.0f;
-        if ((*(u32 *)(mp + 0x4) & 0x00004000U) && checks[i].unk_0x44 != 0) {
-            if (hitGetAttr((void *)checks[i].unk_0x44) & 0x00000010U) {
-                checks[i].unk_0x44 = 0;
-            }
-        }
-
-        *(u32 *)(mp + 0x3ec + i * 4) = checks[i].unk_0x44;
-        *(Vec3 *)(mp + 0x450 + i * 0xc) = checks[i].start;
-
-        if (checks[i].unk_0x44 != 0) {
-            if (flag != 0 && i > 0 && i < extraIdx) {
-                Vec3 gNorm;
-                marioGravityDotProduct(&checks[i].unk_0x30, &gNorm);
-                if (angleABf(0.0f, 0.0f, (f32)sqrt(gNorm.x * gNorm.x + gNorm.z * gNorm.z), -gNorm.y) > 5.0f) {
+    {
+        u8 * pHit = mp;
+        u8 * pPos = mp;
+        for (i = 0; i < *(s32 *)(mp + 0x44c); i++, pHit += 4, pPos += 0xc) {
+            angles[i] = 0.0f;
+            if ((*(u32 *)(mp + 0x4) & 0x00004000U) && checks[i].unk_0x44 != 0) {
+                if (hitGetAttr((void *)checks[i].unk_0x44) & 0x00000010U) {
                     checks[i].unk_0x44 = 0;
-                    *(u32 *)(mp + 0x3ec + i * 4) = 0;
-                    continue;
                 }
             }
 
-            if (i == 0) {
-                u8 * mp2 = (u8 *)marioGetPtr();
-                Vec3 gNorm;
-                marioGravityDotProduct(&checks[i].unk_0x30, &gNorm);
-                *(f32 *)(mp2 + 0x23c) = (f32)((s32)((angleABf(0.0f, 0.0f, 100.0f * gNorm.z, 100.0f * gNorm.y) - 180.0f) * 100.0f + 0.5f)) / 100.0f;
-                *(f32 *)(mp2 + 0x240) = 0.0f;
-                *(f32 *)(mp2 + 0x244) = (f32)((s32)((angleABf(0.0f, 0.0f, 100.0f * gNorm.x, 100.0f * gNorm.y) - 180.0f) * 100.0f + 0.5f)) / 100.0f;
-                *(f32 *)(mp + 0x238) = angleABf(0.0f, 0.0f, (f32)sqrt(gNorm.x * gNorm.x + gNorm.z * gNorm.z), -gNorm.y);
-                slopeSet = 1;
-            }
+            *(u32 *)(pHit + 0x3ec) = checks[i].unk_0x44;
+            *(Vec3 *)(pPos + 0x450) = checks[i].start;
 
-            {
-                Vec3 gNorm;
-                f32 len;
-                marioGravityDotProduct(&checks[i].unk_0x30, &gNorm);
-                f32 dot = 0.70710677f * gNorm.x + 0.70710677f * gNorm.z;
-                len = (f32)sqrt(gNorm.x * gNorm.x + gNorm.z * gNorm.z);
-                if (dot < 0.0f) {
-                    len = -len;
-                }
-                angles[i] = angleABf(0.0f, 0.0f, len, -gNorm.y);
-                if (angles[i] > 180.0f) {
-                    angles[i] -= 360.0f;
-                }
-            }
-
-            {
-                Vec3 gHitPos;
-                marioGravityDotProduct(&checks[i].unk_0x24, &gHitPos);
-                if (gHitPos.y < gCurPos.y && __fabsf(gHitPos.y - gCurPos.y) <= 2.0f) {
-                    f32 diff = __fabsf(gHitPos.y - gCurPos.y);
-                    if (diff > __fabsf(f2)) {
-                        *outDist = diff;
-                        *outAngle = angleABf(gCurPos.x, gCurPos.z, gHitPos.x, gHitPos.z);
-                        if (hitGetAttr((void *)checks[i].unk_0x44) & 0x04000000U) {
-                            *(u32 *)(mp + 0x3ec + i * 4) = 0;
-                        }
-                    } else if (bestY > checks[i].unk_0x30.y) {
-                        Vec3 newGPos;
-                        newGPos.x = gCurPos.x;
-                        newGPos.y = gHitPos.y;
-                        newGPos.z = gCurPos.z;
-                        marioApplyGravity(&newGPos, outPos);
-                        PSVECSubtract(outPos, mp + 0x68, outPos);
-                        *outDist = 0.0f;
-                        *outAngle = angleABf(gCurPos.x, gCurPos.z, gHitPos.x, gHitPos.z);
-                        bestHit = (s32)checks[i].unk_0x44;
-                        bestY = checks[i].unk_0x30.y;
-                        if (!slopeSet) {
-                            u8 * mp2 = (u8 *)marioGetPtr();
-                            Vec3 gNorm;
-                            marioGravityDotProduct(&checks[i].unk_0x30, &gNorm);
-                            *(f32 *)(mp2 + 0x23c) = (f32)((s32)((angleABf(0.0f, 0.0f, 100.0f * gNorm.z, 100.0f * gNorm.y) - 180.0f) * 100.0f + 0.5f)) / 100.0f;
-                            *(f32 *)(mp2 + 0x240) = 0.0f;
-                            *(f32 *)(mp2 + 0x244) = (f32)((s32)((angleABf(0.0f, 0.0f, 100.0f * gNorm.x, 100.0f * gNorm.y) - 180.0f) * 100.0f + 0.5f)) / 100.0f;
-                            *(f32 *)(mp + 0x238) = angleABf(0.0f, 0.0f, (f32)sqrt(gNorm.x * gNorm.x + gNorm.z * gNorm.z), -gNorm.y);
-                        }
+            if (checks[i].unk_0x44 != 0) {
+                if (flag != 0 && i > 0 && i < extraIdx) {
+                    Vec3 gNorm;
+                    marioGravityDotProduct(&checks[i].unk_0x30, &gNorm);
+                    if (angleABf(0.0f, 0.0f, (f32)sqrt(gNorm.x * gNorm.x + gNorm.z * gNorm.z), -gNorm.y) > 5.0f) {
+                        checks[i].unk_0x44 = 0;
+                        *(u32 *)(pHit + 0x3ec) = 0;
+                        continue;
                     }
-                } else if (__fabsf(gHitPos.y - gCurPos.y) <= 11.0f) {
-                    if (bestY > checks[i].unk_0x30.y) {
-                        Vec3 newGPos;
-                        newGPos.x = gCurPos.x;
-                        newGPos.y = gHitPos.y;
-                        newGPos.z = gCurPos.z;
-                        marioApplyGravity(&newGPos, outPos);
-                        PSVECSubtract(outPos, mp + 0x68, outPos);
-                        *outDist = 0.0f;
-                        *outAngle = angleABf(gCurPos.x, gCurPos.z, gHitPos.x, gHitPos.z);
-                        bestHit = (s32)checks[i].unk_0x44;
-                        bestY = checks[i].unk_0x30.y;
-                        if (!slopeSet) {
-                            u8 * mp2 = (u8 *)marioGetPtr();
-                            Vec3 gNorm;
-                            marioGravityDotProduct(&checks[i].unk_0x30, &gNorm);
-                            *(f32 *)(mp2 + 0x23c) = (f32)((s32)((angleABf(0.0f, 0.0f, 100.0f * gNorm.z, 100.0f * gNorm.y) - 180.0f) * 100.0f + 0.5f)) / 100.0f;
-                            *(f32 *)(mp2 + 0x240) = 0.0f;
-                            *(f32 *)(mp2 + 0x244) = (f32)((s32)((angleABf(0.0f, 0.0f, 100.0f * gNorm.x, 100.0f * gNorm.y) - 180.0f) * 100.0f + 0.5f)) / 100.0f;
-                            *(f32 *)(mp + 0x238) = angleABf(0.0f, 0.0f, (f32)sqrt(gNorm.x * gNorm.x + gNorm.z * gNorm.z), -gNorm.y);
+                }
+
+                if (i == 0) {
+                    u8 * mp2 = (u8 *)marioGetPtr();
+                    Vec3 gNorm;
+                    marioGravityDotProduct(&checks[i].unk_0x30, &gNorm);
+                    *(f32 *)(mp2 + 0x23c) = (f32)((s32)((angleABf(0.0f, 0.0f, 100.0f * gNorm.z, 100.0f * gNorm.y) - 180.0f) * 100.0f + 0.5f)) / 100.0f;
+                    *(f32 *)(mp2 + 0x240) = 0.0f;
+                    *(f32 *)(mp2 + 0x244) = (f32)((s32)((angleABf(0.0f, 0.0f, 100.0f * gNorm.x, 100.0f * gNorm.y) - 180.0f) * 100.0f + 0.5f)) / 100.0f;
+                    *(f32 *)(mp + 0x238) = angleABf(0.0f, 0.0f, (f32)sqrt(gNorm.x * gNorm.x + gNorm.z * gNorm.z), -gNorm.y);
+                    slopeSet = 1;
+                }
+
+                {
+                    Vec3 gNorm;
+                    f32 len;
+                    marioGravityDotProduct(&checks[i].unk_0x30, &gNorm);
+                    f32 dot = 0.70710677f * gNorm.x + 0.70710677f * gNorm.z;
+                    len = (f32)sqrt(gNorm.x * gNorm.x + gNorm.z * gNorm.z);
+                    if (dot < 0.0f) {
+                        len = -len;
+                    }
+                    angles[i] = angleABf(0.0f, 0.0f, len, -gNorm.y);
+                    if (angles[i] > 180.0f) {
+                        angles[i] -= 360.0f;
+                    }
+                }
+
+                {
+                    Vec3 gHitPos;
+                    marioGravityDotProduct(&checks[i].unk_0x24, &gHitPos);
+                    if (gHitPos.y < gCurPos.y && __fabsf(gHitPos.y - gCurPos.y) <= 2.0f) {
+                        f32 diff = __fabsf(gHitPos.y - gCurPos.y);
+                        if (diff > __fabsf(f2)) {
+                            *outDist = diff;
+                            *outAngle = angleABf(gCurPos.x, gCurPos.z, gHitPos.x, gHitPos.z);
+                            if (hitGetAttr((void *)checks[i].unk_0x44) & 0x04000000U) {
+                                *(u32 *)(pHit + 0x3ec) = 0;
+                            }
+                        } else if (bestY > checks[i].unk_0x30.y) {
+                            Vec3 newGPos;
+                            newGPos.x = gCurPos.x;
+                            newGPos.y = gHitPos.y;
+                            newGPos.z = gCurPos.z;
+                            marioApplyGravity(&newGPos, outPos);
+                            PSVECSubtract(outPos, mp + 0x68, outPos);
+                            *outDist = 0.0f;
+                            *outAngle = angleABf(gCurPos.x, gCurPos.z, gHitPos.x, gHitPos.z);
+                            bestHit = (s32)checks[i].unk_0x44;
+                            bestY = checks[i].unk_0x30.y;
+                            if (!slopeSet) {
+                                u8 * mp2 = (u8 *)marioGetPtr();
+                                Vec3 gNorm;
+                                marioGravityDotProduct(&checks[i].unk_0x30, &gNorm);
+                                *(f32 *)(mp2 + 0x23c) = (f32)((s32)((angleABf(0.0f, 0.0f, 100.0f * gNorm.z, 100.0f * gNorm.y) - 180.0f) * 100.0f + 0.5f)) / 100.0f;
+                                *(f32 *)(mp2 + 0x240) = 0.0f;
+                                *(f32 *)(mp2 + 0x244) = (f32)((s32)((angleABf(0.0f, 0.0f, 100.0f * gNorm.x, 100.0f * gNorm.y) - 180.0f) * 100.0f + 0.5f)) / 100.0f;
+                                *(f32 *)(mp + 0x238) = angleABf(0.0f, 0.0f, (f32)sqrt(gNorm.x * gNorm.x + gNorm.z * gNorm.z), -gNorm.y);
+                            }
+                        }
+                    } else if (__fabsf(gHitPos.y - gCurPos.y) <= 11.0f) {
+                        if (bestY > checks[i].unk_0x30.y) {
+                            Vec3 newGPos;
+                            newGPos.x = gCurPos.x;
+                            newGPos.y = gHitPos.y;
+                            newGPos.z = gCurPos.z;
+                            marioApplyGravity(&newGPos, outPos);
+                            PSVECSubtract(outPos, mp + 0x68, outPos);
+                            *outDist = 0.0f;
+                            *outAngle = angleABf(gCurPos.x, gCurPos.z, gHitPos.x, gHitPos.z);
+                            bestHit = (s32)checks[i].unk_0x44;
+                            bestY = checks[i].unk_0x30.y;
+                            if (!slopeSet) {
+                                u8 * mp2 = (u8 *)marioGetPtr();
+                                Vec3 gNorm;
+                                marioGravityDotProduct(&checks[i].unk_0x30, &gNorm);
+                                *(f32 *)(mp2 + 0x23c) = (f32)((s32)((angleABf(0.0f, 0.0f, 100.0f * gNorm.z, 100.0f * gNorm.y) - 180.0f) * 100.0f + 0.5f)) / 100.0f;
+                                *(f32 *)(mp2 + 0x240) = 0.0f;
+                                *(f32 *)(mp2 + 0x244) = (f32)((s32)((angleABf(0.0f, 0.0f, 100.0f * gNorm.x, 100.0f * gNorm.y) - 180.0f) * 100.0f + 0.5f)) / 100.0f;
+                                *(f32 *)(mp + 0x238) = angleABf(0.0f, 0.0f, (f32)sqrt(gNorm.x * gNorm.x + gNorm.z * gNorm.z), -gNorm.y);
+                            }
                         }
                     }
                 }

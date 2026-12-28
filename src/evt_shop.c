@@ -1312,7 +1312,7 @@ s32 func_8010ed70(u8 *evt, s32 isFirstCall) {
     if (isFirstCall != 0) {
         s32 i;
         s32 count = 0;
-        for (i = 0; i < 10; i++, pouch += 2) {
+        for (i = 0; i < 10; pouch += 2, i++) {
             if (count == skipIdx) {
                 skipIdx = -1;
             } else {
@@ -1523,7 +1523,7 @@ s32 evt_shop_build_howzit_item_table(u8 *evt, s32 isFirstCall) {
     s32 n = 0;
 
     while (*ptr != -1) {
-        s32 id = *ptr;
+        s32 id = *(volatile s32 *)ptr;
         u8 *it;
         lbl_8050fdd4[n++] = id;
         it = (u8 *)itemDataTable + id * 0x2c;
@@ -1540,7 +1540,7 @@ s32 evt_shop_build_howzit_item_table(u8 *evt, s32 isFirstCall) {
     lbl_8050fdd4[n] = -1;
     ptr++;
     while (ptr[0] != -1) {
-        s32 id = *ptr;
+        s32 id = *(volatile s32 *)ptr;
         u8 *it = (u8 *)itemDataTable + id * 0x2c;
         *priceBackup++ = *(u16 *)(it + 0x1a);
         if (ptr[1] != -1) {
@@ -1738,7 +1738,7 @@ s32 evt_shop_restore_itemdata_prices(u8 *evt, s32 isFirstCall) {
     s32 count = 0;
     (void)isFirstCall;
     while (*ptr != -1) {
-        *(u16 *)((u8 *)itemDataTable + ptr[0] * 0x2c + 0x18) = *priceBackup++;
+        *(u16 *)((u8 *)itemDataTable + *(volatile s32 *)ptr * 0x2c + 0x18) = *priceBackup++;
         count++;
         ptr += 3;
         if (count >= 0x21) {

@@ -1,10 +1,10 @@
 # spm-decomp
 
 [![decomp.fun](https://img.shields.io/endpoint?url=https://decomp.fun/v1/badge/jbcgames/spm-decomp.json)](https://decomp.fun/jbcgames/spm-decomp/)
-![EU1 Code](https://img.shields.io/badge/EU1_Code-25.42%25-brightgreen)
-![EU1 Functions](https://img.shields.io/badge/EU1_Functions-31.25%25-green)
-![EU1 Fuzzy](https://img.shields.io/badge/EU1_Fuzzy-42.07%25-blue)
-![EU1 Data](https://img.shields.io/badge/EU1_Data-3.37%25-orange)
+![EU1 Code](https://img.shields.io/badge/EU1_Code-27.71%25-brightgreen)
+![EU1 Functions](https://img.shields.io/badge/EU1_Functions-33.18%25-green)
+![EU1 Fuzzy](https://img.shields.io/badge/EU1_Fuzzy-43.78%25-blue)
+![EU1 Data](https://img.shields.io/badge/EU1_Data-3.39%25-orange)
 [![Discord Badge]][discord]
 
 [Discord Badge]: https://img.shields.io/discord/727908905392275526?color=%237289DA&logo=discord&logoColor=%23FFFFFF
@@ -16,11 +16,11 @@ Matching decompilation of **Super Paper Mario** (Wii), focused on **PAL Revision
 
 | Metric | Progress |
 | :--- | :--- |
-| **Matched Code** | `902,580 / 3,550,036 B` (**25.42%**) |
-| **Matched Functions** | `3,193 / 10,216` (**31.25%**) |
+| **Matched Code** | `983,660 / 3,550,036 B` (**27.71%**) |
+| **Matched Functions** | `3,390 / 10,216` (**33.18%**) |
 | **Complete Units** | `75 / 2,123` (`261,968 B`) |
-| **Matched Data** | `156,225 / 4,636,761 B` (**3.37%**) |
-| **Fuzzy Match** | **42.07%** |
+| **Matched Data** | `156,985 / 4,636,761 B` (**3.39%**) |
+| **Fuzzy Match** | **43.78%** |
 
 See also https://github.com/SeekyCt/spm-docs for additional documentation.
 
@@ -80,8 +80,8 @@ In its current state, the repo isn't really ready for direct editing, but functi
 
 ## EU1 Progress Treemap
 
-- **Exact code (100%):** `947,840 / 3,550,036 B` (**26.70%**)
-- **Matched functions:** `3,344 / 10,216`
-- **Fuzzy match:** **43.67%**
+- **Exact code (100%):** `983,660 / 3,550,036 B` (**27.71%**)
+- **Matched functions:** `3,390 / 10,216` (**33.18%**)
+- **Fuzzy match:** **43.78%**
 
 ![EU1 Progress Treemap](docs/eu1_progress_treemap.png)

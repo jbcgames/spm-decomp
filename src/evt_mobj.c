@@ -457,20 +457,20 @@ s32 evt_mobj_hunmer_blk(u8 * evt, s32 isFirstCall) {
     }
     mobjEntry(name, lbl_8041ac98[type]);
     mop = mobjNameToPtr(name);
-    *(u32 *)(mop + 0) |= 0x24U;
+    u32 flags = *(u32 *)(mop + 0) | 0x24U;
+    *(volatile u32 *)(mop + 0) = flags;
     *(f32 *)(mop + 0x18) = (f32)x;
     *(f32 *)(mop + 0x1c) = (f32)y;
     *(f32 *)(mop + 0x20) = (f32)z;
     *(void **)(mop + 0x240) = (void *)mobj_hunmer_blk;
     *(s32 *)(mop + 0x244) = script;
     *(s32 *)(mop + 0x248) = 0;
-    *(u32 *)(mop + 0) |= 0x00100000U;
+    *(u32 *)(mop + 0) = flags | 0x00100000U;
     *(s32 *)(mop + 0x254) = flag;
     *(s32 *)(mop + 0x24c) = 0;
-    pos[0] = (f32)x;
-    pos[1] = (f32)y;
-    pos[2] = (f32)z;
-    (void)pos;
+    *(volatile f32 *)(pos + 0) = (f32)x;
+    *(volatile f32 *)(pos + 1) = (f32)y;
+    *(volatile f32 *)(pos + 2) = (f32)z;
     return 2;
 }
 
@@ -3147,9 +3147,12 @@ s32 mobj_thako(u8 * mp) {
             *(f32 *)(mp + 0x1f8) *= 1.4f;
             mobjCalcMtx2(mp);
             evtSetValue(NULL, *(s32 *)(mp + 0x254), 1);
-            *(u32 *)(mp + 0) |= 8U;
-            if (*(u8 **)(mp + 0x5c) != NULL) {
-                *(u32 *)(*(u8 **)(mp + 0x5c) + 4) &= ~0x80000000U;
+            *(volatile u32 *)(mp + 0) |= 8U;
+            {
+                u8 *p5c = *(u8 * volatile *)(mp + 0x5c);
+                if (p5c != NULL) {
+                    *(u32 *)(p5c + 4) &= ~0x80000000U;
+                }
             }
             if (*(u8 **)(mp + 0xe4) != NULL) {
                 *(u32 *)(*(u8 **)(mp + 0xe4) + 4) &= ~0x80000000U;
@@ -3354,7 +3357,8 @@ s32 mobj_blk(u8 * mp) {
                 s32 n = ((s32)(w / 25.0f) + 1) >> 1;
                 f32 x = *(f32 *)(mp + 0x18);
                 f32 y = 12.5f + *(f32 *)(mp + 0x1c);
-                f32 z0 = (*(f32 *)(mp + 0x20) + (w / 2.0f)) - 12.5f;
+                f32 half = w / 2.0f;
+                f32 z0 = (*(f32 *)(mp + 0x20) + half) - 12.5f;
                 f32 step = w / (f32)n;
                 s32 i;
                 ((s32 (*)(const char *, void *))spsndSFXOn_3D)(lbl_803303e0 + 0x1b5, mp + 0x18);
@@ -3387,8 +3391,8 @@ s32 mobj_blk(u8 * mp) {
                     swCoinSet(*(s32 *)(mp + 0x238));
                 }
                 *(u32 *)(mp + 0) &= ~8U;
-                *(s32 *)(mp + 0x24c) = 90;
                 *(u32 *)(mp + 4) &= ~0x40U;
+                *(s32 *)(mp + 0x24c) = 90;
                 break;
             }
             ((s32 (*)(const char *, void *))spsndSFXOn_3D)(lbl_803303e0 + 0x1cb, mp + 0x18);
@@ -3419,9 +3423,11 @@ s32 mobj_blk(u8 * mp) {
                     pouchAddCoin(1);
                 } else if (item != 0) {
                     f32 rad = 0.01745329238474369f * *(f32 *)(camGetPtr(5) + 0x180);
-                    s32 flag = 0;
                     s32 mode;
-                    if (item == 0x227) {
+                    s32 flag;
+                    if (item != 0x227) {
+                        flag = 0;
+                    } else {
                         item = 6;
                         flag = 1;
                     }
@@ -3509,7 +3515,8 @@ s32 mobj_blk(u8 * mp) {
                 s32 n = ((s32)(w / 25.0f) + 1) >> 1;
                 f32 x = *(f32 *)(mp + 0x18);
                 f32 y = 12.5f + *(f32 *)(mp + 0x1c);
-                f32 z0 = (*(f32 *)(mp + 0x20) + (w / 2.0f)) - 12.5f;
+                f32 half = w / 2.0f;
+                f32 z0 = (*(f32 *)(mp + 0x20) + half) - 12.5f;
                 f32 step = w / (f32)n;
                 s32 i;
                 ((s32 (*)(const char *, void *))spsndSFXOn_3D)(lbl_803303e0 + 0x1b5, mp + 0x18);

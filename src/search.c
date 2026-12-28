@@ -392,8 +392,8 @@ s32 func_8024386c(void) {
 }
 
 void func_802438ac(void) {
-    s32 j;
     u32 i;
+    s32 j;
     for (i = 0; i < 0x17a; i++) {
         if (strcmp(lbl_8034ca60[i].mapName, (const char *)(gp + 0x44)) == 0 && lbl_8034ca60[i].type == 1) {
             for (j = 1; j < 3; j++) {
@@ -518,10 +518,10 @@ void func_802498f4(u8 * ctx) {
     f32 v = intplGetValue(11, *(u32 *)(gp + 0x14) % 60U, 30, 0.0f, 1.0f);
     SearchWork * wp = lbl_805ae1c0;
     s32 active;
-    if (wp->state >= 1 && wp->state <= 3) {
-        active = wp->flag & 1;
-    } else {
+    if (wp->state < 1 || wp->state > 3) {
         active = 0;
+    } else {
+        active = wp->flag & 1;
     }
     if (active) {
         SearchGXColor col;
@@ -946,6 +946,43 @@ char *func_8024602c(u8 *npc);
 char *func_802464dc(u8 *mobj);
 char *func_802468d4(u8 *item);
 
+static inline const char *findSpecialNpcMsg(s32 id) {
+    SearchNpcSpecial special[11] = {
+        { 271, "anna_ehelp_241_01" },
+        { 272, "anna_ehelp_241_02" },
+        { 273, "anna_ehelp_241_03" },
+        { 292, "anna_ehelp_247_01" },
+        { 282, "anna_ehelp_251_01" },
+        { 284, "anna_ehelp_251_02" },
+        { 334, "Y_koura_pon" },
+        { 335, "Y_koura_pon" },
+        { 281, "Y_money" },
+        { 283, "Y_money" },
+        { 285, "Y_money" },
+    };
+    s32 i;
+    for (i = 0; i < 11; i++) {
+        if (id == special[i].id) {
+            return special[i].msg;
+        }
+    }
+    return NULL;
+}
+
+static inline s32 isSpecialNpcTribe(s32 id) {
+    s16 ids[23] = {
+        1, 15, 23, 35, 37, 47, 48, 53, 54, 59, 60, 90, 92,
+        224, 227, 230, 233, 464, 466, 469, 470, 471, 523
+    };
+    s32 i;
+    for (i = 0; i < 23; i++) {
+        if (id == ids[i]) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 char *func_8024602c(u8 *npc) {
     char buf2[0x400];
     char buf1[0x400];
@@ -989,11 +1026,16 @@ char *func_8024602c(u8 *npc) {
     }
 
     {
-        s32 id = *(s32 *)(npc + 0x49c);
-        if (id >= 0x12e && id < 0x130) {
-            tribe = npcGetTribe(0x12c);
-        } else if (id >= 0x140 && id < 0x143) {
+        switch (*(s32 *)(npc + 0x49c)) {
+        case 0x140:
+        case 0x141:
+        case 0x142:
             tribe = npcGetTribe(0x13f);
+            break;
+        case 0x12e:
+        case 0x12f:
+            tribe = npcGetTribe(0x12c);
+            break;
         }
     }
 
@@ -1003,27 +1045,7 @@ char *func_8024602c(u8 *npc) {
     }
 
     {
-        SearchNpcSpecial special[11] = {
-            { 271, "anna_ehelp_241_01" },
-            { 272, "anna_ehelp_241_02" },
-            { 273, "anna_ehelp_241_03" },
-            { 292, "anna_ehelp_247_01" },
-            { 282, "anna_ehelp_251_01" },
-            { 284, "anna_ehelp_251_02" },
-            { 334, "Y_koura_pon" },
-            { 335, "Y_koura_pon" },
-            { 281, "Y_money" },
-            { 283, "Y_money" },
-            { 285, "Y_money" },
-        };
-        const char *found = NULL;
-        s32 i;
-        for (i = 0; i < 11; i++) {
-            if (*(s32 *)(npc + 0x4a0) == special[i].id) {
-                found = special[i].msg;
-                break;
-            }
-        }
+        const char *found = findSpecialNpcMsg(*(s32 *)(npc + 0x4a0));
         if (found != NULL) {
             sprintf(buf2, msgSearch(found), *(u8 *)(tribe + 0x18), *(u8 *)(tribe + 0x64));
             sprintf((char *)((u8 *)lbl_805ae1c0 + 0x38), lbl_8034f6c0 + 0x84, buf2);
@@ -1032,19 +1054,7 @@ char *func_8024602c(u8 *npc) {
     }
 
     if (msgSearchNoFallback(*(const char **)(itemData + 0x14)) != NULL) {
-        s16 ids[23] = {
-            1, 15, 23, 35, 37, 47, 48, 53, 54, 59, 60, 90, 92,
-            224, 227, 230, 233, 464, 466, 469, 470, 471, 523
-        };
-        s32 match = 0;
-        s32 i;
-        for (i = 0; i < 23; i++) {
-            if (*(s32 *)(npc + 0x49c) == ids[i]) {
-                match = 1;
-                break;
-            }
-        }
-        sprintf(buf1, lbl_8034f6c0 + 0x246, *(const char **)(itemData + 0x14), match ? (lbl_8034f6c0 + 0x250) : (lbl_8034f6c0 + 0x254));
+        sprintf(buf1, lbl_8034f6c0 + 0x246, *(const char **)(itemData + 0x14), isSpecialNpcTribe(*(s32 *)(npc + 0x49c)) ? (lbl_8034f6c0 + 0x250) : (lbl_8034f6c0 + 0x254));
         sprintf(buf2, msgSearch(buf1), *(u8 *)(tribe + 0x18), *(u8 *)(tribe + 0x64));
         sprintf((char *)((u8 *)lbl_805ae1c0 + 0x38), lbl_8034f6c0 + 0x84, buf2);
         return (char *)((u8 *)lbl_805ae1c0 + 0x38);
@@ -1338,7 +1348,7 @@ static inline s32 searchCheckCursorInScreen(void) {
     u8 *wpad = wpadGetWork();
     u16 h = *(u16 *)(gp + 0x1a);
     u8 *cam = camGetPtr(0xb);
-    f32 maxX = (f32)h * *(f32 *)(cam + 0x18c) / 2.0f;
+    f32 maxX = *(f32 *)(cam + 0x18c) * (f32)h / 2.0f;
     f32 maxY = (f32)h / 2.0f;
     u8 *sw = (u8 *)lbl_805ae1c0;
     if (__fabsf(*(f32 *)(sw + 0x494)) < maxX && __fabsf(*(f32 *)(sw + 0x498)) < maxY && *(s8 *)(wpad + 0xca) > 1) {

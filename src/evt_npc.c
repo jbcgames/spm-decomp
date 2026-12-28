@@ -4191,12 +4191,12 @@ s32 evt_npc_jump_to(EvtEntry *evt, BOOL isFirstCall) {
     s32 elapsed;
 
     if (isFirstCall) {
-        f32 a = -4.0f * height;
+        f32 a;
         *(f32 *)(npc + 0x47c) = *(f32 *)(npc + 0x2a0);
         *(f32 *)(npc + 0x480) = *(f32 *)(npc + 0x2a4);
         *(f32 *)(npc + 0x484) = *(f32 *)(npc + 0x2a8);
-        *(u32 *)((u8 *)evt + 0x190) = *(u32 *)((u8 *)evt + 0);
-        *(u32 *)((u8 *)evt + 0x194) = *(u32 *)((u8 *)evt + 4);
+        *(u64 *)((u8 *)evt + 0x190) = *(u64 *)((u8 *)evt + 0);
+        a = -4.0f * height;
         *(f32 *)((u8 *)evt + 0x78) = a;
         *(f32 *)((u8 *)evt + 0x7c) = (ty - *(f32 *)(npc + 0x480)) - a;
         *(u32 *)((u8 *)evt + 0x80) = *(u32 *)(npc + 8) & 8U;
@@ -4205,15 +4205,22 @@ s32 evt_npc_jump_to(EvtEntry *evt, BOOL isFirstCall) {
 
     elapsed = (s32)((*(u32 *)((u8 *)evt + 4) - *(u32 *)((u8 *)evt + 0x194)) / ((*(u32 *)0x800000f8 >> 2) / 1000U));
     if (elapsed < duration) {
+        f32 inv;
         f32 t = (f32)elapsed / (f32)duration;
-        f32 inv = 1.0f - t;
+        inv = 1.0f - t;
         *(f32 *)(npc + 0x2a0) = *(f32 *)(npc + 0x47c) * inv + tx * t;
         *(f32 *)(npc + 0x2a8) = *(f32 *)(npc + 0x484) * inv + tz * t;
         *(f32 *)(npc + 0x2a4) = *(f32 *)(npc + 0x480) + t * (*(f32 *)((u8 *)evt + 0x78) * t + *(f32 *)((u8 *)evt + 0x7c));
         *(u32 *)(npc + 8) |= *(u32 *)((u8 *)evt + 0x80);
         return 0;
     }
-    *(EvtNpcVec3 *)(npc + 0x2a0) = makeEvtNpcVec(tx, ty, tz);
+    {
+        EvtNpcVec3 pos;
+        pos.x = tx;
+        pos.y = ty;
+        pos.z = tz;
+        *(EvtNpcVec3 *)(npc + 0x2a0) = pos;
+    }
     return 2;
 }
 
@@ -6232,7 +6239,7 @@ s32 func_8010b550(EvtEntry * evt, s32 isFirstCall) {
         *(f32 *)(npc + 0x498) = 1.0f;
         yDiff = *(f32 *)(npc + 0x48c) - *(f32 *)(npc + 0x480);
 
-        if (height != 0.0f) {
+        if (height) {
             if (yDiff > 0.0f) {
                 peakH = height + yDiff;
             }
@@ -6420,7 +6427,7 @@ s32 func_801006fc(EvtEntry * evt, s32 isFirstCall) {
         *(f32 *)(npc + 0x498) = 1.0f;
         yDiff = *(f32 *)(npc + 0x48c) - *(f32 *)(npc + 0x480);
 
-        if (0.0f != height) {
+        if (height != 0.0f) {
             if (yDiff > 0.0f) {
                 peakH = height + yDiff;
             }

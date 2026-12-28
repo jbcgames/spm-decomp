@@ -92,10 +92,10 @@ void func_8011346c(u8 *mp) {
             func_8012b018(2, 75.0f);
         }
         *(u32 *)mp &= ~0x80U;
+        *(f32 *)(mp + 0x1478) = 0.0f;
         *(volatile u32 *)(mp + 4) &= ~0x10000000U;
         *(u32 *)(mp + 8) &= ~0x100U;
-        *(f32 *)(mp + 0x1478) = 0.0f;
-        *(u32 *)(mp + 4) &= ~0x40000U;
+        *(volatile u32 *)(mp + 4) &= ~0x40000U;
     }
 }
 
@@ -152,11 +152,9 @@ void func_8011400c(u8 *p, s32 type) {
     *(u8 **)(p + 0xc) = sub;
     *(s32 *)p = type;
     if (type != 0) {
-        *(u8 **)(p + 8) = sub + 0x6c;
         *(s32 *)(p + 4) = 4;
-        *(s32 *)(sub + 0x10) = -1;
-        *(s32 *)(sub + 0x30) = -1;
-        *(s32 *)(sub + 0x50) = -1;
+        *(u8 **)(p + 8) = sub + 0x6c;
+        *(s32 *)(sub + 0x50) = *(s32 *)(sub + 0x30) = *(s32 *)(sub + 0x10) = -1;
     } else {
         *(u8 **)(p + 8) = sub;
         *(s32 *)(p + 4) = 4;
@@ -600,12 +598,15 @@ void func_80114968(s32 arg) {
         s32 hitAny = 0;
         s32 count = *(s8 *)(sub + 3) + 1;
         s32 i;
+        s32 res;
+        u8 *slot;
+        s32 off;
         if ((s32)sub[2] == 1) {
             nextState = (s8)(*(s8 *)(sub + 7) == 0);
         }
-        for (i = 0; i < count; i++) {
-            u8 *slot = sub + i * 0x120 + 0x6c;
-            s32 res = func_801143c8(slot, 4, *(s8 *)(sub + 1), i, arg);
+        for (i = 0, off = 0; i < count; off += 0x120, i++) {
+            slot = (u8 *)(sub + off + 0x6c);
+            res = func_801143c8(slot, 4, *(s8 *)(sub + 1), i, arg);
             s32 mode = *(s8 *)(sub + 2);
             if (mode > 0) {
                 s32 kind;
@@ -704,8 +705,11 @@ void func_801163c8(void) {
     f32 accel = 0.05f * func_80118f40();
     f32 maxSpd = 1.2f * func_80118f40();
     f32 mult;
-    f32 c, s;
-    SwimSwimVec add, cur, d, zero, v;
+    f32 s, c;
+    SwimSwimVec v;
+    SwimSwimVec d;
+    SwimSwimVec cur;
+    SwimSwimVec add;
     *(u32 *)(mp + 4) &= ~0x20U;
     {
         u8 *m2 = (u8 *)marioGetPtr();
@@ -732,14 +736,14 @@ void func_801163c8(void) {
         maxSpd *= 0.5f;
     }
     if (!marioCheck3d()) {
-        zero.x = 0.0f; zero.y = 0.0f; zero.z = 0.0f;
+        SwimSwimVec zero = {0};
         v = zero;
     } else {
         v.x = 0.0f;
         v.y = 0.0f;
         v.z = 0.0f;
     }
-    if (*(s8 *)(mp + 0x316) != 0 || *(s8 *)(mp + 0x317) != 0 || PSVecMag(&v) != 0.0f) {
+    if (*(s8 *)(mp + 0x316) != 0 || *(s8 *)(mp + 0x317) != 0 || 0.0f != PSVecMag(&v)) {
         if (!marioCheck3d()) {
             if (*(s8 *)(mp + 0x316) != 0 || *(s8 *)(mp + 0x317) != 0) {
                 sincosf(*(f32 *)(mp + 0x374), &s, &c);
@@ -904,9 +908,8 @@ extern void *memset(void *dst, s32 val, u32 size);
 extern void marioChgMot(s32 mot);
 void func_801173b4(void);
 void func_801173b4(void) {
-    s32 notSwim;
     u8 *mp = (u8 *)marioGetPtr();
-    notSwim = 0;
+    s32 notSwim = 0;
     if (*(u32 *)(mp + 4) & 0x00400000U) {
         u8 *m2 = (u8 *)marioGetPtr();
         u8 *wk = (*(u32 *)(m2 + 4) & 0x00400000U) ? *(u8 **)(m2 + 0x35c) : NULL;
@@ -914,8 +917,8 @@ void func_801173b4(void) {
             __assert(lbl_80332d20 + 0x8d, 0xb7a, lbl_80332d20 + 0x14a);
         }
         if (*(s32 *)wk == 0) {
-            u8 *p = *(u8 **)(wk + 0xc);
             s32 i;
+            u8 *p = *(u8 **)(wk + 0xc);
             for (i = 0; i < 4; i++, p += 0x30) {
                 if (*(u32 *)p & 1U) {
                     *(u32 *)p &= ~1U;

@@ -177,21 +177,27 @@ void initItemTab(s32 winId) {
     TabWork* tab = &lbl_805ae0f8->itemTab;
     u8* mp = marioGetPtr();
     s32 i;
+    u16 id;
     memset(tab, 0, sizeof(TabWork));
     tab->entries = (TabEntry*)__memAlloc(1, 11 * sizeof(TabEntry));
     memset(tab->entries, 0, 11 * sizeof(TabEntry));
     tab->count = 0;
     for (i = 0; i < 10; i++) {
-        s32 id = *(u16*)(pouchGetPtr() + 0x60 + i * 2);
+        id = *(u16*)(pouchGetPtr() + 0x60 + i * 2);
         if (id != 0) {
             tab->entries[tab->count].enabled = 1;
             if (*(u32*)mp & 0x02000000U) {
                 tab->entries[tab->count].enabled = 0;
             }
-            if ((id >= 0x46 && id < 0x49) || id == 0x56) {
+            switch (id) {
+            case 0x46:
+            case 0x47:
+            case 0x48:
+            case 0x56:
                 if (func_800e1058() & 0x400U) {
                     tab->entries[tab->count].enabled = 0;
                 }
+                break;
             }
             tab->entries[tab->count].id = id;
             tab->count++;
@@ -623,23 +629,11 @@ void func_80198874(void *winPtr, TabWork *tabPtr) {
             continue;
         }
         if (*(u8 *)(*(u8 **)tab + i * 0xc) == 0) {
-            CpGXColor c1 = {160, 160, 160, 0};
-            c1.a = (u8)*(s32 *)(win + 0x34);
-            textCol = c1;
-            {
-                CpGXColor c2 = {160, 160, 160, 0};
-                c2.a = (u8)*(s32 *)(win + 0x34);
-                iconCol = c2;
-            }
+            textCol = (CpGXColor){160, 160, 160, (u8)*(s32 *)(win + 0x34)};
+            iconCol = (CpGXColor){160, 160, 160, (u8)*(s32 *)(win + 0x34)};
         } else {
-            CpGXColor c1 = {0, 0, 0, 0};
-            c1.a = (u8)*(s32 *)(win + 0x34);
-            textCol = c1;
-            {
-                CpGXColor c2 = {255, 255, 255, 0};
-                c2.a = (u8)*(s32 *)(win + 0x34);
-                iconCol = c2;
-            }
+            textCol = (CpGXColor){0, 0, 0, (u8)*(s32 *)(win + 0x34)};
+            iconCol = (CpGXColor){255, 255, 255, (u8)*(s32 *)(win + 0x34)};
         }
         PSMTXTrans(mtx1, 25.0f + *(f32 *)(win + 4) + xOff,
                    yOff + (*(f32 *)(tab + 0x10) + ((((*(f32 *)(win + 8) - 12.0f) - 20.0f) - 12.0f) - 25.0f * (f32)i) - 14.0f),

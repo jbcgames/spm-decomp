@@ -176,8 +176,8 @@ s32 func_80182cc8(void)
             }
 
             oldIdx = wp->cursorIdx;
-            row = oldIdx / 14;
             col = oldIdx % 14;
+            row = oldIdx / 14;
 
             if (held & 8)
             {
@@ -487,22 +487,14 @@ s32 func_80182cc8(void)
             {
                 wp->targetX = 95.0f;
                 wp->targetY = -18.0f - (f32)(row - 4) * 36.0f;
-                len = wp->nameLen;
-                if (len > 7)
-                {
-                    len = 7;
-                }
+                len = wp->nameLen > 7 ? 7 : wp->nameLen;
                 wp->targetStarY = (f32)(len * 58 - 203);
             }
             else
             {
                 wp->targetX = 55.0f + (-260.0f + (f32)col * 24.0f + (f32)(col / 5) * 30.0f);
                 wp->targetY = 120.0f - (f32)row * 28.0f - 30.0f;
-                len = wp->nameLen;
-                if (len > 7)
-                {
-                    len = 7;
-                }
+                len = wp->nameLen > 7 ? 7 : wp->nameLen;
                 wp->targetStarY = (f32)(len * 58 - 203);
             }
             break;

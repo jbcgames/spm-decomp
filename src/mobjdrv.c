@@ -213,8 +213,11 @@ void mobjInit(void) {
 
 void func_8002a03c(s32 a, MobjEntry * mop) {
     MobjColor col = ((MobjColor (*)(s32))animPoseGetMaterialEvtColor)(mop->animPoseId);
+    u8 c1 = mop->col1;
+    u8 c2 = mop->col2;
+    u8 c3 = mop->col3;
     col.a = mop->alpha;
-    func_8002d9bc(a, mop, col, mop->col1, mop->col2, mop->col3);
+    func_8002d9bc(a, mop, col, c1, c2, c3);
 }
 
 void func_8002a150(s32 a, MobjEntry * mop) {
@@ -391,9 +394,10 @@ void func_8002a258(s32 a, MobjEntry * mop) {
 }
 
 void mobjDelete(const char * name) {
-    MobjEntry * mop = lbl_805adf10->entries;
+    MobjEntry * mop;
     s32 i;
     s32 n = lbl_805adf10->num;
+    mop = lbl_805adf10->entries;
     for (i = 0; i < n; i++, mop++) {
         if ((mop->flags & 1U) && strcmp(mop->name, name) == 0) {
             s32 j;
@@ -591,31 +595,25 @@ void func_80029e50(s32 camId, void * mobj_v) {
 void func_80029c34(s32 camId, void * mobj_v);
 void func_80029c34(s32 camId, void * mobj_v) {
     u8 * mobj = (u8 *)mobj_v;
-    MobjColor4 col;
-    MobjColor4 col2;
-    f32 scaleMtx[3][4];
-    f32 rotMtx[3][4];
     f32 mtx[3][4];
-    {
-        u32 raw = animPoseGetMaterialEvtColor(*(s32 *)(mobj + 0x48));
-        col.r = (u8)(raw >> 24);
-        col.g = (u8)(raw >> 16);
-        col.b = (u8)(raw >> 8);
-        col.a = *(u8 *)(mobj + 0x4c);
-    }
+    f32 rotMtx[3][4];
+    f32 scaleMtx[3][4];
+    MobjColor col = ((MobjColor (*)(s32))animPoseGetMaterialEvtColor)(*(s32 *)(mobj + 0x48));
+
+    col.a = *(u8 *)(mobj + 0x4c);
     animPoseSetMaterialAnmColor(*(s32 *)(mobj + 0x48), *(u8 *)(mobj + 0x4d), *(u8 *)(mobj + 0x4e), *(u8 *)(mobj + 0x4f), 0);
-    animPoseSetMaterialEvtColor(*(s32 *)(mobj + 0x48), &col);
+    ((void (*)(s32, MobjColor))animPoseSetMaterialEvtColor)(*(s32 *)(mobj + 0x48), col);
     animPoseSetFlagF0On(*(s32 *)(mobj + 0x48), 0x2000U);
     PSMTXTrans(mtx, *(f32 *)(mobj + 0x18), *(f32 *)(mobj + 0x1c), *(f32 *)(mobj + 0x20));
-    if (*(f32 *)(mobj + 0x38) != 0.0f) {
+    if (*(f32 *)(mobj + 0x38)) {
         PSMTXRotRad(rotMtx, 'z', 0.017453292f * *(f32 *)(mobj + 0x38));
         PSMTXConcat(mtx, rotMtx, mtx);
     }
-    if (*(f32 *)(mobj + 0x34) != 0.0f) {
+    if (*(f32 *)(mobj + 0x34)) {
         PSMTXRotRad(rotMtx, 'y', 0.017453292f * *(f32 *)(mobj + 0x34));
         PSMTXConcat(mtx, rotMtx, mtx);
     }
-    if (*(f32 *)(mobj + 0x30) != 0.0f) {
+    if (*(f32 *)(mobj + 0x30)) {
         PSMTXRotRad(rotMtx, 'x', 0.017453292f * *(f32 *)(mobj + 0x30));
         PSMTXConcat(mtx, rotMtx, mtx);
     }
@@ -625,11 +623,7 @@ void func_80029c34(s32 camId, void * mobj_v) {
     animPoseDrawMtx(*(s32 *)(mobj + 0x48), mtx, 0.0f, 2, 10.0f);
     animPoseDrawMtx(*(s32 *)(mobj + 0x48), mtx, 0.0f, 3, 10.0f);
     animPoseSetMaterialAnmColor(*(s32 *)(mobj + 0x48), 0xff, 0, 0, 0);
-    col2.r = lbl_805af640;
-    col2.g = lbl_805af641;
-    col2.b = lbl_805af642;
-    col2.a = lbl_805af643;
-    animPoseSetMaterialEvtColor(*(s32 *)(mobj + 0x48), &col2);
+    animPoseSetMaterialEvtColor(*(s32 *)(mobj + 0x48), &(MobjColor4){ lbl_805af640, lbl_805af641, lbl_805af642, lbl_805af643 });
     animPoseSetFlagF0Off(*(s32 *)(mobj + 0x48), 0x2000U);
     if (*(u8 *)(mobj + 0x4f) != 0) {
         func_800297c0(camId, mobj);
@@ -1249,6 +1243,7 @@ void func_8002e278(void) {
 }
 
 void func_8002eb60(u8 *mobj) {
+    u8 *cur;
     s32 cnt = 0;
     s32 i, j;
     u8 *list[16];
@@ -1286,7 +1281,7 @@ void func_8002eb60(u8 *mobj) {
     *(u32 *)(list[0] + 0x250) = *(u32 *)(mobj + 0x250);
     *(u32 *)list[0] |= 8U;
     for (i = 1; i < cnt; i++) {
-        u8 *cur = list[i];
+        cur = list[i];
         if (*(u32 *)mobj & 0x00008000U) {
             if (*(u32 *)(mobj + 0x250) != 0x40000000U) {
                 if (*(s32 *)(cur + 0x254) != 0) {
@@ -2191,7 +2186,7 @@ void mobjMain(void) {
     cam = (u8 *)camGetPtr(*(s32 *)(mp2 + 0x120));
 
     for (i = 0; i < num2; i++, mop2 += 0x2a8) {
-        u8 col[4];
+        volatile MobjColor col;
         void * fnOpa;
         void * fnXlu;
         void * fnOffOpa;
@@ -2219,10 +2214,10 @@ void mobjMain(void) {
         }
         {
             u32 c = animPoseGetMaterialEvtColor(*(s32 *)(mop2 + 0x48));
-            col[0] = (u8)(c >> 24);
-            col[1] = (u8)(c >> 16);
-            col[2] = (u8)(c >> 8);
-            col[3] = (u8)c;
+            col.r = (u8)(c >> 24);
+            col.g = (u8)(c >> 16);
+            col.b = (u8)(c >> 8);
+            col.a = (u8)c;
         }
         if ((*(u32 *)mop2 & 0x4000U) && *(s32 *)(mop2 + 0x20c) == -1) {
             continue;
@@ -2235,7 +2230,10 @@ void mobjMain(void) {
             PSMTXMultVec((u8 *)camGetPtr(5) + 0x54, mop2 + 0x18, &sp);
             PSMTX44MultVec((u8 *)camGetPtr(5) + 0x94, &sp, &sp);
             if (camCheck3d(5) != 0) {
-                if (__fabsf(sp.x) > 2.0f || __fabsf(sp.y) > 3.0f) {
+                if (__fabsf(sp.x) > 2.0f) {
+                    continue;
+                }
+                if (__fabsf(sp.y) > 3.0f) {
                     continue;
                 }
             } else {
@@ -2259,7 +2257,7 @@ void mobjMain(void) {
             mop2[0x4e] = 0;
             mop2[0x4f] = 0;
         }
-        col[3] = mop2[0x4d];
+        col.a = mop2[0x4d];
         if (!(*(u32 *)mop2 & 0x84102U)) {
             u8 * mw = (u8 *)mapGetWork();
             MobjColor b1, b2;
@@ -2283,7 +2281,7 @@ void mobjMain(void) {
                                              (10.0f * *(f32 *)(mop2 + 0x2c) * *(f32 *)(mop2 + 0x1fc)) / 20.0f);
                 }
                 shadowSetSize(sh, 5);
-                func_800375e4(sh, col[3]);
+                func_800375e4(sh, col.a);
             }
         }
         if (*(u32 *)mop2 & 0x8000U) {
@@ -2313,7 +2311,7 @@ void mobjMain(void) {
             fnOffXlu = (void *)func_8002a150;
         }
         if (!(*(u32 *)mop2 & 0x4000U)) {
-            if (col[3] != 0xff || mop2[0x4c] != 0xff) {
+            if (col.a != 0xff || mop2[0x4c] != 0xff) {
                 dispEntry(*(s32 *)(mop2 + 0x54), 10, dispCalcZ(mop2 + 0x18), fnXlu, mop2);
             } else {
                 dispEntry(*(s32 *)(mop2 + 0x54), 4, dispCalcZ(mop2 + 0x18), fnOpa, mop2);
@@ -2322,7 +2320,7 @@ void mobjMain(void) {
             }
         }
         if (*(s32 *)(mop2 + 0x20c) != -1 && !(*(u32 *)(mop2 + 4) & 0x800U)) {
-            if (col[3] != 0xff) {
+            if (col.a != 0xff) {
                 dispEntry(1, 10, dispCalcZ(mop2 + 0x18), fnOffXlu, mop2);
             } else {
                 dispEntry(1, 4, dispCalcZ(mop2 + 0x18), fnOffOpa, mop2);

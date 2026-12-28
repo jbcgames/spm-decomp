@@ -74,18 +74,12 @@ void func_80173888(void) {
     s32 flag = 0;
     {
         u8 *mp2 = marioGetPtr();
-        {
-            JabaraVec z1 = {0.0f, 0.0f, 0.0f};
-            *(JabaraVec *)(mp2 + 0xa4) = z1;
-        }
-        {
-            JabaraVec z2 = {0.0f, 0.0f, 0.0f};
-            *(JabaraVec *)(mp2 + 0x8c) = z2;
-        }
-        {
-            JabaraVec z3 = {0.0f, 0.0f, 0.0f};
-            *(JabaraVec *)(mp2 + 0xb0) = z3;
-        }
+        JabaraVec z3 = {0.0f, 0.0f, 0.0f};
+        JabaraVec z2 = {0.0f, 0.0f, 0.0f};
+        JabaraVec z1 = {0.0f, 0.0f, 0.0f};
+        *(JabaraVec *)(mp2 + 0xa4) = z1;
+        *(JabaraVec *)(mp2 + 0x8c) = z2;
+        *(JabaraVec *)(mp2 + 0xb0) = z3;
         *(f32 *)(mp2 + 0x194) = func_80131ad4();
         *(f32 *)(mp2 + 0x198) = func_80131c24();
         func_801502bc();
@@ -147,15 +141,14 @@ void func_80173a30(u8 *mp) {
     {
         u8 *p = marioGetPtr();
         {
-            Vec3 z1 = {0.0f, 0.0f, 0.0f};
+            Vec3 z3;
+            Vec3 z2;
+            Vec3 z1;
+            *(u32 *)&z1.x = 0; *(u32 *)&z1.y = 0; *(u32 *)&z1.z = 0;
             *(Vec3 *)(p + 0xa4) = z1;
-        }
-        {
-            Vec3 z2 = {0.0f, 0.0f, 0.0f};
+            *(u32 *)&z2.x = 0; *(u32 *)&z2.y = 0; *(u32 *)&z2.z = 0;
             *(Vec3 *)(p + 0x8c) = z2;
-        }
-        {
-            Vec3 z3 = {0.0f, 0.0f, 0.0f};
+            *(u32 *)&z3.x = 0; *(u32 *)&z3.y = 0; *(u32 *)&z3.z = 0;
             *(Vec3 *)(p + 0xb0) = z3;
         }
         *(f32 *)(p + 0x194) = func_80131ad4();
@@ -439,7 +432,7 @@ void func_80171f34(u8 *mp) {
             }
             {
                 f32 yoff = *(f32 *)(mp + 0x138);
-                if (0.0f != yoff && !(*(u32 *)mp & 0x30000U)) {
+                if (yoff && !(*(u32 *)mp & 0x30000U)) {
                     *(f32 *)(mp + 0x60) += yoff;
                     *(f32 *)(mp + 0x138) = 0.0f;
                 }

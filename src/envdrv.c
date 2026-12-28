@@ -269,16 +269,18 @@ void envMain(void) {
     wp->flags |= 0x02000000;
 
     if (wp->flags & 0x01000000) {
-        u8 * buf = (u8 *)wp->alloc_0xe4->data;
+        u8 * row;
+        u8 * buf;
         s32 y, x;
+        buf = (u8 *)wp->alloc_0xe4->data;
         for (y = 0; y < 32; y++) {
-            u8 * row = buf + (y / 4) * 32;
             s32 ly = y % 4;
+            row = buf + (y / 4) * 32;
             for (x = 0; x < 32; x++) {
                 s32 bx = x / 4;
                 s32 lx = x % 4;
-                f32 dx = (f32)x * 0.03125f - 0.5f;
-                f32 dy = (f32)y * 0.03125f - 0.5f;
+                f32 dx = (f32)y / 32.0f - 0.5f;
+                f32 dy = (f32)x / 32.0f - 0.5f;
                 f32 d;
                 f32 s;
                 u8 * dst;
@@ -290,7 +292,7 @@ void envMain(void) {
                 } else {
                     d = 0.0f;
                 }
-                s = (f32)sin(0.1f * (f32)gp->frameCounter + 8.0f * d);
+                s = (f32)sin(0.1f * (f32)gp->frameCounter + d * 8.0f);
                 dst = row + bx * 256 + (ly + lx * 4) * 2;
                 dst[0] = (u8)(127.0f * (0.05f * (dx * s)) + 128.0f);
                 dst[1] = (u8)(127.0f * (0.05f * (dy * s)) + 128.0f);
@@ -338,9 +340,7 @@ void func_80063aa4(void) {
         } else {
             alpha = (u8)(120.0f * (1.0f - t) + 128.0f);
         }
-        GXColor kcol = { 255, 255, 255, 255 };
-        kcol.a = alpha;
-        GXSetTevKColor(GX_KCOLOR0, kcol);
+        GXSetTevKColor(GX_KCOLOR0, (GXColor){ 255, 255, 255, alpha });
     } else {
         GXColor c = { 255, 255, 255, 160 };
         GXSetTevKColor(GX_KCOLOR0, c);
@@ -407,7 +407,6 @@ s32 func_80064004(void) {
 void func_80064014(void) {
     GXTexObj texObj;
     Mtx34 scaleMtx;
-    GXColor kcol;
     u8 * buf;
     s32 y, x;
     CamEntry * cam;
@@ -417,12 +416,12 @@ void func_80064014(void) {
         return;
     }
 
-    buf = (u8 *)smartAlloc(GXGetTexBufferSize(0x260, 0x1e0, GX_TF_RGBA8, GX_FALSE, 0), 4)->data;
+    SmartAllocation * alloc = smartAlloc(GXGetTexBufferSize(0x260, 0x1e0, GX_TF_RGBA8, GX_FALSE, 0), 4);
     GXSetTexCopySrc(0, 0, 0x260, 0x1e0);
     GXSetTexCopyDst(0x260, 0x1e0, GX_TF_RGBA8, GX_FALSE);
-    GXCopyTex(buf, GX_FALSE);
+    GXCopyTex(alloc->data, GX_FALSE);
     GXPixModeSync();
-    GXInitTexObj(&texObj, buf, 0x260, 0x1e0, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_FALSE);
+    GXInitTexObj(&texObj, alloc->data, 0x260, 0x1e0, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_FALSE);
     GXLoadTexObj(&texObj, GX_TEXMAP0);
     GXSetNumTexGens(2);
     GXSetTexCoordGen2(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY, GX_FALSE, GX_PTIDENTITY);
@@ -442,31 +441,32 @@ void func_80064014(void) {
     if (wp->alpha_0xec > 255) {
         wp->alpha_0xec = 255;
     }
-    kcol.r = 0;
-    kcol.g = 0;
-    kcol.b = 0;
-    kcol.a = (u8)wp->alpha_0xec;
-    GXSetTevColor(GX_TEVREG0, kcol);
+    GXSetTevColor(GX_TEVREG0, (GXColor){ 0, 0, 0, (u8)wp->alpha_0xec });
 
     buf = (u8 *)smartAlloc(GXGetTexBufferSize(32, 32, GX_TF_IA8, GX_FALSE, 0), 4)->data;
     for (y = 0; y < 32; y++) {
+        s32 ly = y % 4;
+        u8 * row = buf + (y / 4) * 32;
         for (x = 0; x < 32; x++) {
-            f32 dx = (f32)x * 0.03125f - 0.5f;
-            f32 dy = (f32)y * 0.03125f - 0.5f;
-            f32 d = 0.0f;
+            s32 bx = x / 4;
+            s32 lx = x % 4;
+            f32 dx = (f32)y / 32.0f - 0.5f;
+            f32 dy = (f32)x / 32.0f - 0.5f;
+            f32 d;
             f32 s;
-            s32 offset;
+            u8 * dst;
             if (0.0f != dx || 0.0f != dy) {
-                f32 dist = (f32)sqrt(dx * dx + dy * dy);
-                f32 inv = 1.0f / dist;
+                d = (f32)sqrt(dx * dx + dy * dy);
+                f32 inv = 1.0f / d;
                 dx *= inv;
                 dy *= inv;
-                d = dist;
+            } else {
+                d = 0.0f;
             }
-            s = (f32)sin(0.1f * (f32)gp->frameCounter + 3.0f * d);
-            offset = ((y >> 2) << 8) + ((x >> 2) << 5) + ((y & 3) << 3) + ((x & 3) << 1);
-            buf[offset] = (u8)(127.0f * (0.1f * (dx * s)) + 128.0f);
-            buf[offset + 1] = (u8)(127.0f * (0.1f * (dy * s)) + 128.0f);
+            s = (f32)sin(0.1f * (f32)gp->frameCounter + d * 3.0f);
+            dst = row + bx * 256 + (ly + lx * 4) * 2;
+            dst[0] = (u8)(127.0f * (0.1f * (dx * s)) + 128.0f);
+            dst[1] = (u8)(127.0f * (0.1f * (dy * s)) + 128.0f);
         }
     }
     DCFlushRange(buf, 0x800);
@@ -503,13 +503,13 @@ void func_80064014(void) {
     h = (f32)gp->framebufferHeight;
     w = h * cam->aspect;
     GXBegin(GX_QUADS, GX_VTXFMT0, 4);
-    GXPosition3f32(-w * 0.5f, h * 0.5f, 0.0f);
+    GXPosition3f32(-w / 2.0f, h / 2.0f, 0.0f);
     GXTexCoord2f32(0.0f, 0.0f);
-    GXPosition3f32(-w * 0.5f, -h * 0.5f, 0.0f);
+    GXPosition3f32(-w / 2.0f, -h / 2.0f, 0.0f);
     GXTexCoord2f32(0.0f, 1.0f);
-    GXPosition3f32(w * 0.5f, -h * 0.5f, 0.0f);
+    GXPosition3f32(w / 2.0f, -h / 2.0f, 0.0f);
     GXTexCoord2f32(1.0f, 1.0f);
-    GXPosition3f32(w * 0.5f, h * 0.5f, 0.0f);
+    GXPosition3f32(w / 2.0f, h / 2.0f, 0.0f);
     GXTexCoord2f32(1.0f, 0.0f);
 
     GXSetTevDirect(GX_TEVSTAGE0);
@@ -526,6 +526,7 @@ void func_800646d8(EnvUnkStruct * p) {
         GX_TEXMTX0, GX_TEXMTX1, GX_TEXMTX2, GX_TEXMTX3, GX_TEXMTX4,
         GX_TEXMTX5, GX_TEXMTX6, GX_TEXMTX7, GX_TEXMTX8, GX_TEXMTX9
     };
+    GXTexMtx texMtx;
     s32 stage = p->stage;
     s32 texMapId = p->texMapId;
     s32 texCoordId = p->texCoordId;
@@ -538,7 +539,6 @@ void func_800646d8(EnvUnkStruct * p) {
     GXTexObj texObj;
     Mtx34 lightMtx;
     f32 indMtx[2][3];
-    GXTexMtx texMtx;
 
     if ((wp->flags & 0x01000000) && wp->alloc_0xe0 != NULL && wp->alloc_0xe4 != NULL) {
         if (wp->flags & 0x02000000) {
@@ -576,11 +576,7 @@ void func_800646d8(EnvUnkStruct * p) {
     GXSetTevColorIn(stage, 0, GX_CC_TEXC, GX_CC_A0, GX_CC_ZERO);
     GXSetTevAlphaIn(stage, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_APREV);
 
-    {
-        GXColor kcol = {0, 0, 0, 0};
-        kcol.a = wp->tevAlpha;
-        GXSetTevColor(GX_TEVREG0, kcol);
-    }
+    GXSetTevColor(GX_TEVREG0, (GXColor){0, 0, 0, wp->tevAlpha});
 
     indMtx[0][0] = 0.5f;
     indMtx[0][1] = 0.0f;

@@ -1557,7 +1557,13 @@ void func_80147f14(s32 id1, s32 id2, s32 * outX, s32 * outY, s32 * outW, s32 * o
         func_80153978(*(s8 *)(mp + 0x38), 1, outX, outY, outW, outH, 1);
         return;
     }
-    pos = *(Vec3 *)(fairy + 0x48);
+    {
+        u32 py = *(u32 *)(fairy + 0x4c);
+        u32 px = *(u32 *)(fairy + 0x48);
+        *(u32 *)((u8 *)&pos + 0) = px;
+        *(u32 *)((u8 *)&pos + 4) = py;
+        *(u32 *)((u8 *)&pos + 8) = *(u32 *)(fairy + 0x50);
+    }
     marioGetScreenPos(&pos, &sx, &sy, &sz);
     ix = (s32)sx;
     iy = (s32)sy;
@@ -1575,14 +1581,10 @@ void func_80147f14(s32 id1, s32 id2, s32 * outX, s32 * outY, s32 * outW, s32 * o
     b1 = y1 + h1;
     r2 = x2 + w2;
     b2 = y2 + h2;
-    l = x1;
-    if (x2 < l) l = x2;
-    r = r1;
-    if (r2 > r) r = r2;
-    t = y1;
-    if (y2 < t) t = y2;
-    b = b1;
-    if (b2 > b) b = b2;
+    l = (x2 < x1) ? x2 : x1;
+    r = (r2 > r1) ? r2 : r1;
+    t = (y2 < y1) ? y2 : y1;
+    b = (b2 > b1) ? b2 : b1;
     *outX = l;
     *outY = t;
     *outW = r - l;
@@ -3480,7 +3482,8 @@ void mot_parasol_guard(u8 *mp) {
             *(f32 *)(mp + 0x10c) = *(f32 *)(mp + 0x64);
         }
         *(u32 *)(mp + 0) |= 0x80U;
-        *(u32 *)(mp + 4) |= 0x20100020U;
+        *(u32 *)(mp + 4) |= 0x20U;
+        *(u32 *)(mp + 4) |= 0x20100000U;
         marioChgPose(lbl_803345e0 + 0x1fc);
         *(s32 *)(mp + 0x3c) = 10;
         spsndSFXOn_3D(lbl_803345e0 + 0x200, (Vec3 *)(mp + 0x5c));

@@ -261,12 +261,20 @@ void func_800524d0(s32 flag, u8 *a, u8 *b, s32 unused, u8 *out, f32 t);
 void func_800524d0(s32 flag, u8 *a, u8 *b, s32 unused, u8 *out, f32 t) {
     f32 p0 = 0.0f;
     f32 rad0 = 3.1415927410125732f * p0;
-    f32 scale = 2.0f / (1.0f + (f32)cos(rad0));
-    f32 c0 = (f32)cos(rad0);
-    f32 c1 = (f32)cos(rad0 + (3.141592025756836f * t) * (1.0f - p0));
-    f32 w = 0.5000010132789612f * (2.0f - (1.0f + scale * (c1 + 0.5f * (1.0f - c0))));
+    f32 cos0 = (f32)cos(rad0);
+    f32 rem = 1.0f - p0;
+    f32 scale = 2.0f / (1.0f + cos0);
+    f32 c0;
+    f32 c1;
+    f32 u;
+    f32 w;
     f32 angA, angB;
     (void)unused;
+
+    c0 = (f32)cos(rad0);
+    c1 = (f32)cos(rad0 + (3.141592025756836f * t) * rem);
+    u = scale * (c1 + 0.5f * (1.0f - c0));
+    w = 0.5000010132789612f * (2.0f - (1.0f + u));
 
     if (w > 1.0f) {
         w = 1.0f;
@@ -281,15 +289,26 @@ void func_800524d0(s32 flag, u8 *a, u8 *b, s32 unused, u8 *out, f32 t) {
         *(f32 *)(out + 0x30) = *(f32 *)(b + 0x30);
     }
 
-    angA = (f32)atan2(*(f32 *)(a + 0x34), *(f32 *)(a + 0x3c));
-    angB = (f32)atan2(*(f32 *)(b + 0x34), *(f32 *)(b + 0x3c));
+    {
+        f32 az = *(f32 *)(a + 0x3c);
+        f32 ax = *(f32 *)(a + 0x34);
+        angA = (f32)atan2(ax, az);
+    }
+    {
+        f32 bz = *(f32 *)(b + 0x3c);
+        f32 bx = *(f32 *)(b + 0x34);
+        angB = (f32)atan2(bx, bz);
+    }
     while (angA - angB > 3.1415927410125732f) {
         angA -= 6.2831854820251465f;
     }
     while (angA - angB < -3.1415927410125732f) {
         angA += 6.2831854820251465f;
     }
-    angA = angA + w * (angB - angA);
+    {
+        f32 d = angB - angA;
+        angA += w * d;
+    }
     *(f32 *)(out + 0x34) = (f32)sin(angA);
     *(f32 *)(out + 0x3c) = (f32)cos(angA);
     *(f32 *)(out + 0x38) = *(f32 *)(a + 0x38) + w * (*(f32 *)(b + 0x38) - *(f32 *)(a + 0x38));
@@ -319,25 +338,24 @@ extern s32 func_80050684(s32 a, u8 *entry, CrVec3 *pos, CrWork *wk);
 void *func_80053d1c(f32 x, f32 y, f32 z);
 
 void *func_80053d1c(f32 x, f32 y, f32 z) {
-    u8 *root = *(u8 **)lbl_805adf68;
     u8 *entry;
     u8 *best;
     f32 bestY;
-    CrVec3 pos, pos2;
+    CrVec3 pos2, pos;
     s32 i, j, k, m;
 
-    if (root == NULL) {
+    if (*(u8 **)lbl_805adf68 == NULL) {
         return NULL;
     }
     best = NULL;
-    entry = *(u8 **)(root + 0xec);
+    entry = *(u8 **)(*(u8 **)lbl_805adf68 + 0xec);
     bestY = -100000000.0f;
     pos.x = pos2.x = x / 10.0f;
-    pos.y = pos2.y = y / 10.0f;
+    pos.y = pos2.y = y = y / 10.0f;
     pos.z = pos2.z = z / 10.0f;
 
-    for (i = 0; i < *(s32 *)(root + 0xc8); i++, entry += 0xb8) {
-        u8 *grp = *(u8 **)(root + 0xf0) + *(s32 *)(entry + 0xa8) * 0x68;
+    for (i = 0; i < *(s32 *)(*(u8 **)lbl_805adf68 + 0xc8); i++, entry += 0xb8) {
+        u8 *grp = *(u8 **)(*(u8 **)lbl_805adf68 + 0xf0) + *(s32 *)(entry + 0xa8) * 0x68;
         u32 mode = *(u32 *)((u8 *)lbl_805adf68 + 0x1d0);
         s32 grpCnt = *(s32 *)(entry + 0xac);
         if (mode == 0x66 && *(s32 *)(entry + 0x30) != 0) {
@@ -357,12 +375,14 @@ void *func_80053d1c(f32 x, f32 y, f32 z) {
             }
         }
         if (grpCnt == 0) {
-            if (*(f32 *)(entry + 0x8c) <= pos.y && *(f32 *)(entry + 0x8c) > bestY) {
+            if (*(f32 *)(entry + 0x8c) > y) {
+                continue;
+            }
+            if (*(f32 *)(entry + 0x8c) > bestY) {
                 bestY = *(f32 *)(entry + 0x8c);
                 best = entry;
             }
         } else {
-            CrVec3 p = pos;
             for (j = 0; j < grpCnt; j++, grp += 0x68) {
                 u8 *r2 = *(u8 **)lbl_805adf68;
                 CrVec3 *verts = (CrVec3 *)(*(u8 **)(r2 + 0xfc) + *(s32 *)(grp + 0x58) * 0xc);
@@ -377,7 +397,7 @@ void *func_80053d1c(f32 x, f32 y, f32 z) {
                         CrVec3 v2 = verts[idxCur[1]];
                         CrVec3 v1 = verts[idxCur[0]];
                         CrVec3 v0 = verts[idxBase[0]];
-                        CrVec3 pt = p;
+                        CrVec3 pt = pos;
                         if (func_8004fa9c(&pt, &v0, &v1, &v2, &bestY) != 0) {
                             best = entry;
                             break;
@@ -388,13 +408,21 @@ void *func_80053d1c(f32 x, f32 y, f32 z) {
         }
     }
     if (best != NULL) {
-        CrWork wk;
+        struct {
+            f32 t;
+            f32 unk04;
+            f32 f08;
+            CrVec3 pt;
+            CrVec3 dir;
+            s32 unk24;
+            u8 pad28[0x8];
+        } wk;
         CrVec3 p2 = pos2;
-        wk.f68 = -1000000.0f;
-        wk.v78.x = 0.0f;
-        wk.v78.y = 0.0f;
-        wk.v78.z = 0.0f;
-        if (func_80050684(0, best, &p2, &wk) == 0) {
+        wk.f08 = -1000000.0f;
+        wk.dir.x = 0.0f;
+        wk.dir.y = 0.0f;
+        wk.dir.z = 0.0f;
+        if (func_80050684(0, best, &p2, (CrWork *)&wk) == 0) {
             best = NULL;
         }
     }
@@ -792,7 +820,7 @@ s32 func_80052158(void *a_v, void *b_v, f32 *outSpd) {
     if (diff > 180.0f) {
         diff = 360.0f - diff;
     }
-    tmp = (((6.2831854820251465f * *(f32 *)(a + 0x40)) * diff) / 360.0f) * *(f32 *)((u8 *)lbl_805adf68 + 0x1b8);
+    tmp = *(f32 *)((u8 *)lbl_805adf68 + 0x1b8) * (((6.2831854820251465f * *(f32 *)(a + 0x40)) * diff) / 360.0f);
     if (tmp > maxVal) {
         maxVal = tmp;
     }
@@ -801,12 +829,12 @@ s32 func_80052158(void *a_v, void *b_v, f32 *outSpd) {
     if (diff > 180.0f) {
         diff = 360.0f - diff;
     }
-    tmp = (((6.2831854820251465f * *(f32 *)(a + 0x40)) * diff) / 360.0f) * *(f32 *)((u8 *)lbl_805adf68 + 0x1bc);
+    tmp = *(f32 *)((u8 *)lbl_805adf68 + 0x1bc) * (((6.2831854820251465f * *(f32 *)(a + 0x40)) * diff) / 360.0f);
     if (tmp > maxVal) {
         maxVal = tmp;
     }
 
-    tmp = __fabsf(*(f32 *)(a + 0x40) - *(f32 *)(b + 0x40)) * *(f32 *)((u8 *)lbl_805adf68 + 0x1c0);
+    tmp = *(f32 *)((u8 *)lbl_805adf68 + 0x1c0) * __fabsf(*(f32 *)(a + 0x40) - *(f32 *)(b + 0x40));
     if (tmp > maxVal) {
         maxVal = tmp;
     }
@@ -815,7 +843,7 @@ s32 func_80052158(void *a_v, void *b_v, f32 *outSpd) {
         f32 dx = *(f32 *)(a + 0x28) - *(f32 *)(b + 0x28);
         f32 dy = *(f32 *)(a + 0x2c) - *(f32 *)(b + 0x2c);
         f32 dz = *(f32 *)(a + 0x30) - *(f32 *)(b + 0x30);
-        distSq = dx * dx + dy * dy + dz * dz;
+        distSq = dy * dy + dx * dx + dz * dz;
         dist = distSq;
         if (distSq != 0.0f) {
             dist = (f32)sqrt((f64)distSq);
@@ -1826,6 +1854,9 @@ void func_800513d0(void *a, void *b, f32 x1, f32 y1, f32 z1, f32 x2, f32 y2, f32
         if (useEntry != NULL) {
             f32 halfFovRad = 3.141592025756836f * ((*(f32 *)(*(u8 **)(*(u8 **)lbl_805adf68 + 0xe8)) * 0.5f) / 180.0f);
             if (f7 != 0.0f && best != NULL && prev->f00 != 0) {
+                f32 screenW = 640.0f;
+                f32 screenH = 480.0f;
+                f32 one = 1.0f;
                 CrVec3 target1;
                 CrVec3 target2;
                 {
@@ -1835,10 +1866,8 @@ void func_800513d0(void *a, void *b, f32 x1, f32 y1, f32 z1, f32 x2, f32 y2, f32
                     s32 hit1 = 0;
                     f32 c = (f32)cos(halfFovRad);
                     f32 s = (f32)sin(halfFovRad);
-                    f32 screenW = 640.0f;
-                    f32 screenH = 480.0f;
                     f32 halfW = (screenW * ((dist * s) / c)) / screenH;
-                    f32 scale = (1.0f * halfW * prev->f58) * 0.01f;
+                    f32 scale = (one * halfW * prev->f58) * 0.01f;
                     f32 dx = scale * (-perp.z);
                     f32 dz = scale * perp.x;
                     q1.x = pos1.x + dx;
@@ -1880,10 +1909,8 @@ void func_800513d0(void *a, void *b, f32 x1, f32 y1, f32 z1, f32 x2, f32 y2, f32
                     s32 hit2 = 0;
                     f32 c = (f32)cos(halfFovRad);
                     f32 s = (f32)sin(halfFovRad);
-                    f32 screenW = 640.0f;
-                    f32 screenH = 480.0f;
                     f32 halfW = (screenW * ((dist * s) / c)) / screenH;
-                    f32 scale = (1.0f * halfW * f7) * 0.01f;
+                    f32 scale = (one * halfW * f7) * 0.01f;
                     f32 dx = scale * (-perp.z);
                     f32 dz = scale * perp.x;
                     flags = 0;
@@ -1951,18 +1978,23 @@ void func_800513d0(void *a, void *b, f32 x1, f32 y1, f32 z1, f32 x2, f32 y2, f32
                     msDiv = (*(u32 *)0x800000f8 / 4) / 1000;
                     tPrev = (u64)(prev->f50 / (s64)msDiv);
                     tNow = (u64)(*(s64 *)(gp + 0xf8) / (s64)msDiv);
-                    if (tNow >= tPrev) {
-                        diff = tNow - tPrev;
-                    } else {
-                        diff = ((u64)-1 - tPrev) + tNow;
+                    {
+                        f32 spd1 = *(f32 *)(wp + 0x19c);
+                        f32 spd2 = *(f32 *)(wp + 0x1a0);
+                        f32 sixty = 60.0f;
+                        if (tNow >= tPrev) {
+                            diff = tNow - tPrev;
+                        } else {
+                            diff = ((u64)-1 - tPrev) + tNow;
+                        }
+                        mag1 += (sixty * spd1 * (f32)diff) / 1000.0f;
+                        if (tNow >= tPrev) {
+                            diff = tNow - tPrev;
+                        } else {
+                            diff = ((u64)-1 - tPrev) + tNow;
+                        }
+                        mag2 = (sixty * spd2 * (f32)diff) / 1000.0f;
                     }
-                    mag1 += (60.0f * *(f32 *)(wp + 0x19c) * (f32)diff) / 1000.0f;
-                    if (tNow >= tPrev) {
-                        diff = tNow - tPrev;
-                    } else {
-                        diff = ((u64)-1 - tPrev) + tNow;
-                    }
-                    mag2 = (60.0f * *(f32 *)(wp + 0x1a0) * (f32)diff) / 1000.0f;
 
                     if (*(u16 *)(marioGetPtr() + 0x2c) == 0x49) {
                         mag2 = 0.0f;

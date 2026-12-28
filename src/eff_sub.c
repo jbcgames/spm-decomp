@@ -362,6 +362,8 @@ s32 func_8005fc64(const char *name1, const char *name2) {
             }
         }
     }
+    {
+    u32 count;
     if (*(u32 *)(lbl_805ae7e4 + 0x18) == *(u32 *)(lbl_805ae7e4 + 0x1c) && *(void **)(wp + 0x24) != NULL) {
         u8 *d2 = *(u8 **)(*(u8 **)(*(u8 **)(wp + 0x24) + 0xa4) + 0);
         count = (*(u32 *)(d2 + 4) - *(u32 *)d2) / 0x2cU;
@@ -387,6 +389,7 @@ s32 func_8005fc64(const char *name1, const char *name2) {
                 }
             }
         }
+    }
     }
     return -1;
 }
@@ -612,30 +615,19 @@ void func_80060cf4(EffSubColor *c1, EffSubColor *c2, f32 y) {
         { EffSubColor b = {182, 182, 89, 255}; *c2 = b; }
     } else if (strcmp(map, lbl_8032756c + 0xa6) == 0) {
         f32 t = (y - 700.0f) / 700.0f;
+        f32 inv;
         if (t < 0.0f) {
             t = 0.0f;
         }
         if (t > 1.0f) {
             t = 1.0f;
         }
-        {
-            EffSubColor a = {0, 0, 0, 255};
-            a.r = (u8)(184.0f * t + 13.0f * (1.0f - t));
-            a.g = (u8)(112.0f * t + 98.0f * (1.0f - t));
-            a.b = (u8)(193.0f * t + 150.0f * (1.0f - t));
-            *c1 = a;
-        }
-        {
-            EffSubColor b = {0, 0, 0, 255};
-            b.r = (u8)(113.0f * t + 8.0f * (1.0f - t));
-            b.g = (u8)(69.0f * t + 64.0f * (1.0f - t));
-            b.b = (u8)(121.0f * t + 91.0f * (1.0f - t));
-            *c2 = b;
-        }
+        inv = 1.0f - t;
+        *c1 = (EffSubColor){(u8)(184.0f * t + 13.0f * inv), (u8)(112.0f * t + 98.0f * inv), (u8)(193.0f * t + 150.0f * inv), 255};
+        *c2 = (EffSubColor){(u8)(113.0f * t + 8.0f * inv), (u8)(69.0f * t + 64.0f * inv), (u8)(121.0f * t + 91.0f * inv), 255};
     } else {
-        EffSubColor a = {255, 255, 255, 255};
-        *c1 = a;
-        { EffSubColor b = {128, 128, 160, 255}; *c2 = b; }
+        *c1 = (EffSubColor){255, 255, 255, 255};
+        *c2 = (EffSubColor){128, 128, 160, 255};
     }
 }
 
@@ -743,12 +735,12 @@ void func_8005f1a8(void *datPtr, s16 baseIdx, s16 nodeIdx, void *mtx, s32 vis, s
     visOut = *(u8 *)(node + 0xe);
     if (*(s16 *)(node + 0x12) != 0 || *(u8 *)(node + 0xf) != 0) {
         f32 trs[10];
-        s32 i;
+        s16 i;
         f32 tMtx[12], rMtx[12], sMtx[12], tmpMtx[12];
         f32 *localMtx;
         u32 flags;
-        f32 *pos = (f32 *)(*(u8 **)(dat + 0x30) + *(s16 *)(node + 0x8) * 0xc);
         f32 *rot = (f32 *)(*(u8 **)(dat + 0x30) + *(s16 *)(node + 0xa) * 0xc);
+        f32 *pos = (f32 *)(*(u8 **)(dat + 0x30) + *(s16 *)(node + 0x8) * 0xc);
         f32 *scl = (f32 *)(*(u8 **)(dat + 0x30) + *(s16 *)(node + 0xc) * 0xc);
         u8 *ch = *(u8 **)(dat + 0x28) + *(s16 *)(node + 0x10) * 8;
 
@@ -777,7 +769,7 @@ void func_8005f1a8(void *datPtr, s16 baseIdx, s16 nodeIdx, void *mtx, s32 vis, s
                 while (t < 0.0f) {
                     t += step;
                 }
-                t = (f32)((u32)t % len);
+                t = (f32)((u32)(s32)t % len);
             } else {
                 if (t < 0.0f) {
                     t = 0.0f;
@@ -787,15 +779,17 @@ void func_8005f1a8(void *datPtr, s16 baseIdx, s16 nodeIdx, void *mtx, s32 vis, s
                 }
             }
 
-            if (t >= (f32)start) {
-                f32 rel = (t <= (f32)end) ? (t - (f32)start) : ((f32)end - (f32)start);
-                u32 k = (u32)rel;
-                u32 dst = *(u32 *)ch;
-                if (isByte == 0) {
-                    trs[dst] = *(f32 *)(track + 0xc + k * 4);
-                } else {
-                    trs[dst] = (f32)*(u8 *)(track + 0xc + k);
-                }
+            if (t < (f32)start) {
+                continue;
+            }
+            if (t > (f32)end) {
+                t = (f32)end;
+            }
+            t -= (f32)start;
+            if (isByte == 0) {
+                trs[*(u32 *)ch] = *(f32 *)(track + 0xc + (s32)t * 4);
+            } else {
+                trs[*(u32 *)ch] = (f32)*(u8 *)(track + 0xc + (s32)t);
             }
         }
 
@@ -804,29 +798,44 @@ void func_8005f1a8(void *datPtr, s16 baseIdx, s16 nodeIdx, void *mtx, s32 vis, s
         }
 
         flags = 0;
-        if (trs[0] != 0.0f || trs[1] != 0.0f || trs[2] != 0.0f) {
-            PSMTXTrans(tMtx, trs[0], trs[1], trs[2]);
-            flags |= 1;
+        {
+            f32 tx = trs[0];
+            f32 ty = trs[1];
+            f32 tz = trs[2];
+            if (tx != 0.0f || ty != 0.0f || tz != 0.0f) {
+                PSMTXTrans(tMtx, tx, ty, tz);
+                flags |= 1;
+            }
         }
         PSMTXIdentity(rMtx);
-        if (trs[5] != 0.0f) {
-            PSMTXRotRad(tmpMtx, 'z', 0.01745329238474369f * trs[5]);
-            PSMTXConcat(rMtx, tmpMtx, rMtx);
-            flags |= 4;
+        {
+            f32 rx = trs[3];
+            f32 ry = trs[4];
+            f32 rz = trs[5];
+            if (rz != 0.0f) {
+                PSMTXRotRad(tmpMtx, 'z', 0.01745329238474369f * rz);
+                PSMTXConcat(rMtx, tmpMtx, rMtx);
+                flags |= 4;
+            }
+            if (ry != 0.0f) {
+                PSMTXRotRad(tmpMtx, 'y', 0.01745329238474369f * ry);
+                PSMTXConcat(rMtx, tmpMtx, rMtx);
+                flags |= 4;
+            }
+            if (rx != 0.0f) {
+                PSMTXRotRad(tmpMtx, 'x', 0.01745329238474369f * rx);
+                PSMTXConcat(rMtx, tmpMtx, rMtx);
+                flags |= 4;
+            }
         }
-        if (trs[4] != 0.0f) {
-            PSMTXRotRad(tmpMtx, 'y', 0.01745329238474369f * trs[4]);
-            PSMTXConcat(rMtx, tmpMtx, rMtx);
-            flags |= 4;
-        }
-        if (trs[3] != 0.0f) {
-            PSMTXRotRad(tmpMtx, 'x', 0.01745329238474369f * trs[3]);
-            PSMTXConcat(rMtx, tmpMtx, rMtx);
-            flags |= 4;
-        }
-        if (trs[6] != 1.0f || trs[7] != 1.0f || trs[8] != 1.0f) {
-            PSMTXScale(sMtx, trs[6], trs[7], trs[8]);
-            flags |= 2;
+        {
+            f32 sx = trs[6];
+            f32 sy = trs[7];
+            f32 sz = trs[8];
+            if (sx != 1.0f || sy != 1.0f || sz != 1.0f) {
+                PSMTXScale(sMtx, sx, sy, sz);
+                flags |= 2;
+            }
         }
 
         switch (flags) {
@@ -866,24 +875,24 @@ void func_8005f1a8(void *datPtr, s16 baseIdx, s16 nodeIdx, void *mtx, s32 vis, s
         PSMTXConcat(mtx, localMtx, outMtx);
 
         if (trs[6] < 0.0f) {
-            flipFlag = !flipFlag;
+            flipFlag = (flipFlag ^ 1) != 0;
         }
         if (trs[7] < 0.0f) {
-            flipFlag = !flipFlag;
+            flipFlag = (flipFlag ^ 1) != 0;
         }
         if (trs[8] < 0.0f) {
-            flipFlag = !flipFlag;
+            flipFlag = (flipFlag ^ 1) != 0;
         }
     } else {
         f32 *scl = (f32 *)(*(u8 **)(dat + 0x30) + *(s16 *)(node + 0xc) * 0xc);
         if (scl[0] < 0.0f) {
-            flipFlag = !flipFlag;
+            flipFlag = (flipFlag ^ 1) != 0;
         }
         if (scl[1] < 0.0f) {
-            flipFlag = !flipFlag;
+            flipFlag = (flipFlag ^ 1) != 0;
         }
         if (scl[2] < 0.0f) {
-            flipFlag = !flipFlag;
+            flipFlag = (flipFlag ^ 1) != 0;
         }
         PSMTXConcat(mtx, *(u8 **)(dat + 0x18) + *(s16 *)(node + 0x6) * 0x30, outMtx);
     }

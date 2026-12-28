@@ -559,7 +559,7 @@ s32 mapTestXLU(u32 objFlags, u32 matFlags, MapColor objCol, MapColor matCol, u8 
 
 void func_800808f0(s32 entryIdx) {
     s32 i = 0;
-    u8 * entry = (u8 *)lbl_805adff0 + (lbl_805adff0->activeIdx * 0x34c + entryIdx * 0x1a4);
+    u8 * entry = (u8 *)&lbl_805adff0->works[lbl_805adff0->activeIdx] + entryIdx * 0x1a4;
     MapObj * obj = *(MapObj **)(entry + 0x184);
     for (; i < *(s32 *)(entry + 0x180); i++, obj++) {
         u8 * joint = obj->joint;
@@ -1037,7 +1037,7 @@ void func_8007ee24(u8 *r, u8 *g, u8 *b, f32 val, f32 base) {
     f32 t2 = lbl_80409100[5];
     f32 t3 = lbl_80409100[6];
     f32 t4 = lbl_80409100[7];
-    f32 mid = (t1 - t0) * 0.5f + t0;
+    f32 mid = t0 + (t1 - t0) / 2.0f;
     if (base + t0 < val) {
         *r = 0;
         *g = 0;
@@ -1081,7 +1081,7 @@ void func_8007eff0(u8 *r, u8 *g, u8 *b, f32 val, f32 base) {
     f32 t2 = lbl_80409100[5];
     f32 t3 = lbl_80409100[6];
     f32 t4 = lbl_80409100[7];
-    f32 mid = (t1 - t0) * 0.5f + t0;
+    f32 mid = t0 + (t1 - t0) / 2.0f;
     if (base - t0 > val) {
         *r = 0;
         *g = 0;
@@ -1659,9 +1659,9 @@ void mapSetMaterialFog(void) {
         endZ = *(f32 *)(cam + 0x194) * (1.0f - *(f32 *)(cam + 0xec)) + *(f32 *)(entry + 0x44) * *(f32 *)(cam + 0xec);
         col = *(MapColor *)(entry + 0x48);
     } else {
-        col.r = (u8)(s32)((f32)*(u8 *)(entry + 0x34) * (1.0f - *(f32 *)(cam + 0xec)) + (f32)*(u8 *)(entry + 0x48) * *(f32 *)(cam + 0xec));
-        col.g = (u8)(s32)((f32)*(u8 *)(entry + 0x35) * (1.0f - *(f32 *)(cam + 0xec)) + (f32)*(u8 *)(entry + 0x49) * *(f32 *)(cam + 0xec));
-        col.b = (u8)(s32)((f32)*(u8 *)(entry + 0x36) * (1.0f - *(f32 *)(cam + 0xec)) + (f32)*(u8 *)(entry + 0x4a) * *(f32 *)(cam + 0xec));
+        col.r = (u8)((f32)*(u8 *)(entry + 0x34) * (1.0f - *(f32 *)(cam + 0xec)) + (f32)*(u8 *)(entry + 0x48) * *(f32 *)(cam + 0xec));
+        col.g = (u8)((f32)*(u8 *)(entry + 0x35) * (1.0f - *(f32 *)(cam + 0xec)) + (f32)*(u8 *)(entry + 0x49) * *(f32 *)(cam + 0xec));
+        col.b = (u8)((f32)*(u8 *)(entry + 0x36) * (1.0f - *(f32 *)(cam + 0xec)) + (f32)*(u8 *)(entry + 0x4a) * *(f32 *)(cam + 0xec));
         startZ = *(f32 *)(entry + 0x2c) * (1.0f - *(f32 *)(cam + 0xec)) + *(f32 *)(entry + 0x40) * *(f32 *)(cam + 0xec);
         endZ = *(f32 *)(entry + 0x30) * (1.0f - *(f32 *)(cam + 0xec)) + *(f32 *)(entry + 0x44) * *(f32 *)(cam + 0xec);
     }
@@ -1719,7 +1719,7 @@ void mapSetMaterialLastStageBlend(u32 flags, u32 flags2, MapColor c1, MapColor c
     GXSetTevColor(1, tevCol);
 
     if ((*(u16 *)(entry + 4) & 8) && !(flags & 0x10000000)) {
-        GXSetTevColor(1, (MapColor){entry[0x16], entry[0x17], entry[0x18], entry[0x19]});
+        GXSetTevColor(1, *(MapColor *)(entry + 0x16));
     }
 }
 
@@ -1762,23 +1762,26 @@ void mapInit(void) {
 void func_80090270(const char *name, Vec3 *minOut, Vec3 *maxOut);
 
 void func_80090270(const char *name, Vec3 *minOut, Vec3 *maxOut) {
-    u8 * work = (u8 *)lbl_805adff0 + *(s32 *)((u8 *)lbl_805adff0 + 0x698) * 0x34c;
     u8 * found;
+    u8 * obj;
+    s32 i, j;
+    u8 * work = (u8 *)lbl_805adff0 + *(s32 *)((u8 *)lbl_805adff0 + 0x698) * 0x34c;
 
     if (name == NULL) {
         found = NULL;
     } else {
         s32 nEntries = *(s32 *)work;
-        s32 i;
         for (i = 0; i < nEntries; work += 0x1a4, i++) {
-            u8 * obj = *(u8 **)(work + 0x184);
-            s32 nObjs = *(s32 *)(work + 0x180);
-            s32 j;
-            for (j = 0; j < nObjs; j++, obj += 0x144) {
+            obj = *(u8 **)(work + 0x184);
+            j = 0;
+            {
+                s32 nObjs = *(s32 *)(work + 0x180);
+                for (; j < nObjs; j++, obj += 0x144) {
                 if (strcmp(**(const char ***)(obj + 0xc), name) == 0) {
                     found = obj;
                     goto done;
                 }
+            }
             }
         }
         found = NULL;
@@ -1809,8 +1812,8 @@ void mapSetMaterialFogMapObj(u8 *obj);
 
 void mapSetMaterialFogMapObj(u8 *obj) {
     u8 * cam = camGetCurPtr();
-    u8 * work = (u8 *)lbl_805adff0 + *(s32 *)((u8 *)lbl_805adff0 + 0x698) * 0x34c;
     s32 isOrtho = (*(s32 *)(cam + 0x158) == 1);
+    u8 * work = (u8 *)lbl_805adff0 + *(s32 *)((u8 *)lbl_805adff0 + 0x698) * 0x34c;
     f32 startZ;
     f32 endZ;
     MapColor col;
@@ -2486,16 +2489,16 @@ void mapSetTextureMatrix(u8 *mat) {
         u8 *sub = mat + i * 0x1c;
         f32 rot = -*(f32 *)(sub + 0x3c);
         f32 sx = *(f32 *)(sub + 0x34);
-        f32 ty = -*(f32 *)(sub + 0x30);
         f32 sy = *(f32 *)(sub + 0x38);
         f32 tx = *(f32 *)(sub + 0x2c);
+        f32 ty = -*(f32 *)(sub + 0x30);
         if (1.0f != sx || 1.0f != sy || 0.0f != tx || 0.0f != ty || 0.0f != rot) {
             f32 outMtx[3][4];
             f32 t2Mtx[3][4];
             f32 transMtx[3][4];
             f32 rotMtx[3][4];
             f32 scaleMtx[3][4];
-            if (rot != 0.0f) {
+            if (rot) {
                 f32 cx = (0.5f * *(f32 *)(sub + 0x40)) * *(f32 *)(sub + 0x34);
                 f32 cy = (1.0f - 0.5f * *(f32 *)(sub + 0x44)) * *(f32 *)(sub + 0x38);
                 PSMTXTrans(outMtx, cx, cy, 0.0f);
@@ -2504,30 +2507,30 @@ void mapSetTextureMatrix(u8 *mat) {
                 PSMTXConcat(outMtx, rotMtx, rotMtx);
                 PSMTXConcat(rotMtx, t2Mtx, rotMtx);
             }
-            if (sx != 0.0f || sy != 0.0f) {
+            if (sx || sy) {
                 PSMTXScale(scaleMtx, sx, sy, 1.0f);
             }
-            if (tx != 0.0f || ty != 0.0f) {
+            if (tx || ty) {
                 PSMTXTrans(transMtx, tx, ty, 0.0f);
             }
-            if (rot != 0.0f) {
-                if (sx != 0.0f || sy != 0.0f) {
+            if (rot) {
+                if (sx || sy) {
                     PSMTXConcat(rotMtx, scaleMtx, outMtx);
-                    if (tx != 0.0f || ty != 0.0f) {
+                    if (tx || ty) {
                         PSMTXConcat(outMtx, transMtx, outMtx);
                     }
-                } else if (tx != 0.0f || ty != 0.0f) {
+                } else if (tx || ty) {
                     PSMTXConcat(rotMtx, transMtx, outMtx);
                 } else {
                     PSMTXCopy(rotMtx, outMtx);
                 }
-            } else if (sx != 0.0f || sy != 0.0f) {
-                if (tx != 0.0f || ty != 0.0f) {
+            } else if (sx || sy) {
+                if (tx || ty) {
                     PSMTXConcat(scaleMtx, transMtx, outMtx);
                 } else {
                     PSMTXCopy(scaleMtx, outMtx);
                 }
-            } else if (tx != 0.0f || ty != 0.0f) {
+            } else if (tx || ty) {
                 PSMTXCopy(transMtx, outMtx);
             }
             GXLoadTexMtxImm(outMtx, lbl_80328d60[i], 1U);
@@ -4427,12 +4430,15 @@ extern "C" void mapUnLoad(void) {
     envReInit();
     {
         u8 *sub = mw;
-        for (i = 0; i < *(s32 *)mw; i++, sub += 0x1a4) {
-            strncpy((char *)(sub + 6), lbl_80328e0c + 0xe0, 0x10);
+        char *name = (char *)(mw + 6);
+        for (i = 0; i < *(s32 *)mw; i++) {
+            strncpy(name, lbl_80328e0c + 0xe0, 0x10);
             sub[0x15] = 0;
             if (*(void (**)(void))(sub + 0x1a0) != NULL) {
                 (*(void (**)(void))(sub + 0x1a0))();
             }
+            name += 0x1a4;
+            sub += 0x1a4;
         }
     }
     memset(mw, 0, 0x34c);
@@ -4440,7 +4446,7 @@ extern "C" void mapUnLoad(void) {
         Vec3 minV = {-1000.0f, -1000.0f, -1000.0f};
         Vec3 maxV = {1000.0f, 1000.0f, 1000.0f};
         for (j = 0; j < 2; j++) {
-            Vec3 *pts = (Vec3 *)(mw + 0xc0 + j * 0x60);
+            Vec3 *pts = (Vec3 *)(mw + j * 0x60);
             Vec3 v0 = {maxV.x, maxV.y, maxV.z};
             Vec3 v1 = {minV.x, maxV.y, maxV.z};
             Vec3 v2 = {maxV.x, minV.y, maxV.z};
@@ -4449,14 +4455,14 @@ extern "C" void mapUnLoad(void) {
             Vec3 v5 = {maxV.x, minV.y, minV.z};
             Vec3 v6 = {minV.x, maxV.y, minV.z};
             Vec3 v7 = {minV.x, minV.y, minV.z};
-            pts[0] = v0;
-            pts[1] = v1;
-            pts[2] = v2;
-            pts[3] = v3;
-            pts[4] = v4;
-            pts[5] = v5;
-            pts[6] = v6;
-            pts[7] = v7;
+            pts[16] = v0;
+            pts[17] = v1;
+            pts[18] = v2;
+            pts[19] = v3;
+            pts[20] = v4;
+            pts[21] = v5;
+            pts[22] = v6;
+            pts[23] = v7;
         }
     }
 }

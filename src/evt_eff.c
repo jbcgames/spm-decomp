@@ -98,20 +98,21 @@ s32 evt_eff(EvtEntry * entry, bool isFirstCall)
     evtGetValue(entry, *args);
     evtGetValue(entry, *args++);
     EvtVar * fargs = args;
+    EvtVar * iargs = args;
 
-    s32 i0 = evtGetValue(entry, *args++);
-    evtGetValue(entry, *args++);
-    evtGetValue(entry, *args++);
-    evtGetValue(entry, *args++);
-    s32 i4 = evtGetValue(entry, *args++);
-    s32 i5 = evtGetValue(entry, *args++);
-    s32 i6 = evtGetValue(entry, *args++);
-    s32 i7 = evtGetValue(entry, *args++);
-    s32 i8 = evtGetValue(entry, *args++);
-    evtGetValue(entry, *args++);
-    evtGetValue(entry, *args++);
-    evtGetValue(entry, *args++);
-    evtGetValue(entry, *args++);
+    s32 i0 = evtGetValue(entry, *iargs++);
+    evtGetValue(entry, *iargs++);
+    evtGetValue(entry, *iargs++);
+    evtGetValue(entry, *iargs++);
+    s32 i4 = evtGetValue(entry, *iargs++);
+    s32 i5 = evtGetValue(entry, *iargs++);
+    s32 i6 = evtGetValue(entry, *iargs++);
+    s32 i7 = evtGetValue(entry, *iargs++);
+    s32 i8 = evtGetValue(entry, *iargs++);
+    evtGetValue(entry, *iargs++);
+    evtGetValue(entry, *iargs++);
+    evtGetValue(entry, *iargs++);
+    evtGetValue(entry, *iargs++);
 
     f32 f0 = evtGetFloat(entry, *fargs++);
     f32 f1 = evtGetFloat(entry, *fargs++);

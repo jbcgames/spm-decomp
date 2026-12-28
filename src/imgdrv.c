@@ -226,10 +226,10 @@ extern void func_8007634c(s32 camId, void *param);
 void imgMain(void);
 
 void imgMain(void) {
-    s32 isMode = (*(s32 *)((u8 *)gp + 0xc4) != 0);
     s32 i;
     s32 count = lbl_805adfd8->count;
     u8 *e = (u8 *)lbl_805adfd8->entries;
+    s32 isMode = (*(s32 *)((u8 *)gp + 0xc4) != 0);
     for (i = 0; i < count; i++, e += 0x160) {
         u32 fl = *(u32 *)(e + 0xcc);
         s32 k;
@@ -660,8 +660,8 @@ s32 func_80076c8c(const char *name, s32 type);
 s32 func_80076c8c(const char *name, s32 type) {
     u8 *wp = (u8 *)lbl_805adfd8;
     s32 n = *(s32 *)wp;
-    u8 *p = *(u8 **)(wp + 4);
     s32 i;
+    u8 *p = *(u8 **)(wp + 4);
     for (i = 0; i < n; i++, p += 0x160) {
         if ((*(u32 *)(p + 0xcc) & 1U) && *(s32 *)(p + 0xd0) == type && strcmp((const char *)(p + 0xd4), name) == 0) {
             break;
@@ -671,59 +671,58 @@ s32 func_80076c8c(const char *name, s32 type) {
         __assert2(lbl_80328860, 0x33e, lbl_80328860 + 9, lbl_80328860 + 0x10, name != NULL ? name : lbl_80328860 + 0x23);
     }
     {
-        u8 *q = *(u8 **)((u8 *)lbl_805adfd8 + 4);
-        s32 j;
-        for (j = 0; j < n; j++, q += 0x160) {
-            if (!(*(u32 *)(q + 0xcc) & 1U)) {
+        p = *(u8 **)((u8 *)lbl_805adfd8 + 4);
+        for (i = 0; i < n; i++, p += 0x160) {
+            if (!(*(u32 *)(p + 0xcc) & 1U)) {
                 break;
             }
         }
-        if (j >= n) {
+        if (i >= n) {
             __assert2(lbl_80328860, 0x344, lbl_80328860 + 0x2c, lbl_80328860 + 0x32);
         }
         if (strlen(name) >= 0x10U) {
             __assert2(lbl_80328860, 0x346, lbl_80328860 + 0x4f, lbl_80328860 + 0x6e);
         }
-        *(u32 *)(q + 0xcc) = 9;
-        *(s32 *)(q + 0xd0) = type;
-        strcpy((char *)(q + 0xd4), name);
-        *(s32 *)(q + 0x104) = -1;
-        *(s32 *)(q + 0x108) = 0;
-        *(s16 *)(q + 0xe4) = 0;
-        *(s16 *)(q + 0xe6) = 0;
-        *(f32 *)(q + 0xe8) = 0.0f;
-        *(f32 *)(q + 0xec) = 0.0f;
-        *(f32 *)(q + 0xfc) = 0.0f;
-        *(f32 *)(q + 0x118) = 0.0f;
-        *(s32 *)(q + 0x100) = 0;
-        *(f32 *)(q + 0x11c) = 0.0f;
-        PSMTXIdentity((f32 (*)[4])(q + 0x120));
-        *(s32 *)(q + 0x150) = 8;
-        *(s32 *)(q + 0x154) = 5;
-        *(f32 *)(q + 0x158) = 1.0f;
-        *(f32 *)(q + 0x15c) = 0.0f;
-        *(s32 *)(q + 0) = 0;
-        *(s16 *)(q + 4) = 0;
-        *(s16 *)(q + 6) = 0;
-        *(s32 *)(q + 0x10) = -1;
-        *(s32 *)(q + 0x14) = 6;
-        *(s32 *)(q + 0x18) = 6;
-        *(s32 *)(q + 0x40) = 0;
-        *(s32 *)(q + 0x44) = 0;
-        *(s16 *)(q + 0x48) = 0;
-        *(s16 *)(q + 0x4a) = 0;
-        *(s32 *)(q + 0x54) = -1;
-        *(s32 *)(q + 0x58) = 6;
-        *(s32 *)(q + 0x5c) = 6;
-        *(s32 *)(q + 0x84) = 0;
-        *(s32 *)(q + 0x88) = 0;
-        *(s16 *)(q + 0x8c) = 0;
-        *(s16 *)(q + 0x8e) = 0;
-        *(s32 *)(q + 0x98) = -1;
-        *(s32 *)(q + 0xc8) = 0;
-        *(s32 *)(q + 0x9c) = 0x27;
-        *(s32 *)(q + 0xa0) = 1;
-        return j;
+        *(u32 *)(p + 0xcc) = 9;
+        *(s32 *)(p + 0xd0) = type;
+        strcpy((char *)(p + 0xd4), name);
+        *(s32 *)(p + 0x104) = -1;
+        *(s32 *)(p + 0x108) = 0;
+        *(s16 *)(p + 0xe4) = 0;
+        *(s16 *)(p + 0xe6) = 0;
+        *(f32 *)(p + 0xe8) = 0.0f;
+        *(f32 *)(p + 0xec) = 0.0f;
+        *(f32 *)(p + 0xfc) = 0.0f;
+        *(f32 *)(p + 0x118) = 0.0f;
+        *(s32 *)(p + 0x100) = 0;
+        *(f32 *)(p + 0x11c) = 0.0f;
+        PSMTXIdentity((f32 (*)[4])(p + 0x120));
+        *(s32 *)(p + 0x150) = 8;
+        *(s32 *)(p + 0x154) = 5;
+        *(f32 *)(p + 0x158) = 1.0f;
+        *(f32 *)(p + 0x15c) = 0.0f;
+        *(s32 *)(p + 0) = 0;
+        *(s16 *)(p + 4) = 0;
+        *(s16 *)(p + 6) = 0;
+        *(s32 *)(p + 0x10) = -1;
+        *(s32 *)(p + 0x14) = 6;
+        *(s32 *)(p + 0x18) = 6;
+        *(s32 *)(p + 0x40) = 0;
+        *(s32 *)(p + 0x44) = 0;
+        *(s16 *)(p + 0x48) = 0;
+        *(s16 *)(p + 0x4a) = 0;
+        *(s32 *)(p + 0x54) = -1;
+        *(s32 *)(p + 0x58) = 6;
+        *(s32 *)(p + 0x5c) = 6;
+        *(s32 *)(p + 0x84) = 0;
+        *(s32 *)(p + 0x88) = 0;
+        *(s16 *)(p + 0x8c) = 0;
+        *(s16 *)(p + 0x8e) = 0;
+        *(s32 *)(p + 0x98) = -1;
+        *(s32 *)(p + 0xc8) = 0;
+        *(s32 *)(p + 0x9c) = 0x27;
+        *(s32 *)(p + 0xa0) = 1;
+        return i;
     }
 }
 
@@ -784,8 +783,8 @@ void func_80075554(s32 camId, void *param) {
     e->flags &= ~0x10000000U;
     animSetPaperTexMtx(texMtxPtr[0], texMtxPtr[1], texMtxPtr[2]);
     {
-        s32 b0 = *(s32 *)((u8 *)e + 0x10) != -1;
-        s32 b1 = *(s32 *)((u8 *)e + 0x54) != -1;
+        s32 b1 = *(s32 *)((u8 *)e + 0x54) != -1 ? 1 : 0;
+        s32 b0 = *(s32 *)((u8 *)e + 0x10) != -1 ? 1 : 0;
         animSetPaperTexObj(
             texObj[0], texObj[1], texObj[2],
             tlutObj[0], tlutObj[1], tlutObj[2],

@@ -547,6 +547,7 @@ static inline s32 slit_update_angle(void) {
     return done;
 }
 
+extern const f32 lbl_805b2ec4;
 void func_80177330(u8 *mp);
 void func_80177330(u8 *mp) {
     u8 *fairy;
@@ -616,20 +617,20 @@ void func_80177330(u8 *mp) {
             if (*(u32 *)(mp + 0x374) & 0x00020000U) {
                 *(u32 *)mp |= 0x00020000U;
             }
-            *(u32 *)(mp + 0x374) = 0;
-            if (*(f32 *)(mp + 0x4c)) {
-                if (!(*(u32 *)(mp + 0xc) & 0x00008000U) && !(*(u32 *)(mp + 4) & 0x00400000U)) {
-                    marioChgPose(lbl_80335f28 + 0x39);
-                }
-                marioChgPaper(lbl_80335f28 + 0x3d);
-                if (func_801504e8(*(f32 *)(mp + 0x178) - *(f32 *)(mp + 0x170)) <= 180.0f) {
-                    *(s16 *)(mp + 0x382) = 1;
-                } else {
-                    *(s16 *)(mp + 0x382) = 2;
-                }
-                slit_update_angle();
-                *(u32 *)(mp + 8) &= ~1U;
-                break;
+            *(volatile u32 *)(mp + 0x374) = 0;
+            if (*(volatile f32 *)(mp + 0x4c) != *(volatile const f32 *)&lbl_805b2ec4) {
+                    if (!(*(u32 *)(mp + 0xc) & 0x00008000U) && !(*(u32 *)(mp + 4) & 0x00400000U)) {
+                        marioChgPose(lbl_80335f28 + 0x39);
+                    }
+                    marioChgPaper(lbl_80335f28 + 0x3d);
+                    if (func_801504e8(*(f32 *)(mp + 0x178) - *(f32 *)(mp + 0x170)) <= 180.0f) {
+                        *(s16 *)(mp + 0x382) = 1;
+                    } else {
+                        *(s16 *)(mp + 0x382) = 2;
+                    }
+                    slit_update_angle();
+                    *(u32 *)(mp + 8) &= ~1U;
+                    break;
             }
         case 10:
             if (slit_update_angle() != 0) {

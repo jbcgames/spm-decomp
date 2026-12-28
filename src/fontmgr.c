@@ -21,7 +21,7 @@ extern VecLocal lbl_805173a0;
 extern GXColorLocal lbl_8042a368[];
 extern VecLocal lbl_8042a3b8;
 
-extern u16 JUTFont_CodeToGlyph(u32 code);
+extern u16 JUTFont_CodeToGlyph(u16 code);
 extern void GXSetNumTevStages(u8 stages);
 extern void GXSetNumTexGens(u8 gens);
 extern u16 FontGetMessageWidthLine(const char *str, u16 *outLines);
@@ -42,7 +42,7 @@ extern void PSMTXScale(f32 mtx[3][4], f32 x, f32 y, f32 z);
 extern void GXLoadTexMtxImm(f32 mtx[3][4], u32 id, s32 type);
 extern void GXSetTexCoordGen2(s32 dst, s32 func, s32 src, u32 mtx, s32 norm, u32 post);
 
-u16 kanjiSearch(u32 code);
+u16 kanjiSearch(u16 code);
 void FontDrawRainbowColorOff(void);
 u32 FontGetDrawColor(void);
 u16 hankakuSearch(u32 code);
@@ -63,7 +63,7 @@ void FontDrawStart_alpha(u8 alpha);
 void FontDrawStart(void);
 void FontDrawNoise(void);
 
-u16 kanjiSearch(u32 code) {
+u16 kanjiSearch(u16 code) {
     return JUTFont_CodeToGlyph(code);
 }
 
@@ -214,7 +214,7 @@ extern void _JUTFont_DrawPos(u32 code, s32 x, s32 y);
 void FontDrawCodeMtx(f32 mtx[3][4], u32 code);
 void FontDrawCode(f32 x, f32 y, u32 code);
 
-u16 JUTFont_CodeToGlyph(u32 code) {
+u16 JUTFont_CodeToGlyph(u16 code) {
     u8 * pfh = pfh_805AE998;
     u8 * blk = pfh + 0x20;
     u16 glyph = *(u16 *)(lbl_805ae99c + 0x12);
@@ -304,18 +304,12 @@ void FontDrawCode(f32 x, f32 y, u32 code) {
     GXSetCurrentMtx(0);
     if (fontEdge_805AE990) {
         GXColorLocal saved = fontColor_805AE988;
-        GXColorLocal c = lbl_8042a368[0];
-        fontColor_805AE988 = c;
-        c.a = (u8)((c.a * fontAlpha_805AE98C) / 255);
-        GXSetTevColor(1, c);
+        FontDrawColorIDX(0);
         _JUTFont_DrawPos(code, -2, 0);
         _JUTFont_DrawPos(code, 2, 0);
         _JUTFont_DrawPos(code, 0, -2);
         _JUTFont_DrawPos(code, 0, 2);
-        c = saved;
-        fontColor_805AE988 = c;
-        c.a = (u8)((c.a * fontAlpha_805AE98C) / 255);
-        GXSetTevColor(1, c);
+        FontDrawColor(saved);
     }
     _JUTFont_DrawPos(code, 0, 0);
 }
@@ -452,22 +446,13 @@ void FontDrawStringCenterMtx(const f32 mtx[3][4], const char *str) {
             code = JUTFont_CodeToGlyph((u8)*str++);
         }
         if (fontEdge_805AE990) {
-            GXColorLocal c1;
-            GXColorLocal c2;
-            GXColorLocal saved;
-            saved = fontColor_805AE988;
-            c1 = lbl_8042a368[0];
-            fontColor_805AE988 = c1;
-            c1.a = (u8)((c1.a * fontAlpha_805AE98C) / 255);
-            GXSetTevColor(1, c1);
+            GXColorLocal saved = fontColor_805AE988;
+            FontDrawColorIDX(0);
             _JUTFont_DrawPos(code, (s16)((s32)x - 2), 0);
             _JUTFont_DrawPos(code, (s16)((s32)x + 2), 0);
             _JUTFont_DrawPos(code, (s16)(s32)x, -2);
             _JUTFont_DrawPos(code, (s16)(s32)x, 2);
-            c2 = saved;
-            fontColor_805AE988 = c2;
-            c2.a = (u8)((c2.a * fontAlpha_805AE98C) / 255);
-            GXSetTevColor(1, c2);
+            FontDrawColor(saved);
         }
         _JUTFont_DrawPos(code, (s16)(s32)x, 0);
         {
@@ -475,7 +460,7 @@ void FontDrawStringCenterMtx(const f32 mtx[3][4], const char *str) {
             u32 count = *(u32 *)(p + 0xc);
             u8 *block = p + 0x20;
             u32 i;
-            u8 *found = NULL;
+            u8 *found;
             for (i = 0; i < count; i++) {
                 switch (*(u32 *)block) {
                     case 0x57494431U: {
@@ -489,8 +474,9 @@ void FontDrawStringCenterMtx(const f32 mtx[3][4], const char *str) {
                 }
                 block += *(u32 *)(block + 4);
             }
+            found = NULL;
         got_width:
-            x += (f32)(lbl_8042a378[*(s32 *)(gp + 8)] + found[1]);
+            x += (f32)(found[1] + lbl_8042a378[*(s32 *)(gp + 8)]);
         }
     }
 }
@@ -504,16 +490,15 @@ extern void GXInitTexObjLOD(void *obj, s32 min_filt, s32 mag_filt, f32 min_lod, 
 void JUTFontSetup(void);
 
 static inline u8 *_fontFindWidth(u16 code) {
-    u8 *p = pfh_805AE998;
-    u32 count = *(u32 *)(p + 0xc);
+    u8 *hdr = pfh_805AE998;
+    u32 count = *(u32 *)(hdr + 0xc);
+    u8 *p = hdr + 0x20;
     u32 i;
-    p += 0x20;
     for (i = 0; i < count; i++) {
         switch (*(u32 *)p) {
             case 0x57494431U: {
-                u16 st = *(u16 *)(p + 8);
-                if (code >= st && code <= *(u16 *)(p + 0xa)) {
-                    return p + 0xc + ((u32)(code - st) << 1);
+                if (code >= *(u16 *)(p + 8) && code <= *(u16 *)(p + 0xa)) {
+                    return p + 0xc + ((u32)(code - *(u16 *)(p + 8)) << 1);
                 }
                 break;
             }

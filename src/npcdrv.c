@@ -828,10 +828,12 @@ void * func_801c35fc(NpcEntry * npc, void * val) {
 }
 
 static inline NpcEntry * _findNpc_c3694(const char * npcName) {
-    NpcEntry * entry = lbl_805ae188->entries;
-    s32 i = 0;
-    s32 num = lbl_805ae188->num;
-    for (; i < num; i++, entry++) {
+    NpcWork *wp = lbl_805ae188;
+    s32 num;
+    NpcEntry * entry = wp->entries;
+    s32 i;
+    num = wp->num;
+    for (i = 0; i < num; i++, entry++) {
         if ((entry->flag8 & 1) && strcmp(entry->name, npcName) == 0) {
             return entry;
         }
@@ -1119,6 +1121,7 @@ void func_801ca198(NpcEntry * npc) {
 }
 
 void func_801ca1a4(NpcEntry * npc, NpcAnim * anim) {
+    NpcAnim * pa;
     NpcPart * part;
     if (anim == NULL) {
         return;
@@ -1129,12 +1132,13 @@ void func_801ca1a4(NpcEntry * npc, NpcAnim * anim) {
             return;
         }
     }
-    if (&npc->anim != NULL && (npc->anim.unk_cd & anim->unk_cd)) {
-        npc->anim.flag |= 0x10000000;
+    pa = &npc->anim;
+    if (pa != NULL && (pa->unk_cd & anim->unk_cd)) {
+        pa->flag |= 0x10000000;
     }
     part = npc->parts;
     while (part != NULL) {
-        NpcAnim * pa = &part->anim;
+        pa = &part->anim;
         if (pa != NULL && pa != anim && (pa->unk_cd & anim->unk_cd)) {
             pa->flag |= 0x10000000;
         }
@@ -1143,6 +1147,7 @@ void func_801ca1a4(NpcEntry * npc, NpcAnim * anim) {
 }
 
 void func_801ca238(NpcEntry * npc, NpcAnim * anim) {
+    NpcAnim * partAnim;
     NpcPart * part;
     if (anim == NULL) {
         return;
@@ -1158,7 +1163,7 @@ void func_801ca238(NpcEntry * npc, NpcAnim * anim) {
     }
     part = npc->parts;
     while (part != NULL) {
-        NpcAnim * partAnim = &part->anim;
+        partAnim = &part->anim;
         if (partAnim->animPoseId != -1 && partAnim != anim && (partAnim->unk_cd & anim->unk_cd)) {
             partAnim->flag &= ~0x10000000U;
         }
@@ -2751,9 +2756,11 @@ void func_801be7c8(u8 *npc, u8 *mp) {
 }
 
 s32 func_801b0264(u8 *npc) {
+    s32 rev;
     u8 *mp = (u8 *)marioGetPtr();
-    u32 rev = (*(u32 *)(mp + 0x10) >> 4) & 1U;
-    u32 pad = *(u16 *)(mp + 0x30e);
+    u32 pad;
+    rev = (s32)((*(u32 *)(mp + 0x10) >> 4) & 1U);
+    pad = *(u16 *)(mp + 0x30e);
     if (camCheck3d(*(s32 *)(mp + 0x120)) == 0) {
         u32 btn = *(u16 *)(mp + 0x314);
         if (rev == 0) {
@@ -3414,8 +3421,8 @@ void npcTimerDisp(s32 camId, void *param) {
 
 void npcTimerMain(void);
 void npcTimerMain(void) {
-    u8 *t;
     s32 i;
+    u8 *t;
     for (i = 0; i < 0x14; i++) {
         t = (u8 *)lbl_805ae188 + i * 0x58;
         if (*(u32 *)(t + 0x48) & 1U) {
@@ -3941,22 +3948,23 @@ s32 func_801c360c(u8 *npc, s32 key) {
     return npcSearchTbl(*(s32 **)(npc + 0x718), key);
 }
 
-void func_801c3720(const char *name, const char *offName) {
-    s32 i;
+static inline u8 *findNpcByName_801c3720(const char *name) {
     NpcWork *wp = lbl_805ae188;
+    s32 num;
     u8 *npc = (u8 *)wp->entries;
-    s32 num = wp->num;
-    s32 id;
+    s32 i;
+    num = wp->num;
     for (i = 0; i < num; i++, npc += 0x748) {
         if ((*(u32 *)(npc + 8) & 1U) && strcmp((const char *)(npc + 0x24), name) == 0) {
-            goto found_801c3720;
-        } else {
-            continue;
+            return npc;
         }
     }
-    npc = NULL;
-found_801c3720:
-    id = offscreenNameToId(offName);
+    return NULL;
+}
+
+void func_801c3720(const char *name, const char *offName) {
+    u8 *npc = findNpcByName_801c3720(name);
+    s32 id = offscreenNameToId(offName);
     if (npc != NULL && *(s32 *)(npc + 0x29c) != -1) {
         if (*(s32 *)(npc + 0x29c) != id) {
             __assert2(lbl_80339c04 + 0x30, 0x3447, lbl_80339c04 + 0x559, lbl_80339c04 + 0x56f);
@@ -4169,7 +4177,7 @@ static inline s32 _npcPlaySfx3d(u8 *npc, const char *name, void *pos) {
     return sfxId;
 }
 
-static inline Vec3 _npcPartGetHitPos(u8 *part) {
+static Vec3 _npcPartGetHitPos(u8 *part) {
     u32 fl = *(u32 *)(part + 0x2c);
     u8 *anim = part + 0x54;
     Vec3 res = *(Vec3 *)(part + 8);
@@ -4907,11 +4915,14 @@ void npcDelete(const char *name) {
         *(u32 *)(npc + 0x46c) &= ~4U;
         func_8016a3bc();
     }
-    for (i = 0; i < 4; i++) {
-        u8 *c = *(u8 **)(npc + 0x734 + i * 4);
-        if (c != NULL) {
-            *(void **)(c + 0x730) = NULL;
-            *(void **)(npc + 0x734 + i * 4) = NULL;
+    {
+        u8 *p = npc;
+        for (i = 0; i < 4; i++, p += 4) {
+            u8 *c = *(u8 **)(p + 0x734);
+            if (c != NULL) {
+                *(void **)(c + 0x730) = NULL;
+                *(void **)(p + 0x734) = NULL;
+            }
         }
     }
     if (*(u8 **)(npc + 0x728) != NULL) {
@@ -4966,8 +4977,9 @@ void npcDelete(const char *name) {
     }
     if (*(s32 *)(npc + 0x44) != -1) {
         u8 *sub = npc + 0x1b0;
+        s32 k;
         *(s32 *)(npc + 0x1a0) = 0;
-        for (i = 0; i < 3; i++, sub += 0x48) {
+        for (k = 0; k < 3; k++, sub += 0x48) {
             if (*(u16 *)sub & 1U) {
                 *(u16 *)sub &= ~1U;
                 animPoseRelease(*(s32 *)(sub + 0xc));
@@ -5206,8 +5218,8 @@ s32 _npcSetAnim(NpcEntry *npc_in, NpcAnim *anim_in, s32 animId, s32 force) {
     u8 *npc = (u8 *)anim_in;
     u8 *tbl = *(u8 **)(npc + 0x48);
     s32 ret = 0;
-    s32 poseId;
     const char *name;
+    s32 poseId;
     s32 unkBB;
     if (tbl == 0) {
         tbl = 0;
@@ -5247,8 +5259,8 @@ s32 _npcSetAnim(NpcEntry *npc_in, NpcAnim *anim_in, s32 animId, s32 force) {
                 } else {
                     if (name[len - 1] == 'R') {
                         strncpy(buf, name, len - 1);
-                        buf[len - 1] = 0;
                         name = buf;
+                        *(char *)(name + (len - 1)) = 0;
                     }
                 }
                 ret = animPoseSetAnim(poseId, name, force != 0) != 0;
@@ -6371,7 +6383,7 @@ void npcDispSub(s32 camId, NpcEntry * npcArg, NpcPart * part, NpcAnim * animArg,
                 if (cur[len - 1] == 'R') {
                     strncpy(buf, cur, len - 1);
                     cur = buf;
-                    ((char *)cur)[len - 1] = '\0';
+                    *(char *)(cur + (len - 1)) = '\0';
                 }
             }
             animPoseSetAnim(poseId, cur, 0);

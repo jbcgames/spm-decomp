@@ -200,8 +200,8 @@ void fairySetMaterialEvtAlpha(FairyEntry * fp, u8 alpha) {
 
 FairyEntry * fairyItemIdToPtr(s32 itemId) {
     FairyWork * wp = &lbl_80510030;
-    FairyEntry * entries = wp->entries;
     FairyEntry * fp;
+    FairyEntry * entries = wp->entries;
     s32 i;
     if (wp->flags & 1U) {
         return NULL;
@@ -780,7 +780,7 @@ void func_8011ceb4(FairyEntry * curArg, FairyEntry * prevArg) {
         stepDist = 40.0f;
         stepDist += func_80121f40();
         stepDist = fairyScaleX(stepDist);
-        { f32 one = 1.0f; totalDist = totalDist + one * stepDist; }
+        { f32 one = 1.0f; f32 res = totalDist + one * stepDist; totalDist = res; }
         second = (u8 *)fairyIdToPtr(1);
         w = fairyGetWidth(second);
         if (0.5f * w + totalDist > *(f32 *)(mp + 0x22c)) {
@@ -837,17 +837,16 @@ f32 func_8011d440(void);
 
 f32 func_8011d440(void) {
     s32 total = *(s32 *)((u8 *)&lbl_80510030 + 0x348) + *(s32 *)((u8 *)&lbl_80510030 + 0x34c);
-    f32 step;
     f32 h;
+    f32 step;
     u8 *mp;
 
     if (total == 0) {
         return 0.0f;
     }
 
-    f32 w = lbl_80426550[*(s8 *)((u8 *)marioGetPtr() + 0x38)];
-    h = 40.0f + w;
-    h = 15.0f + h;
+    mp = (u8 *)marioGetPtr();
+    h = 15.0f + (40.0f + lbl_80426550[*(s8 *)(mp + 0x38)]);
     h += func_80121f40();
     mp = (u8 *)marioGetPtr();
     if (*(u32 *)mp & 0x02000000U) {
@@ -969,8 +968,8 @@ void _fairyReInit(void) {
     u8 *mp = (u8 *)marioGetPtr();
     FairyWork *wp = &lbl_80510030;
     s32 extraType;
-    s32 savedMode;
     s32 savedCC;
+    s32 savedMode;
     f32 savedAngle;
     Vec3 savedPos;
 
@@ -1464,7 +1463,7 @@ void func_8011bc08(FairyEntry * fpArg, FairyEntry * guideArg) {
     f32 f29_spd;
     f32 f30_spd;
     f32 f28_spd;
-    Vec3 diff;
+    Vec3 step;
     Vec3 fposG, targetG, marioG, gwG, g2G;
     f32 dist, spd;
     s32 hasTarget;
@@ -1494,12 +1493,13 @@ void func_8011bc08(FairyEntry * fpArg, FairyEntry * guideArg) {
 
     if (*(u16 *)(fp + 2) & 1) {
         *(u16 *)(fp + 2) &= ~1;
-        *(u16 *)fp = (*(u16 *)fp & ~8) | 0x20;
         *(f32 *)(fp + 0x6c) = 0.0f;
         *(f32 *)(fp + 0x70) = 0.0f;
+        *(u16 *)fp = (*(u16 *)fp & ~8) | 0x20;
     }
 
     if (((f32 (*)(const void *, const void *))PSVECDistance)((Vec3 *)(fp + 0x48), (Vec3 *)(fp + 0x60)) > 500.0f) {
+        Vec3 diff;
         ((void (*)(const void *, const void *, void *))PSVECSubtract)((Vec3 *)(fp + 0x48), (Vec3 *)(fp + 0x60), &diff);
         ((void (*)(const void *, void *))PSVECNormalize)(&diff, &diff);
         ((void (*)(const void *, void *, f32))PSVECScale)(&diff, &diff, 500.0f);
@@ -1522,7 +1522,7 @@ void func_8011bc08(FairyEntry * fpArg, FairyEntry * guideArg) {
         } else if (dist < 250.0f) {
             spd = f31_spd;
         } else if (dist < 350.0f) {
-            spd = f31_spd + ((f28_spd - f31_spd) * (dist - 250.0f)) / 100.0f;
+            spd = f31_spd + ((dist - 250.0f) * (f28_spd - f31_spd)) / 100.0f;
         } else {
             spd = f28_spd;
         }
@@ -1535,7 +1535,7 @@ void func_8011bc08(FairyEntry * fpArg, FairyEntry * guideArg) {
     } else if (dist < 250.0f) {
         spd = f31_spd;
     } else if (dist < 350.0f) {
-        spd = f31_spd + ((f28_spd - f31_spd) * (dist - 250.0f)) / 100.0f;
+        spd = f31_spd + ((dist - 250.0f) * (f28_spd - f31_spd)) / 100.0f;
     } else {
         spd = f28_spd;
     }
@@ -1547,7 +1547,6 @@ void func_8011bc08(FairyEntry * fpArg, FairyEntry * guideArg) {
             fposG.x = targetG.x;
             fposG.z = targetG.z;
         } else {
-            Vec3 step;
             *(f32 *)(fp + 0x6c) = spd;
             *(f32 *)(fp + 0x74) = ((f32 (*)(f32, f32, f32, f32))angleABf)(fposG.x, fposG.z, targetG.x, targetG.z);
             step.x = (f32)sin(0.01745329238474369f * *(f32 *)(fp + 0x74));
@@ -1621,7 +1620,7 @@ void func_8011bc08(FairyEntry * fpArg, FairyEntry * guideArg) {
     }
 
     if (hasTarget != 0) {
-        if (ady > __fabsf(*(f32 *)(fp + 0x70))) {
+        if (__fabsf(dy) > __fabsf(*(f32 *)(fp + 0x70))) {
             if (dy > 0.0f) {
                 *(f32 *)(fp + 0x70) = yspd;
             } else if (dy < 0.0f) {

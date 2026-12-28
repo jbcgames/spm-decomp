@@ -511,7 +511,8 @@ extern void * __memAlloc(s32 heap, u32 size);
 extern void charPixlItemWinInit(void);
 extern void func_8019beb4(void);
 extern void func_80243958(void);
-extern u8 itemDataTable[];
+typedef struct { u8 pad0[4]; u16 iconId; u8 pad6[2]; const char *animName; const char *poseName; u8 pad10[0x17]; u8 flag27; u8 pad28[4]; } PwItemData;
+extern PwItemData itemDataTable[];
 extern u8 * npcGetTribe(s32 id);
 extern const char * msgSearch(const char * name);
 extern s32 sprintf(char * dst, const char * fmt, ...);
@@ -554,7 +555,7 @@ void pausewinInit(void) {
 
 void pausewinSetMessageCard(u8 * entry, s32 itemId) {
     if (itemId > 0) {
-        u8 * item = itemDataTable + itemId * 0x2c;
+        u8 * item = (u8 *)itemDataTable + itemId * 0x2c;
         u16 tribeId = *(u16 *)(item + 0x28);
         u16 lines;
         if ((s32)tribeId != -1) {
@@ -1003,7 +1004,7 @@ void func_80191128(u8 *entry) {
     gxsubDrawLineSquare(0x10, lineCol, *(f32 *)(entry + 4), *(f32 *)(entry + 8), *(f32 *)(entry + 0xc), *(f32 *)(entry + 0x10));
 
     if (pouchCheckRecipeKnown(itemId)) {
-        msg = msgSearch(*(const char **)(itemDataTable + itemId * 0x2c + 0x10));
+        msg = msgSearch(*(const char **)((u8 *)itemDataTable + itemId * 0x2c + 0x10));
         w = (f32)FontGetMessageWidth(msg);
     } else {
         msg = msgSearch((lbl_80336ab8 + 0x221));
@@ -1040,7 +1041,7 @@ void func_80193498(u8 *entry) {
     gxsubDrawLineSquare(0x10, lineCol, *(f32 *)(entry + 4), *(f32 *)(entry + 8), *(f32 *)(entry + 0xc), *(f32 *)(entry + 0x10));
 
     if (pouchCheckHaveItem(itemId)) {
-        msg = msgSearch(*(const char **)(itemDataTable + itemId * 0x2c + 0x10));
+        msg = msgSearch(*(const char **)((u8 *)itemDataTable + itemId * 0x2c + 0x10));
         w = (f32)FontGetMessageWidth(msg);
     } else {
         msg = msgSearch(lbl_80336ab8 + 0x221);
@@ -1121,7 +1122,7 @@ void func_80193a04(const char *msgName, s32 idx, f32 alpha) {
 }
 
 
-extern u8 itemDataTable[];
+extern PwItemData itemDataTable[];
 extern void GXGetScissor(u32 *left, u32 *top, u32 *width, u32 *height);
 extern void func_80193888(u16 left, u16 top, u16 width, u16 height);
 extern void PSMTXRotRad(f32 mtx[3][4], char axis, f32 rad);
@@ -1140,10 +1141,10 @@ void func_80192a98(u8 *entry) {
         gxsubDrawTextureMtx(0x13, mtx, col);
     } else if (evtGetValue(0, itemId - 0x7bfa4ac) == 0) {
         PSMTXTrans(mtx, *(f32 *)(entry + 0xc) / 2.0f + *(f32 *)(entry + 4), *(f32 *)(entry + 8) - *(f32 *)(entry + 0x10) / 2.0f, 0.0f);
-        iconDispGxCol(mtx, 0x4010, *(u16 *)(itemDataTable + itemId * 0x2c + 4), col);
+        iconDispGxCol(mtx, 0x4010, *(u16 *)((u8 *)itemDataTable + itemId * 0x2c + 4), col);
     } else {
         PSMTXTrans(mtx, *(f32 *)(entry + 0xc) / 2.0f + *(f32 *)(entry + 4), *(f32 *)(entry + 8) - *(f32 *)(entry + 0x10) / 2.0f, 0.0f);
-        iconDispGxCol(mtx, 0x4010, *(u16 *)(itemDataTable + itemId * 0x2c + 4), col);
+        iconDispGxCol(mtx, 0x4010, *(u16 *)((u8 *)itemDataTable + itemId * 0x2c + 4), col);
         gxsubInit_Tpl(*(void **)*(void **)(*(u8 **)(lbl_805ae930 + 8) + 0xa4));
         gxsubDrawTextureMtx(0x12, mtx, col);
     }
@@ -1253,7 +1254,7 @@ void func_80190eb8(u8 *entry) {
         PSMTXTrans(mtx, *(f32 *)(entry + 0xc) / 2.0f + *(f32 *)(entry + 4), (*(f32 *)(entry + 8) - *(f32 *)(entry + 0x10) / 2.0f) - 20.0f, 0.0f);
         PSMTXScale(smtx, 1.0f, 1.0f, 1.0f);
         PSMTXConcat(mtx, smtx, mtx);
-        iconDispGxCol(mtx, 0x10, *(u16 *)(itemDataTable + itemId * 0x2c + 4), col);
+        iconDispGxCol(mtx, 0x10, *(u16 *)((u8 *)itemDataTable + itemId * 0x2c + 4), col);
     } else {
         gxsubInit_Tpl(*(void **)*(void **)(*(u8 **)(lbl_805ae930 + 8) + 0xa4));
         PSMTXTrans(mtx, *(f32 *)(entry + 0xc) / 2.0f + *(f32 *)(entry + 4), *(f32 *)(entry + 8) - *(f32 *)(entry + 0x10) / 2.0f, 0.0f);
@@ -1536,13 +1537,13 @@ s32 evt_pluswin_get_return_pipe_msg(void *evt, s32 isFirstCall) {
 #endif
 
 extern "C" {
-extern u8 itemDataTable[];
+extern PwItemData itemDataTable[];
 extern const char *msgSearchNoFallback(const char *);
 void pausewinSetMessage(u8 *win, s32 itemId, const char *msg);
 
 void pausewinSetMessage(u8 *win, s32 itemId, const char *msg) {
     if (itemId > 0) {
-        u8 *item = itemDataTable + itemId * 0x2c;
+        u8 *item = (u8 *)itemDataTable + itemId * 0x2c;
         u16 lines;
         if (*(u16 *)win & 0x80U) {
             *(const char **)(win + 0x54) = msgSearch(*(const char **)(item + 0x14));
@@ -1717,7 +1718,7 @@ void pausewinUpdate(void) {
         }
         case 0x1e:
             if (*(s32 *)(lbl_805ae930 + 0x34) != pouchGetCurPixl()) {
-                if (animGroupBaseAsync(*(const char **)(itemDataTable + pouchGetCurPixl() * 0x2c + 8), 2, 0) == 0) {
+                if (animGroupBaseAsync(*(const char **)((u8 *)itemDataTable + pouchGetCurPixl() * 0x2c + 8), 2, 0) == 0) {
                     break;
                 }
                 marioChangePixl(*(s32 *)(lbl_805ae930 + 0x34), pouchGetCurPixl());
@@ -2151,7 +2152,7 @@ void pluswinKeyItemWinOpen(void) {
 
 extern void __assert2(const char *file, s32 line, const char *expr, const char *msg, ...);
 extern void *memset(void *dst, s32 val, u32 n);
-extern u8 itemDataTable[];
+extern PwItemData itemDataTable[];
 void pluswinCardBgMain(u8 *entry);
 extern void pluswinCardBgDisp(u8 *entry);
 extern s32 pouchCheckCardKnown(s32 cardId);
@@ -2277,7 +2278,7 @@ void pluswinCardsWinOpen(void) {
         for (j = i + 1; j < 256; j++) {
             s32 tmp = (*(s32 **)(lbl_805ae0f0 + 0x18c))[j];
             s32 cur = (*(s32 **)(lbl_805ae0f0 + 0x18c))[i];
-            if (*(u16 *)(itemDataTable + cur * 0x2c + 0x2a) > *(u16 *)(itemDataTable + tmp * 0x2c + 0x2a)) {
+            if (*(u16 *)((u8 *)itemDataTable + cur * 0x2c + 0x2a) > *(u16 *)((u8 *)itemDataTable + tmp * 0x2c + 0x2a)) {
                 (*(s32 **)(lbl_805ae0f0 + 0x18c))[i] = tmp;
                 (*(s32 **)(lbl_805ae0f0 + 0x18c))[j] = cur;
             }
@@ -2451,7 +2452,7 @@ void pluswinRecipesWinOpen(void) {
         for (j = i + 1; j < 96; j++) {
             s32 tmp = (*(s32 **)(lbl_805ae0f0 + 0x18c))[j];
             s32 cur = (*(s32 **)(lbl_805ae0f0 + 0x18c))[i];
-            if (*(u16 *)(itemDataTable + cur * 0x2c + 0x2a) > *(u16 *)(itemDataTable + tmp * 0x2c + 0x2a)) {
+            if (*(u16 *)((u8 *)itemDataTable + cur * 0x2c + 0x2a) > *(u16 *)((u8 *)itemDataTable + tmp * 0x2c + 0x2a)) {
                 (*(s32 **)(lbl_805ae0f0 + 0x18c))[i] = tmp;
                 (*(s32 **)(lbl_805ae0f0 + 0x18c))[j] = cur;
             }
@@ -2558,7 +2559,7 @@ void pluswinKeyItemDisp(u8 *entry) {
 
     for (i = 0; i < count; i++) {
         u16 itemId = *(u16 *)((u8 *)pouchGetPtr() + 0x20 + i * 2);
-        u8 *item = itemDataTable + itemId * 0x2c;
+        u8 *item = (u8 *)itemDataTable + itemId * 0x2c;
         const char *name = msgSearch(*(const char **)(item + 0x10));
         f32 x = 30.0f + *(f32 *)(entry + 4);
         f32 y = *(f32 *)(lbl_805ae0f0 + 0x16c) + (*(f32 *)(entry + 8) - 6.0f - (f32)i * 33.0f);
@@ -3143,8 +3144,7 @@ extern void animPoseSetMaterialEvtColor(s32, void *);
 extern u32 GXGetTexBufferSize(u16, u16, u32, u8, u8);
 extern void func_8018ea4c(s32, void *);
 
-typedef struct { u8 pad0[4]; u16 iconId; u8 pad6[2]; const char *animName; const char *poseName; u8 pad10[0x17]; u8 flag27; u8 pad28[4]; } PwItemData;
-#define pwItemDataGet(id) (&((PwItemData *)itemDataTable)[(id)])
+#define pwItemDataGet(id) (&itemDataTable[(id)])
 static inline void pwAppearInl(s32 id) {
     if (id != -1) {
         u8 *e = *(u8 **)(lbl_805ae930 + 4) + id * 0x78;
@@ -3212,7 +3212,7 @@ void pluswinCardBgMain(u8 *entry) {
                     f32 h = (f32)pwCardGetTexHeight(0x21);
                     *(s32 *)(lbl_805ae0f0 + 0x120) = pausewinEntry(
                         -w / 2.0f, h / 2.0f + 35.0f, 0.0f, 0.0f,
-                        0, pwItemDataGet((*(s32 **)(lbl_805ae0f0 + 0x18c))[*(s32 *)(lbl_805ae0f0 + 0x164)])->iconId - 0x67, 200,
+                        0, itemDataTable[(*(s32 **)(lbl_805ae0f0 + 0x18c))[*(s32 *)(lbl_805ae0f0 + 0x164)]].iconId - 0x67, 200,
                         0, (void *)func_8018efb0, (void *)func_8018f200, 0, (void *)func_8018d1ac
                     );
                     *(u16 *)(*(u8 **)(lbl_805ae930 + 4) + *(s32 *)(lbl_805ae0f0 + 0x120) * 0x78) |= 0x10;
@@ -3349,7 +3349,7 @@ void pluswinCardBgMain(u8 *entry) {
             break;
         }
         case 10: {
-            u8 *itemInfo = itemDataTable + (*(s32 **)(lbl_805ae0f0 + 0x18c))[prevSel] * 0x2c;
+            u8 *itemInfo = (u8 *)itemDataTable + (*(s32 **)(lbl_805ae0f0 + 0x18c))[prevSel] * 0x2c;
             u8 *fp;
             if (!animGroupBaseAsync(*(const char **)(itemInfo + 8), 0, 0)) {
                 break;
@@ -3384,7 +3384,7 @@ void pluswinCardBgMain(u8 *entry) {
                     animPoseSetDispCallback(*(s32 *)(lbl_805ae0f0 + 0x174), (void *)func_8018c95c, *(s32 *)(lbl_805ae0f0 + 0x174));
                     break;
             }
-            { s32 id = (*(s32 **)(lbl_805ae0f0 + 0x18c))[*(s32 *)(lbl_805ae0f0 + 0x164)]; if (pwItemDataGet(id)->flag27 & 2) {
+            { if (itemDataTable[(*(s32 **)(lbl_805ae0f0 + 0x18c))[*(s32 *)(lbl_805ae0f0 + 0x164)]].flag27 & 2) {
                 PwColor colBlack = {0, 0, 0, 0xff};
                 animPoseSetMaterialEvtColor(*(s32 *)(lbl_805ae0f0 + 0x174), &colBlack);
                 animPoseSetFlagF0On(*(s32 *)(lbl_805ae0f0 + 0x174), 0x2000);
@@ -4541,7 +4541,13 @@ extern "C" void func_8018f200(u8 *entry) {
         GXSetTevColorOp(i, 0, 0, 0, 1, 0);
         GXSetTevAlphaOp(i, 0, 0, 0, 1, 0);
         GXSetTevColorIn(i, 0xf, 0xf, 0xf, 2);
-        GXSetTevAlphaIn(i, 7, 4, 6, i != 0 ? 0 : 7);
+        {
+            s32 d = 0;
+            if (i == 0) {
+                d = 7;
+            }
+            GXSetTevAlphaIn(i, 7, 4, 6, d);
+        }
         GXSetTevKAlphaSel(i, 7);
     }
 
@@ -4603,7 +4609,7 @@ extern "C" void func_8018f200(u8 *entry) {
     FontDrawMessageMtx(mtx, buf);
 
     {
-        const char *name = msgSearch(*(const char **)(itemDataTable + (*(s32 **)(lbl_805ae0f0 + 0x18c))[*(s32 *)(lbl_805ae0f0 + 0x164)] * 0x2c + 0x10));
+        const char *name = msgSearch(*(const char **)((u8 *)itemDataTable + (*(s32 **)(lbl_805ae0f0 + 0x18c))[*(s32 *)(lbl_805ae0f0 + 0x164)] * 0x2c + 0x10));
         f32 w2 = (f32)FontGetMessageWidth(name);
         f32 maxW = *(f32 *)(entry + 0xc) - 40.0f;
         if (w2 > maxW) {
@@ -4625,7 +4631,7 @@ extern "C" void func_8018f200(u8 *entry) {
 
     {
         PwColor c3 = { 255, 255, 255, 0 };
-        s32 iconId = *(u16 *)(itemDataTable + (*(s32 **)(lbl_805ae0f0 + 0x18c))[*(s32 *)(lbl_805ae0f0 + 0x164)] * 0x2c + 4);
+        s32 iconId = *(u16 *)((u8 *)itemDataTable + (*(s32 **)(lbl_805ae0f0 + 0x18c))[*(s32 *)(lbl_805ae0f0 + 0x164)] * 0x2c + 4);
         c3.a = (u8)*(u32 *)(entry + 0x34);
         PSMTXTrans(
             mtx,
@@ -4762,7 +4768,7 @@ extern "C" void pluswinStatsDisp(u8 *entry) {
                 for (j = 0; j < 3; j++) {
                     if (pouchCheckHaveItem(powerItems[j])) {
                         PSMTXTrans(mtx, (205.0f + *(f32 *)(entry + 4)) + stepX * (f32)cnt, (12.0f + ((*(f32 *)(entry + 8) - 33.0f * (f32)i) - 25.0f)) - 33.0f, 0.0f);
-                        iconDispGxCol(mtx, 0x10, *(u16 *)(itemDataTable + powerItems[j] * 0x2c + 4), colWhite);
+                        iconDispGxCol(mtx, 0x10, *(u16 *)((u8 *)itemDataTable + powerItems[j] * 0x2c + 4), colWhite);
                         cnt++;
                     }
                 }
@@ -4942,7 +4948,7 @@ void pluswinCardBgDisp(u8 *entry) {
         s32 page = i / 16;
         f32 cardX = ((f32)colIdx * *(f32 *)(entry + 0xc)) / 2.0f + *(f32 *)(entry + 4);
         f32 cardY = *(f32 *)(lbl_805ae0f0 + 0x16c) + ((*(f32 *)(entry + 8) - (f32)rowIdx * rowStep) - (8.0f * rowStep) * (f32)page);
-        u8 *item = itemDataTable + (*(s32 **)(lbl_805ae0f0 + 0x18c))[i] * 0x2c;
+        u8 *item = (u8 *)itemDataTable + (*(s32 **)(lbl_805ae0f0 + 0x18c))[i] * 0x2c;
         const char *name;
 
         if (cardY > 32.0f + *(f32 *)(entry + 8)) {
@@ -5153,37 +5159,41 @@ void pluswinChapterCtrlMain(u8 *entry) {
             }
         } else if (pausewinCheckMoveLeft()) {
             s32 i = 0;
+            const PwChapterNav *nav = jt->nav;
             do {
-                *(s32 *)(lbl_805ae0f0 + 0x164) = jt->nav[*(s32 *)(lbl_805ae0f0 + 0x164)].up;
+                *(s32 *)(lbl_805ae0f0 + 0x164) = nav[*(s32 *)(lbl_805ae0f0 + 0x164)].up;
                 i++;
-                if (jt->nav[*(s32 *)(lbl_805ae0f0 + 0x164)].checkFn() != 0) {
+                if (nav[*(s32 *)(lbl_805ae0f0 + 0x164)].checkFn() != 0) {
                     break;
                 }
             } while (i < 10);
         } else if (pausewinCheckMoveRight()) {
             s32 i = 0;
+            const PwChapterNav *nav = jt->nav;
             do {
-                *(s32 *)(lbl_805ae0f0 + 0x164) = jt->nav[*(s32 *)(lbl_805ae0f0 + 0x164)].down;
+                *(s32 *)(lbl_805ae0f0 + 0x164) = nav[*(s32 *)(lbl_805ae0f0 + 0x164)].down;
                 i++;
-                if (jt->nav[*(s32 *)(lbl_805ae0f0 + 0x164)].checkFn() != 0) {
+                if (nav[*(s32 *)(lbl_805ae0f0 + 0x164)].checkFn() != 0) {
                     break;
                 }
             } while (i < 10);
         } else if (pausewinCheckMoveUp()) {
             s32 i = 0;
+            const PwChapterNav *nav = jt->nav;
             do {
-                *(s32 *)(lbl_805ae0f0 + 0x164) = jt->nav[*(s32 *)(lbl_805ae0f0 + 0x164)].left;
+                *(s32 *)(lbl_805ae0f0 + 0x164) = nav[*(s32 *)(lbl_805ae0f0 + 0x164)].left;
                 i++;
-                if (jt->nav[*(s32 *)(lbl_805ae0f0 + 0x164)].checkFn() != 0) {
+                if (nav[*(s32 *)(lbl_805ae0f0 + 0x164)].checkFn() != 0) {
                     break;
                 }
             } while (i < 10);
         } else if (pausewinCheckMoveDown()) {
             s32 i = 0;
+            const PwChapterNav *nav = jt->nav;
             do {
-                *(s32 *)(lbl_805ae0f0 + 0x164) = jt->nav[*(s32 *)(lbl_805ae0f0 + 0x164)].right;
+                *(s32 *)(lbl_805ae0f0 + 0x164) = nav[*(s32 *)(lbl_805ae0f0 + 0x164)].right;
                 i++;
-                if (jt->nav[*(s32 *)(lbl_805ae0f0 + 0x164)].checkFn() != 0) {
+                if (nav[*(s32 *)(lbl_805ae0f0 + 0x164)].checkFn() != 0) {
                     break;
                 }
             } while (i < 10);

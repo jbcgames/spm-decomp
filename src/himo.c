@@ -40,17 +40,19 @@ static s8 lbl_8042a400[2][3] = {
 static s8 lbl_805ae140[3] = { 0, 0, 127 };
 static u8 lbl_805ae160[4] = { 255, 255, 255, 255 };
 
-static inline Vec3 vecNeg(const Vec3 * v)
+static inline void vecNeg(const Vec3 * v, Vec3 * out)
 {
     Vec3 tmp;
     Vec3 r;
+    r.x = -v->x;
+    r.y = -v->y;
+    r.z = -v->z;
     tmp.x = v->x;
     tmp.y = v->y;
     tmp.z = v->z;
-    r.x = -tmp.x;
-    r.y = -tmp.y;
-    r.z = -tmp.z;
-    return r;
+    out->x = r.x;
+    out->y = r.y;
+    out->z = r.z;
 }
 
 void func_801a5418(Mtx34 m0, Mtx34 m1, f32 arg2, f32 arg3, f32 arg4, f32 arg5);
@@ -97,14 +99,14 @@ void func_801a5418(Mtx34 m0, Mtx34 m1, f32 arg2, f32 arg3, f32 arg4, f32 arg5)
     }
 
     PSVECNormalize(&dir, &dir);
-    negDir = vecNeg(&dir);
+    vecNeg(&dir, &negDir);
 
     phase = 2.5f * (f32)sin(0.1f * ((f32)gp->frameCounter * arg2));
-    PSVECSubtract(&wp->v1, &wp->v0, &diff);
-
     n = 4;
     invN = 1.0f / (f32)n;
     invNm1 = 1.0f / ((f32)n - 1.0f);
+    PSVECSubtract(&wp->v1, &wp->v0, &diff);
+
     ctrlPts = wp->ctrlPts;
     p = ctrlPts;
 

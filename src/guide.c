@@ -51,11 +51,11 @@ void func_80121ba4(f32 *out) {
 }
 
 s32 func_80121d84(void) {
-    u8 *g = lbl_80510398;
-    if (!(*(u16 *)g & 1)) {
+    u8 *wp = lbl_80510398;
+    if (!(*(u16 *)wp & 1U)) {
         return 0;
     }
-    return !(*(volatile u16 *)g & 0x80);
+    return !(*(volatile u16 *)wp & 0x80U) ? 1 : 0;
 }
 
 void guideEnterRunMode1(void) {
@@ -110,17 +110,17 @@ void guideEnterRunMode2(void) {
 }
 
 s32 guideCanSearch(void) {
-    u8 *g = lbl_80510398;
+    u8 *wp = lbl_80510398;
     if (!func_80121d84()) {
         return 0;
     }
-    return !(*(volatile u16 *)g & 0x100);
+    return !(*(volatile u16 *)wp & 0x100U) ? 1 : 0;
 }
 
 void func_80121db4(void) {
-    u8 *g = lbl_80510398;
+    u8 *wp = lbl_80510398;
     if (guideCanSearch()) {
-        g[3] |= 4;
+        wp[3] |= 4;
     }
 }
 
@@ -711,8 +711,8 @@ void runMode3Main(u8 *wp) {
 
 void runMode4Main(u8 *wp);
 void runMode4Main(u8 *wp) {
-    Vec3 target, delta, scaled;
     u8 *mp = (u8 *)marioGetPtr();
+    Vec3 target, delta, scaled;
     f32 s, c;
     f32 rad, yoff;
     if (wp[3] & 1U) {
@@ -722,6 +722,7 @@ void runMode4Main(u8 *wp) {
         *(f32 *)(wp + 0x70) = 1.5f;
         *(s32 *)(wp + 0x28) = 0;
     }
+    mp = (u8 *)mp;
     *(f32 *)(wp + 0x98) += 1.5f * marioGameGetSpeedScale();
     if (*(f32 *)(wp + 0x98) >= 360.0f) {
         *(f32 *)(wp + 0x98) -= 360.0f;
@@ -808,10 +809,10 @@ static inline void guideSetAnim_in(const char *name) {
 void runMode2Main(u8 *wp);
 void runMode2Main(u8 *wp) {
     u8 *mp = marioGetPtr();
-    f32 maxSpd;
-    f32 fastSpd;
     f32 vSpd1;
     f32 vSpd2;
+    f32 maxSpd;
+    f32 fastSpd;
     Vec3 step;
     Vec3 curPos;
     Vec3 tgtPos;
@@ -972,8 +973,8 @@ void runMode2Main(u8 *wp) {
     {
         s32 grounded;
         f32 vspd;
-        f32 dy;
         f32 absDy;
+        f32 dy;
 
         if (*(u32 *)(mp + 4) & 0x00400000U) {
             grounded = (0.0f == *(f32 *)(mp + 0x1358));

@@ -797,7 +797,7 @@ void func_80057ee8(s32 camId, f32 x, f32 y, f32 z) {
     *(f32 *)(cam + 0x19c) = x;
     *(f32 *)(cam + 0x1a0) = y + lbl_80407d88[1];
     *(f32 *)(cam + 0x1a4) = z + lbl_80407d88[2];
-    *(f32 *)(cam + 0x1a8) = x;
+    *(f32 *)(cam + 0x1a8) = *(f32 *)(cam + 0x19c);
     *(f32 *)(cam + 0x1ac) = *(f32 *)(cam + 0x1a0) + lbl_80407d88[2] * (f32)sin(0.017453292f * lbl_80407d88[3]);
     *(f32 *)(cam + 0x1b0) = *(f32 *)(cam + 0x1a4) - lbl_80407d88[2] * (f32)cos(0.017453292f * lbl_80407d88[3]);
     *(f32 *)(cam + 0x1c0) = lbl_80407d88[4];
@@ -812,11 +812,7 @@ void func_80057ee8(s32 camId, f32 x, f32 y, f32 z) {
     *(s16 *)(cam + 0xa) = 0;
     *(s32 *)(cam + 0x25c) = 0;
     if (!(*(u32 *)cam & 0x10U)) {
-        CamVec3 v;
-        v.x = x;
-        v.y = y;
-        v.z = z;
-        *(CamVec3 *)(cam + 0x100) = v;
+        *(CamVec3 *)(cam + 0x100) = (CamVec3){ x, y, z };
         *(f32 *)(cam + 0x10c) = y;
         *(u32 *)cam &= ~0x10U;
     }
@@ -826,10 +822,7 @@ void func_80057ee8(s32 camId, f32 x, f32 y, f32 z) {
     *(u32 *)cam &= ~0x600U;
     *(f32 *)(cam + 0x2c4) = 0.0f;
     *(f32 *)(cam + 0x2c8) = 0.0f;
-    {
-        CamVec3 zero = {0};
-        *(CamVec3 *)(cam + 0x2cc) = zero;
-    }
+    *(CamVec3 *)(cam + 0x2cc) = (CamVec3){ 0.0f, 0.0f, 0.0f };
     *(f32 *)(cam + 0x2d8) = 1.0f;
     *(f32 *)(cam + 0x2dc) = 0.0f;
     *(s32 *)(lbl_805adf78 + 4) = 0;
@@ -1554,11 +1547,11 @@ void cam3dMain(u8 *cam) {
             CamVec3 *midPts = *(CamVec3 **)(*(u8 **)rw + 0xf8) + (baseIdx + half);
             s32 hi;
             s32 lo;
-            s32 idxHi;
             s32 idxLo;
             f32 margin;
             f32 ang;
             const char *mapName;
+            s32 idxHi;
 
             for (hi = 0; hi < half; hi++) {
                 if (midPts[hi].y >= 0.0f && midPts[hi].y <= 1.0f) {
@@ -1646,14 +1639,14 @@ void cam3dMain(u8 *cam) {
         case 0:
             break;
         case 1: {
-            f32 t;
             f32 tFov;
             f32 d1;
             f32 d0;
-            f32 yaw1;
-            f32 yaw0;
             f32 pitch1;
             f32 pitch0;
+            f32 t;
+            f32 yaw1;
+            f32 yaw0;
             f32 d;
             f32 yaw;
             f32 pitch;
@@ -1742,13 +1735,13 @@ void cam3dMain(u8 *cam) {
         case 2: {
             switch (*(s32 *)(cam + 0x250)) {
                 case 0: {
-                    f32 t;
-                    f32 d1;
                     f32 d0;
+                    f32 d1;
+                    f32 t;
                     f32 yaw1;
                     f32 yaw0;
-                    f32 pitch1;
                     f32 pitch0;
+                    f32 pitch1;
                     f32 d;
                     f32 yaw;
                     f32 pitch;

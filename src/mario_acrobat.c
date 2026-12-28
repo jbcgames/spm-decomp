@@ -107,7 +107,14 @@ s32 func_8012e3c0(void) {
         smooth[i].z = 0.001f * (f32)(s32)(1000.0f * smooth[i].z);
     }
 
-    refVec = smooth[0];
+    {
+        typedef struct AcrobatVecRaw {
+            u32 x;
+            u32 y;
+            u32 z;
+        } AcrobatVecRaw;
+        *(AcrobatVecRaw *)&refVec = *(AcrobatVecRaw *)&smooth[0];
+    }
     dirZ[0] = 0;
     dirY[0] = 0;
     dirX[0] = 0;
@@ -194,10 +201,10 @@ s32 func_8012e3c0(void) {
     memset(idxX, -1, 10);
     memset(idxY, -1, 10);
     memset(idxZ, -1, 10);
-    idxZ[0] = 0;
-    idxY[0] = 0;
-    idxX[0] = 0;
     cntZ = 0;
+    idxZ[0] = (s8)cntZ;
+    idxY[0] = (s8)cntZ;
+    idxX[0] = (s8)cntZ;
     cntY = 0;
     cntX = 0;
     zeroZ = 0;
@@ -294,13 +301,16 @@ s32 func_8012e3c0(void) {
     }
 
     if (cntX < 9) {
-        idxX[cntX + 1] = (s8)(n - 1);
+        s8 *p = idxX + cntX;
+        *(p + 1) = (s8)(n - 1);
     }
     if (cntY < 9) {
-        idxY[cntY + 1] = (s8)(n - 1);
+        s8 *p = idxY + cntY;
+        *(p + 1) = (s8)(n - 1);
     }
     if (cntZ < 9) {
-        idxZ[cntZ + 1] = (s8)(n - 1);
+        s8 *p = idxZ + cntZ;
+        *(p + 1) = (s8)(n - 1);
     }
 
     gapX = idxX[1] - idxX[0];
@@ -414,7 +424,11 @@ s32 func_8012e3c0(void) {
                         return -1;
                     }
                 }
-                return (maxX < 0.0f) ? 1 : 0;
+                if (maxX < 0.0f) {
+                    return 1;
+                } else {
+                    return 0;
+                }
             } else if (__fabsf(maxX) > 0.1f && __fabsf(smooth[0].x) > 0.5f) {
                 return (smooth[0].x > 0.0f) ? 1 : 0;
             }
@@ -470,22 +484,23 @@ s32 func_8012e3c0(void) {
             f32 peakZ = 0.0f;
             s32 negCnt = 0;
             s32 posCnt = 0;
-            s32 sameSign = 0;
-            s32 oppSign = 0;
+            s32 sameSign;
+            s32 oppSign;
             for (i = 0; i < cntZ; i++) {
                 if (idxZ[i] > 0) {
-                    f32 v = smooth[idxZ[i] - 1].z;
-                    if (__fabsf(v) > peakZ) {
-                        peakZ = (f32)__fabsf(v);
+                    if (__fabsf(smooth[idxZ[i] - 1].z) > peakZ) {
+                        peakZ = __fabsf(smooth[idxZ[i] - 1].z);
                     }
-                    if (v < -0.2f) {
+                    if (smooth[idxZ[i] - 1].z < -0.2f) {
                         negCnt++;
                     }
-                    if (v > 0.2f) {
+                    if (smooth[idxZ[i] - 1].z > 0.2f) {
                         posCnt++;
                     }
                 }
             }
+            sameSign = 0;
+            oppSign = 0;
             for (i = 0; i < n; i++) {
                 if (dirY[i] * dirZ[i] > 0) {
                     sameSign++;
@@ -494,7 +509,7 @@ s32 func_8012e3c0(void) {
                 }
             }
             if (__fabsf(deltaZ[0]) > 1.0f && peakZ > 1.0f) {
-                if (abs(posCnt - negCnt) >= 4) {
+                if (__abs(posCnt - negCnt) >= 4) {
                     return (posCnt > negCnt) ? 8 : 9;
                 }
                 if (deltaZ[0] > 1.0f && negCnt - posCnt >= 1 && oppSign - sameSign > 6) {

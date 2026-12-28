@@ -929,31 +929,30 @@ void func_800d5004(s32 cameraId, void * param)
     {
         return;
     }
-    const f32 offsets[8] = { 128.0f, 128.0f, 128.0f, 128.0f, 144.0f, 128.0f, 128.0f, 176.0f };
-    Mtx34 scaleMtx;
+    char buf[64];
     Mtx34 mtx;
-    PSMTXTrans(mtx, 0.0f, 75.0f + (-240.0f + offsets[(u32)(lbl_805ae010->unk14 - 1)] * 0.5f), 0.0f);
+    Mtx34 scaleMtx;
+    const f32 offsets[8] = { 128.0f, 128.0f, 128.0f, 128.0f, 144.0f, 128.0f, 128.0f, 176.0f };
+    PSMTXTrans(mtx, 0.0f, 75.0f + (-240.0f + offsets[(u32)(lbl_805ae010->unk14 - 1)] / 2.0f), 0.0f);
     animPoseMain(lbl_805ae010->unk20);
     animPoseSetFlagF0On(lbl_805ae010->unk20, 0x2000);
-    GXColor color = { 0xff, 0xff, 0xff, (u8) (lbl_805ae010->unk10 / 2) };
-    animPoseSetMaterialEvtColor(lbl_805ae010->unk20, color);
+    animPoseSetMaterialEvtColor(lbl_805ae010->unk20, (GXColor){ 0xff, 0xff, 0xff, (u8) (lbl_805ae010->unk10 / 2) });
     animPoseDrawMtx(lbl_805ae010->unk20, mtx, 1, 0.0f, 1.0f);
     animPoseDrawMtx(lbl_805ae010->unk20, mtx, 2, 0.0f, 1.0f);
     animPoseDrawMtx(lbl_805ae010->unk20, mtx, 3, 0.0f, 1.0f);
-    char buf[64];
     sprintf(buf, "sub_title_stg%d_%d", lbl_805ae010->unk14, lbl_805ae010->unk18);
     const char * msg = msgSearch(buf);
     f32 width = (u16) FontGetMessageWidth(msg);
     f32 maxWidth = 400.0f;
     if (width > maxWidth)
     {
-        PSMTXTrans(mtx, -maxWidth * 0.5f, -130.0f, 0.0f);
+        PSMTXTrans(mtx, -maxWidth / 2.0f, -130.0f, 0.0f);
         PSMTXScale(scaleMtx, maxWidth / width, 1.0f, 1.0f);
         PSMTXConcat(mtx, scaleMtx, mtx);
     }
     else
     {
-        PSMTXTrans(mtx, -width * 0.5f, -130.0f, 0.0f);
+        PSMTXTrans(mtx, -width / 2.0f, -130.0f, 0.0f);
     }
     FontDrawStart_alpha((u8) lbl_805ae010->unk28);
     GXColor textColor = { 0xff, 0xff, 0xff, 0xff };
@@ -970,7 +969,11 @@ void func_800d52a8(s32 cameraId, void * param)
     {
         return;
     }
-    if (lbl_805ae010->unk30 == 0 || (lbl_805ae010->unk4 & 1) != 0)
+    if (lbl_805ae010->unk30 == 0)
+    {
+        return;
+    }
+    if ((lbl_805ae010->unk4 & 1) != 0)
     {
         return;
     }
@@ -984,18 +987,19 @@ void func_800d52a8(s32 cameraId, void * param)
     GXSetProjection(cam->projMtx, cam->projectionType);
     f32 fbH = (f32) gp->framebufferHeight;
     f32 fbW = (f32) gp->framebufferWidth;
-    f32 w = cam->aspect * fbH;
     f32 h = fbH * 1.2f;
-    f32 border = (w - fbW) * 0.5f;
-    GXColor color = { 0x00, 0x00, 0x00, (u8) lbl_805ae010->unk30 };
+    f32 w = cam->aspect * fbH;
+    f32 border = (w - fbW) / 2.0f;
+    GXColor color = { 0x00, 0x00, 0x00, 0xff };
+    color.a = (u8) lbl_805ae010->unk30;
     gxsubInit();
     {
         GXColor c = color;
-        gxsubDrawQuad(-w * 0.5f, h * 0.5f, border * 0.5f, h, &c);
+        gxsubDrawQuad(-w / 2.0f, h / 2.0f, border / 2.0f, h, &c);
     }
     {
         GXColor c = color;
-        gxsubDrawQuad(w * 0.5f, h * 0.5f, -border * 0.5f, h, &c);
+        gxsubDrawQuad(w / 2.0f, h / 2.0f, -border / 2.0f, h, &c);
     }
     f32 x = w - border;
     gxsubInit_Tpl((TPLHeader *) lbl_805ae010->unk2c);
@@ -1005,22 +1009,22 @@ void func_800d52a8(s32 cameraId, void * param)
     gxsubEnableTexAlpha();
     {
         GXColor c = color;
-        gxsubDrawTexture(0, -x * 0.5f, h * 0.5f, x - tw, h - th, &c);
+        gxsubDrawTexture(0, -x / 2.0f, h / 2.0f, x - tw, h - th, &c);
     }
     gxsubEnableTexAlpha();
     {
         GXColor c = color;
-        gxsubDrawTexture(0, x * 0.5f, h * 0.5f, -tw, h - th, &c);
+        gxsubDrawTexture(0, x / 2.0f, h / 2.0f, -tw, h - th, &c);
     }
     gxsubEnableTexAlpha();
     {
         GXColor c = color;
-        gxsubDrawTexture(0, -x * 0.5f, -h * 0.5f, x - tw, -th, &c);
+        gxsubDrawTexture(0, -x / 2.0f, -h / 2.0f, x - tw, -th, &c);
     }
     gxsubEnableTexAlpha();
     {
         GXColor c = color;
-        gxsubDrawTexture(0, x * 0.5f, -h * 0.5f, -tw, -th, &c);
+        gxsubDrawTexture(0, x / 2.0f, -h / 2.0f, -tw, -th, &c);
     }
     GXSetProjectionv(projv);
     if (lbl_805ae010->unk30 != 0xff)
@@ -2039,8 +2043,8 @@ void func_800d7b9c(WinmgrEntry * entry)
 {
     PasswordWork * work = (PasswordWork *) entry->param;
     GXColor c1 = { 0x00, 0x00, 0x00, 0x30 };
-    GXColor c2 = { 0xff, 0xff, 0xff, 0x7f };
     GXColor c3 = { 0x00, 0x00, 0x00, 0x60 };
+    GXColor c2 = { 0xff, 0xff, 0xff, 0x7f };
     if (winMgrAction(work->winIds[0]) != 0)
     {
         return;
@@ -2071,8 +2075,8 @@ void func_800d7b9c(WinmgrEntry * entry)
                 GXColor c = c3;
                 FontDrawColor(&c);
             }
-            const char * ch = gp->language != 0 ? "-" : "\x81\x7c";
-            FontDrawMessage(entry->pos.x + (entry->scale.x - work->maxLen * 24) / 2 + xOff, entry->pos.y - 42, ch);
+            const char * ch = gp->language == 0 ? "\x81\x7c" : "-";
+            FontDrawMessage(entry->pos.x + ((entry->scale.x - work->maxLen * 24) / 2 + xOff), entry->pos.y - 42, ch);
         }
         xOff += 24;
     }
@@ -2087,7 +2091,7 @@ void func_800d7b9c(WinmgrEntry * entry)
     {
         if (work->flags & 1)
         {
-            FontDrawMessage(entry->pos.x + (entry->scale.x - work->maxLen * 24) / 2 + charOff + 4, entry->pos.y - 36, "*");
+            FontDrawMessage(entry->pos.x + ((entry->scale.x - work->maxLen * 24) / 2 + charOff) + 4, entry->pos.y - 36, "*");
         }
         else
         {
@@ -2101,7 +2105,7 @@ void func_800d7b9c(WinmgrEntry * entry)
             {
                 strncpy(buf, &work->text[i], 1);
             }
-            FontDrawMessage(entry->pos.x + (entry->scale.x - work->maxLen * 24) / 2 + charOff, entry->pos.y - 22, buf);
+            FontDrawMessage(entry->pos.x + ((entry->scale.x - work->maxLen * 24) / 2 + charOff), entry->pos.y - 22, buf);
         }
         charOff += 24;
         jpOff += 2;
@@ -2258,7 +2262,7 @@ void func_800d815c(WinmgrEntry * entry)
             {
                 PSMTXScale(scaleMtx, 1.0f, 1.0f, 1.0f);
             }
-            PSMTXTrans(mtx, (f32) (entry->pos.x + row * stepX) - w * 0.5f, (f32) (entry->pos.y - col * stepY - 13), 0.0f);
+            PSMTXTrans(mtx, (f32) (entry->pos.x + row * stepX) - w / 2.0f, (f32) (entry->pos.y - col * stepY - 13), 0.0f);
             PSMTXConcat(mtx, scaleMtx, mtx);
             FontDrawMessageMtx(mtx, key);
         }
@@ -2271,7 +2275,7 @@ void func_800d815c(WinmgrEntry * entry)
         GXColor c = c2;
         FontDrawColor(&c);
     }
-    PSMTXTrans(mtx, 40.0f + ((f32) (entry->pos.x + work->curX * stepX) - cursorW * 0.5f),
+    PSMTXTrans(mtx, 40.0f + ((f32) (entry->pos.x + work->curX * stepX) - cursorW / 2.0f),
                (f32) (entry->pos.y - work->curY * stepY - 25), 0.0f);
     FontDrawMessageMtx(mtx, cursor);
 }

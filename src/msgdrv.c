@@ -331,12 +331,9 @@ void selectWindow_Disp(s32 camId, u8 *win) {
 
     GXSetFog(0, 0.0f, 0.0f, 0.0f, 0.0f, fogCol);
     switch (*(s32 *)(win + 8)) {
-        case 5: {
-            MsgGXColor col = {0xff, 0xff, 0xff, 0x00};
-            col.a = (u8)*(s16 *)(win + 6);
-            windowDispGX_ItemBox(0x33, col, *(f32 *)(win + 0xc), *(f32 *)(win + 0x10), *(f32 *)(win + 0x14), *(f32 *)(win + 0x18), 30.0f);
+        case 5:
+            windowDispGX_ItemBox(0x33, (MsgGXColor){0xff, 0xff, 0xff, (u8)*(s16 *)(win + 6)}, *(f32 *)(win + 0xc), *(f32 *)(win + 0x10), *(f32 *)(win + 0x14), *(f32 *)(win + 0x18), 30.0f);
             break;
-        }
         case 0xf:
             func_80039b80((u8)*(s16 *)(win + 6), *(f32 *)(win + 0xc), *(f32 *)(win + 0x10), *(f32 *)(win + 0x14), *(f32 *)(win + 0x18));
             break;
@@ -1745,7 +1742,7 @@ s32 msgMain(void *spk) {
             if (!(m->flags & 0x400U)) {
                 s32 cnt = m->histCount;
                 if (cnt < 0x6e) {
-                    if (cnt == 0 || (&m->hist[cnt])[-1].val != val) {
+                    if (cnt == 0 || ((s32 *)((u8 *)m + cnt * 4 + 0xf044))[-1] != val) {
                         m->hist[m->histCount++].val = val;
                     }
                 }

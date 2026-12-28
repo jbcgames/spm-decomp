@@ -104,15 +104,8 @@ extern u8 lbl_80411060[];
 extern u8 lbl_80411fc8[];
 extern const char * lbl_80412ce8[];
 extern u8 lbl_80412D18[];
-extern struct {
-    const char * mapName;
-    s32 val;
-} lbl_80415cf0[24];
-extern struct {
-    const char * mapName;
-    const char * doorName;
-    s32 val;
-} lbl_80415db0[7];
+extern u32 lbl_80415cf0[48];
+extern u32 lbl_80415db0[21];
 extern u8 lbl_80415e04[];
 extern u8 lbl_80417598[];
 }
@@ -1010,10 +1003,10 @@ s32 evt_door_enable_disable_door_desc(EvtEntry * entry, bool firstRun)
             return EVT_RET_CONTINUE;
         void * cur[13];
         DoorDesc * desc = &wp->doorDescs[i];
-        cur[0] = desc;
         u32 flags = 5;
         if (desc->flags & 2)
             flags |= 0x4000;
+        cur[0] = desc;
         s32 j = 0;
         if (desc->closeCase1Name != NULL)
         {
@@ -1075,6 +1068,7 @@ s32 func_800e2b78(EvtEntry * entry, bool firstRun)
             break;
         case 4:
         {
+            s32 hit = 0;
             s32 i;
             for (i = 0; i < wp->dokanDescNum; i++)
             {
@@ -1087,7 +1081,6 @@ s32 func_800e2b78(EvtEntry * entry, bool firstRun)
             Vec3 pos;
             ((void (*)(const char *, Vec3 *))hitObjGetPos)(wp->dokanDescs[i].hitName3d, &pos);
             f32 hitX, hitY, hitZ, dist, nx, ny, nz;
-            s32 hit = 0;
             s32 scriptNum = wp->dokanDescs[i].scriptNumber;
             if (scriptNum == 0)
             {
@@ -1150,8 +1143,10 @@ s32 func_800e2b78(EvtEntry * entry, bool firstRun)
                 if (strcmp(wp->dokanDescs[i].name, desc->destDoorName) == 0)
                     break;
             }
-            DokanDesc * res = (i < wp->dokanDescNum) ? &wp->dokanDescs[i] : NULL;
-            evtSetValue(entry, args[2], (s32)res);
+            if (i < wp->dokanDescNum)
+                evtSetValue(entry, args[2], (s32)&wp->dokanDescs[i]);
+            else
+                evtSetValue(entry, args[2], 0);
             break;
         }
         case 7:
@@ -1310,6 +1305,7 @@ s32 func_800e34f0(EvtEntry * entry, bool firstRun)
 s32 evt_door_set_dokan_descs(EvtEntry * entry, bool firstRun)
 {
     (void)firstRun;
+    u8 * dokanBase = lbl_80412D18 - 0x2530;
     EvtVar * args = entry->pCurData;
     DokanDesc * descs = (DokanDesc *)evtGetValue(entry, args[0]);
     s32 n = evtGetValue(entry, args[1]);
@@ -1327,26 +1323,26 @@ s32 evt_door_set_dokan_descs(EvtEntry * entry, bool firstRun)
             continue;
         void * cur[13];
         cur[0] = descs;
-        EvtScriptCode * script;
         u32 flags;
+        EvtScriptCode * script;
         if (descs->mapName != NULL && descs->destMapName != NULL && strcmp(descs->mapName, descs->destMapName) != 0)
         {
             switch (descs->scriptNumber)
             {
                 case 0:
-                    script = (EvtScriptCode *)lbl_80412D18;
+                    script = (EvtScriptCode *)(dokanBase + 0x2530);
                     flags = 3;
                     break;
                 case 2:
-                    script = (EvtScriptCode *)(lbl_80412D18 + 0xb20);
+                    script = (EvtScriptCode *)(dokanBase + 0x2530 + 0xb20);
                     flags = 10;
                     break;
                 case 3:
-                    script = (EvtScriptCode *)(lbl_80412D18 + 0x10d8);
+                    script = (EvtScriptCode *)(dokanBase + 0x2530 + 0x10d8);
                     flags = 10;
                     break;
                 default:
-                    script = (EvtScriptCode *)(lbl_80412D18 + 0x7ac);
+                    script = (EvtScriptCode *)(dokanBase + 0x2530 + 0x7ac);
                     flags = 6;
                     break;
             }
@@ -1356,15 +1352,15 @@ s32 evt_door_set_dokan_descs(EvtEntry * entry, bool firstRun)
             switch (descs->scriptNumber)
             {
                 case 0:
-                    script = (EvtScriptCode *)(lbl_80412D18 + 0x1530);
+                    script = (EvtScriptCode *)(dokanBase + 0x2530 + 0x1530);
                     flags = 3;
                     break;
                 case 2:
-                    script = (EvtScriptCode *)(lbl_80412D18 + 0x1c9c);
+                    script = (EvtScriptCode *)(dokanBase + 0x2530 + 0x1c9c);
                     flags = 10;
                     break;
                 case 3:
-                    script = (EvtScriptCode *)(lbl_80412D18 + 0x2308);
+                    script = (EvtScriptCode *)(dokanBase + 0x2530 + 0x2308);
                     flags = 10;
                     break;
                 default:
@@ -1392,6 +1388,7 @@ s32 evt_door_set_dokan_descs(EvtEntry * entry, bool firstRun)
 s32 evt_door_enable_disable_dokan_desc(EvtEntry * entry, bool firstRun)
 {
     (void)firstRun;
+    u8 * dokanBase = lbl_80412D18 - 0x2530;
     EvtVar * args = entry->pCurData;
     s32 enable = evtGetValue(entry, args[0]);
     const char * name = (const char *)evtGetValue(entry, args[1]);
@@ -1409,47 +1406,49 @@ s32 evt_door_enable_disable_dokan_desc(EvtEntry * entry, bool firstRun)
         u32 mask = 1U << i;
         if (wp->dokanActiveMask & mask)
             return EVT_RET_CONTINUE;
-        DokanDesc * cur = &wp->dokanDescs[i];
-        if (!(cur->flags & 1))
+        DokanDesc * desc = &wp->dokanDescs[i];
+        if (!(desc->flags & 1))
         {
-            EvtScriptCode * script;
+            void * cur[13];
+            cur[0] = desc;
             u32 flags;
-            if (cur->mapName != NULL && cur->destMapName != NULL && strcmp(cur->mapName, cur->destMapName) != 0)
+            EvtScriptCode * script;
+            if (desc->mapName != NULL && desc->destMapName != NULL && strcmp(desc->mapName, desc->destMapName) != 0)
             {
-                switch (cur->scriptNumber)
+                switch (desc->scriptNumber)
                 {
                     case 0:
-                        script = (EvtScriptCode *)lbl_80412D18;
+                        script = (EvtScriptCode *)(dokanBase + 0x2530);
                         flags = 3;
                         break;
                     case 2:
-                        script = (EvtScriptCode *)(lbl_80412D18 + 0xb20);
+                        script = (EvtScriptCode *)(dokanBase + 0x2530 + 0xb20);
                         flags = 10;
                         break;
                     case 3:
-                        script = (EvtScriptCode *)(lbl_80412D18 + 0x10d8);
+                        script = (EvtScriptCode *)(dokanBase + 0x2530 + 0x10d8);
                         flags = 10;
                         break;
                     default:
-                        script = (EvtScriptCode *)(lbl_80412D18 + 0x7ac);
+                        script = (EvtScriptCode *)(dokanBase + 0x2530 + 0x7ac);
                         flags = 6;
                         break;
                 }
             }
             else
             {
-                switch (cur->scriptNumber)
+                switch (desc->scriptNumber)
                 {
                     case 0:
-                        script = (EvtScriptCode *)(lbl_80412D18 + 0x1530);
+                        script = (EvtScriptCode *)(dokanBase + 0x2530 + 0x1530);
                         flags = 3;
                         break;
                     case 2:
-                        script = (EvtScriptCode *)(lbl_80412D18 + 0x1c9c);
+                        script = (EvtScriptCode *)(dokanBase + 0x2530 + 0x1c9c);
                         flags = 10;
                         break;
                     case 3:
-                        script = (EvtScriptCode *)(lbl_80412D18 + 0x2308);
+                        script = (EvtScriptCode *)(dokanBase + 0x2530 + 0x2308);
                         flags = 10;
                         break;
                     default:
@@ -1457,18 +1456,18 @@ s32 evt_door_enable_disable_dokan_desc(EvtEntry * entry, bool firstRun)
                         break;
                 }
             }
-            if (cur->flags & 0x200)
+            if (desc->flags & 0x200)
                 flags |= 0x4000;
-            if (cur->flags & 0x10)
+            if (desc->flags & 0x10)
                 flags |= 0x100;
-            if (cur->flags & 0x20)
+            if (desc->flags & 0x20)
                 flags |= 0x200;
-            if (cur->flags & 0x40)
+            if (desc->flags & 0x40)
                 flags |= 0x400;
-            if (cur->hitName2d != NULL)
-                wp->dokanCaseIds2d[i] = func_800e0d78(flags, 1, cur->hitName2d, 0, script, &cur);
-            if (cur->hitName3d != NULL)
-                wp->dokanCaseIds3d[i] = func_800e0d78(flags, 1, cur->hitName3d, 0, script, &cur);
+            if (desc->hitName2d != NULL)
+                wp->dokanCaseIds2d[0] = func_800e0d78(flags, 1, desc->hitName2d, 0, script, cur);
+            if (desc->hitName3d != NULL)
+                wp->dokanCaseIds3d[0] = func_800e0d78(flags, 1, desc->hitName3d, 0, script, cur);
         }
         wp->dokanActiveMask |= mask;
     }
@@ -1508,28 +1507,27 @@ s32 func_800e3b60(EvtEntry * entry, bool firstRun)
 {
     (void)firstRun;
     EvtVar * args = entry->pCurData;
-    DokanDesc * desc = (DokanDesc *)evtGetValue(entry, args[0]);
-    s32 cmd = evtGetValue(entry, args[1]);
-    args += 2;
+    MapDoorDesc * desc = (MapDoorDesc *)evtGetValue(entry, *args++);
+    s32 cmd = evtGetValue(entry, *args++);
     MarioWork * mp = marioGetPtr();
 
     switch (cmd)
     {
         case 0:
-            evtSetValue(entry, args[0], desc->scriptNumber);
+            evtSetValue(entry, args[0], (s32)desc->flags);
             break;
         case 1:
-            evtSetValue(entry, args[0], desc->flags);
-            evtSetValue(entry, args[1], (s32)desc->name);
-            evtSetValue(entry, args[2], (s32)desc->mapName);
-            evtSetValue(entry, args[3], (s32)desc->hitName2d);
+            evtSetValue(entry, args[0], (s32)desc->name_l);
+            evtSetValue(entry, args[1], (s32)desc->name_r);
+            evtSetValue(entry, args[2], (s32)desc->hitName2d);
+            evtSetValue(entry, args[3], (s32)desc->hitName3d);
             break;
         case 2:
-            evtSetValue(entry, args[0], (s32)desc->hitName3d);
-            evtSetValue(entry, args[1], (s32)desc->destMapName);
+            evtSetValue(entry, args[0], (s32)desc->destMapName);
+            evtSetValue(entry, args[1], (s32)desc->destDoorName);
             break;
         case 3:
-            evtSetValue(entry, args[0], (s32)desc->destDoorName);
+            evtSetValue(entry, args[0], (s32)desc->doorSfxIdx);
             break;
         case 4:
         {
@@ -1542,34 +1540,33 @@ s32 func_800e3b60(EvtEntry * entry, bool firstRun)
             switch (marioGetGravity())
             {
                 case 0:
-                    evtSetFloat(entry, args[0], mp->position.x + off.x);
-                    evtSetFloat(entry, args[1], mp->position.y + off.y);
-                    evtSetFloat(entry, args[2], mp->position.z + off.z);
+                    evtSetFloat(entry, *args++, mp->position.x + off.x);
+                    evtSetFloat(entry, *args++, mp->position.y + off.y);
+                    evtSetFloat(entry, *args++, mp->position.z + off.z);
                     break;
                 case 1:
-                    evtSetFloat(entry, args[0], mp->position.x + off.x);
-                    evtSetFloat(entry, args[1], mp->position.y - off.y);
-                    evtSetFloat(entry, args[2], mp->position.z + off.z);
+                    evtSetFloat(entry, *args++, mp->position.x + off.x);
+                    evtSetFloat(entry, *args++, mp->position.y - off.y);
+                    evtSetFloat(entry, *args++, mp->position.z + off.z);
                     break;
                 case 2:
-                    evtSetFloat(entry, args[0], mp->position.x + off.y);
-                    evtSetFloat(entry, args[1], mp->position.y + off.x);
-                    evtSetFloat(entry, args[2], mp->position.z + off.z);
+                    evtSetFloat(entry, *args++, mp->position.x + off.y);
+                    evtSetFloat(entry, *args++, mp->position.y + off.x);
+                    evtSetFloat(entry, *args++, mp->position.z + off.z);
                     break;
                 case 3:
-                    evtSetFloat(entry, args[0], mp->position.x - off.y);
-                    evtSetFloat(entry, args[1], mp->position.y + off.x);
-                    evtSetFloat(entry, args[2], mp->position.z + off.z);
+                    evtSetFloat(entry, *args++, mp->position.x - off.y);
+                    evtSetFloat(entry, *args++, mp->position.y + off.x);
+                    evtSetFloat(entry, *args++, mp->position.z + off.z);
                     break;
             }
-            break;
         }
         case 5:
         {
             s32 i;
             for (i = 0; i < wp->mapDoorDescNum; i++)
             {
-                if (strcmp(wp->mapDoorDescs[i].name_l, desc->mapName) == 0)
+                if (strcmp(wp->mapDoorDescs[i].name_l, desc->name_l) == 0)
                     break;
             }
             if (i >= wp->mapDoorDescNum)
@@ -1578,7 +1575,8 @@ s32 func_800e3b60(EvtEntry * entry, bool firstRun)
                 return EVT_RET_CONTINUE;
             }
             s32 idx = evtGetValue(entry, args[0]);
-            evtSetValue(entry, args[1], (s32)wp->mapDoorEvents[i][idx]);
+            EvtScriptCode ** evts = wp->mapDoorEvents[i];
+            evtSetValue(entry, args[1], (s32)evts[idx]);
             break;
         }
     }
@@ -1606,9 +1604,9 @@ s32 func_800e3f74(EvtEntry * entry, bool firstRun)
     const char * mapName = gp->mapName;
     for (u32 i = 0; i < 24; i++)
     {
-        if (strcmp(mapName, lbl_80415cf0[i].mapName) == 0)
+        if (strcmp(mapName, (const char *)lbl_80415cf0[i * 2]) == 0)
         {
-            evtSetValue(entry, args[0], lbl_80415cf0[i].val);
+            evtSetValue(entry, args[0], (s32)lbl_80415cf0[i * 2 + 1]);
             return EVT_RET_CONTINUE;
         }
     }
@@ -1621,12 +1619,13 @@ s32 func_800e4014(EvtEntry * entry, bool firstRun)
     (void)firstRun;
     EvtVar * args = entry->pCurData;
     MapDoorDesc * desc = (MapDoorDesc *)evtGetValue(entry, LW(0));
+    const char * doorName = desc->name_l;
     const char * mapName = gp->mapName;
     for (u32 i = 0; i < 7; i++)
     {
-        if (strcmp(mapName, lbl_80415db0[i].mapName) == 0 && strcmp(desc->name_l, lbl_80415db0[i].doorName) == 0)
+        if (strcmp(mapName, (const char *)lbl_80415db0[i * 3]) == 0 && strcmp(doorName, (const char *)lbl_80415db0[i * 3 + 1]) == 0)
         {
-            evtSetValue(entry, args[0], lbl_80415db0[i].val);
+            evtSetValue(entry, args[0], (s32)lbl_80415db0[i * 3 + 2]);
             return EVT_RET_CONTINUE;
         }
     }
@@ -1689,10 +1688,10 @@ s32 evt_door_set_map_door_descs(EvtEntry * entry, bool firstRun)
 s32 evt_door_enable_disable_map_door_desc(EvtEntry * entry, bool firstRun)
 {
     (void)firstRun;
+    s32 i;
     EvtVar * args = entry->pCurData;
     s32 enable = evtGetValue(entry, args[0]);
     const char * name = (const char *)evtGetValue(entry, args[1]);
-    s32 i;
     for (i = 0; i < wp->mapDoorDescNum; i++)
     {
         if (strcmp(wp->mapDoorDescs[i].name_l, name) == 0)
@@ -1868,7 +1867,7 @@ s32 func_800e47a8(EvtEntry * entry, bool firstRun)
             marioAddTamara();
         if (evtGetValue(entry, GSWF(2)) != 0)
             marioAddAngeko();
-        marioChangeCharacter((s8)evtGetValue(NULL, GSW(23)));
+        ((void (*)(s32))marioChangeCharacter)(evtGetValue(NULL, GSW(23)));
         if (evtGetValue(NULL, GSW(21)) == 0)
         {
             evtSetValue(entry, args[1], 3);
@@ -1888,27 +1887,27 @@ s32 func_800e47a8(EvtEntry * entry, bool firstRun)
     }
     if (i < wp->mapDoorDescNum)
     {
-        if (wp->mapDoorDescs[i].flags & 0x20008)
+        if (!(wp->mapDoorDescs[i].flags & 0x20008))
+        {
+            ((void (*)(const char *, Vec3 *))hitObjGetPos)(wp->mapDoorDescs[i].hitName2d, &pos);
+        }
+        else
         {
             ((void (*)(const char *, Vec3 *))hitObjGetPos)(wp->mapDoorDescs[i].hitName3d, &pos);
             ((void (*)(const char *, Vec3 *))hitObjGetNormal)(wp->mapDoorDescs[i].hitName3d, &nrm);
             pos.x += nrm.x * func_801317a0();
         }
-        else
+        if (!(wp->mapDoorDescs[i].flags & 0x1000))
         {
-            ((void (*)(const char *, Vec3 *))hitObjGetPos)(wp->mapDoorDescs[i].hitName2d, &pos);
+            pos.z = 0.0f;
         }
-        if (wp->mapDoorDescs[i].flags & 0x1000)
+        else
         {
             ((void (*)(const char *, Vec3 *))hitObjGetNormal)(wp->mapDoorDescs[i].hitName2d, &nrm);
             if (strcmp(gp->mapName, "an1_06") == 0)
                 pos.z += 100.0f * nrm.z;
             else
                 pos.z += 25.0f * nrm.z;
-        }
-        else
-        {
-            pos.z = 0.0f;
         }
 
         if (wp->mapDoorDescs[i].flags & 0x10)

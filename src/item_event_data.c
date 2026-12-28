@@ -599,9 +599,13 @@ void func_80027db4(s32 a0, Vec3 * outPos) {
     f32 s, c;
     f32 scale;
     Vec3 tmp;
-    if (a0 != 0) {}
-    sincosf(func_80150688(*(f32 *)(mp + 0x184)), &s, &c);
-    scale = 1.0f;
+    if (a0 == 0) {
+        sincosf(func_80150688(*(f32 *)(mp + 0x184)), &s, &c);
+        scale = 1.0f;
+    } else {
+        sincosf(func_80150688(*(f32 *)(mp + 0x184)), &s, &c);
+        scale = 1.0f;
+    }
     PSVECScale((Vec3 *)(mp + 0x1364), &tmp, s * scale);
     PSVECAdd((Vec3 *)(mp + 0x5c), &tmp, outPos);
     PSVECScale((Vec3 *)(mp + 0x137c), &tmp, c * scale);
@@ -855,25 +859,26 @@ s32 func_8002792c(void *evt, s32 isFirstCall) {
         {
             Vec3 minV;
             Vec3 maxV;
-            f32 x, y, z;
-            Vec3 pos;
+            f32 z, y, x;
             func_801c4afc(npc, &minV, &maxV);
             x = minV.x + frand(maxV.x - minV.x);
             y = minV.y + frand(maxV.y - minV.y);
             z = minV.z + frand(maxV.z - minV.z);
             func_800a3a60(a1, x, y, z, 1.0f);
-            pos.x = x;
-            pos.y = y;
-            pos.z = z;
-            spsndSFXOn_3D("SFX_I_KIRAKIRA1", &pos);
+            {
+                Vec3 pos;
+                pos.x = x;
+                pos.y = y;
+                pos.z = z;
+                spsndSFXOn_3D((lbl_80322ac8 + 0xe3), &pos);
+            }
         }
     } else {
         u8 *mp = (u8 *)marioGetPtr();
         u8 *cam = (u8 *)camGetPtr(*(s32 *)(mp + 0x120));
         Vec3 camVec = *(Vec3 *)(cam + 0x74);
-        f32 x, y, z;
-        Vec3 pos;
-        if (camVec.z != 0.0f) {
+        f32 z, y, x;
+        if (camVec.z) {
             x = *(f32 *)(mp + 0x5c) + (-200.0f + frand(400.0f));
             y = *(f32 *)(mp + 0x60) + frand(400.0f);
             z = *(f32 *)(mp + 0x64) + (-50.0f + frand(55.0f));
@@ -883,10 +888,13 @@ s32 func_8002792c(void *evt, s32 isFirstCall) {
             z = *(f32 *)(mp + 0x64) + (-200.0f + frand(400.0f));
         }
         func_800a3a60(a1, x, y, z, 1.0f);
-        pos.x = x;
-        pos.y = y;
-        pos.z = z;
-        spsndSFXOn_3D("SFX_I_KIRAKIRA1", &pos);
+        {
+            Vec3 pos;
+            pos.x = x;
+            pos.y = y;
+            pos.z = z;
+            spsndSFXOn_3D((lbl_80322ac8 + 0xe3), &pos);
+        }
     }
     return 2;
 }
@@ -908,7 +916,7 @@ s32 func_8002574c(void *evt, s32 isFirstCall) {
         s32 rx, ry, rw, rh;
         f32 sx, sy, sz;
 
-        sprintf(name, "frm_%03d", idx);
+        sprintf(name, lbl_80322ac8 + 0x30, idx);
         ((void (*)(Vec3, f32 *, f32 *, f32 *))marioGetScreenPos)(*(Vec3 *)(mp + 0x5c), &sx, &sy, &sz);
         *(s32 *)(mp + 0x128) = (s32)sx;
         *(s32 *)(mp + 0x12c) = (s32)sy;
@@ -916,13 +924,13 @@ s32 func_8002574c(void *evt, s32 isFirstCall) {
         func_80153978(*(s8 *)(mp + 0x38), 1, &rx, &ry, &rw, &rh, 1);
         *(s32 *)((u8 *)lbl_805adf00 + 8) = func_80068b84(name, (f32)rx, (f32)ry, (f32)rw, (f32)rh);
         *(f32 *)(func_80068254(name) + 0xe8) = 1.5f;
-        spsndSFXOn_3D("SFX_I_LINE_DRAW1", (Vec3 *)(mp + 0x5c));
+        spsndSFXOn_3D((lbl_80322ac8 + 0x39), (Vec3 *)(mp + 0x5c));
     } else {
         u8 *npc = (u8 *)npcIdToPtr(lbl_805adf00->npcRefs[idx].npcId);
         Vec3 minV, maxV;
         f32 minX, maxY, minZ, maxX, minY, maxZ;
 
-        sprintf(name, "frm_%03d", idx);
+        sprintf(name, lbl_80322ac8 + 0x30, idx);
         func_801c4afc(npc, &minV, &maxV);
         if (*(void (**)(u8 *, Vec3 *, Vec3 *))(npc + 0x6b8) != 0) {
             (*(void (**)(u8 *, Vec3 *, Vec3 *))(npc + 0x6b8))(npc, &minV, &maxV);
@@ -935,15 +943,15 @@ s32 func_8002574c(void *evt, s32 isFirstCall) {
         maxV.z += 10.0f;
         ((void (*)(Vec3, f32 *, f32 *, f32 *))marioGetScreenPos)(minV, &minX, &minY, &minZ);
         ((void (*)(Vec3, f32 *, f32 *, f32 *))marioGetScreenPos)(maxV, &maxX, &maxY, &maxZ);
-        *(s32 *)((u8 *)lbl_805adf00->npcRefs + idx * 0xc + 4) = func_80068b84(
-            name,
-            (f32)(s32)minX,
-            (f32)(s32)maxY,
-            (f32)(s32)(maxX - minX),
-            (f32)(s32)(minY - maxY)
-        );
+        {
+            s32 x = (s32)minX;
+            s32 y = (s32)maxY;
+            s32 w = (s32)(maxX - minX);
+            s32 h = (s32)(minY - maxY);
+            *(s32 *)((u8 *)lbl_805adf00->npcRefs + idx * 0xc + 4) = func_80068b84(name, (f32)x, (f32)y, (f32)w, (f32)h);
+        }
         *(f32 *)(func_80068254(name) + 0xe8) = 1.5f;
-        spsndSFXOn_3D("SFX_I_LINE_DRAW1", (Vec3 *)(npc + 0x2a0));
+        spsndSFXOn_3D((lbl_80322ac8 + 0x39), (Vec3 *)(npc + 0x2a0));
     }
     return 2;
 }
@@ -1004,12 +1012,13 @@ s32 func_80028040(u8 *evt, s32 isFirstCall) {
     u8 *mp = (u8 *)marioGetPtr();
     f32 pos[3];
     u8 setup[0x60];
+    u8 *setupPtr = setup;
 
     if (isFirstCall != 0) {
         u8 *npc;
         u8 *childEvt;
         func_80027db4(type, (Vec3 *)pos);
-        memset(setup, 0, sizeof(setup));
+        memset(setupPtr, 0, sizeof(setup));
         *(s32 *)(setup + 0x04) = 0xfa0;
         *(s32 *)(setup + 0x08) = 0xfa0;
         if (*(f32 *)(mp + 0x184) >= 90.0f && *(f32 *)(mp + 0x184) <= 270.0f) {
@@ -1022,20 +1031,25 @@ s32 func_80028040(u8 *evt, s32 isFirstCall) {
         } else {
             *(s32 *)(setup + 0x54) = 1;
         }
-        *(s32 *)(setup + 0x58) = 0xffff;
+        *(s32 *)(setup + 0x58) = 0x00ffffff;
         switch (*(s32 *)(mp + 0x1360)) {
             case 0: *(f32 *)(setup + 0x5c) = 0.0f; break;
             case 1: *(f32 *)(setup + 0x5c) = 180.0f; break;
             case 2: *(f32 *)(setup + 0x5c) = 270.0f; break;
             case 3: *(f32 *)(setup + 0x5c) = 90.0f; break;
         }
-        npc = (u8 *)npcEntryFromSetupEnemy(0, pos, (type != 0) ? 0xf1 : 0xf2, setup);
+        {
+            s32 enemyId = 0xf1;
+            if (type == 0) {
+                enemyId = 0xf2;
+            }
+            npc = (u8 *)npcEntryFromSetupEnemy(0, pos, enemyId, setupPtr);
+        }
         *(u8 **)(evt + 0x74) = npc;
         evtDeleteID(*(s32 *)(npc + 0x390));
         childEvt = (u8 *)evtEntryType(lbl_804914e0, 0, 0x20, 0);
         *(u8 **)(childEvt + 0x168) = npc;
-        *(s32 *)(npc + 0x390) = *(s32 *)(childEvt + 0x158);
-        *(s32 *)(evt + 0x78) = *(s32 *)(childEvt + 0x158);
+        *(s32 *)(evt + 0x78) = *(s32 *)(npc + 0x390) = *(s32 *)(childEvt + 0x158);
         animPoseSetFlagF0On(*(s32 *)(npc + 0x44), 0x60000000U);
         if (*(u32 *)(mp + 4) & 0x100U) {
             *(u32 *)(npc + 0x46c) |= 0x20U;
@@ -1102,20 +1116,23 @@ typedef struct {
 
 #pragma opt_unroll_loops off
 s32 func_80028774(void) {
-    s32 total = 0;
-    s32 i, r, acc;
+    s32 total;
+    s32 i;
+    s32 r;
+    s32 acc;
+    total = 0;
     for (i = 0; i < 0x13; i++) {
-        total += ((ItemWeightEntry *)lbl_803fe948)[i].weight;
+        total += lbl_803fe948[i].weight;
     }
     r = rand() % total;
     acc = 0;
     for (i = 0; i < 0x13; i++) {
-        if (r < acc + ((ItemWeightEntry *)lbl_803fe948)[i].weight) {
-            return ((ItemWeightEntry *)lbl_803fe948)[i].id;
+        if (r < acc + lbl_803fe948[i].weight) {
+            return lbl_803fe948[i].id;
         }
-        acc += ((ItemWeightEntry *)lbl_803fe948)[i].weight;
+        acc += lbl_803fe948[i].weight;
     }
-    return ((ItemWeightEntry *)lbl_803fe948)[0].id;
+    return lbl_803fe948[0].id;
 }
 #pragma opt_unroll_loops reset
 
@@ -1312,7 +1329,7 @@ extern void GXProject(f32, f32, f32, void *, void *, void *, f32 *, f32 *, f32 *
 extern void GXGetScissor(u32 *, u32 *, u32 *, u32 *);
 extern void GXSetScissor(u32, u32, u32, u32);
 typedef struct { u8 r, g, b, a; } IedColor;
-extern void iconDispGxCol(void *, s32, u16, IedColor *);
+extern void iconDispGxCol(void *, s32, u16, IedColor);
 extern void * __memAlloc(s32, u32);
 extern s32 spsndSFXOn(const char *);
 extern void spsndSFX_flagOn(s32, s32);
@@ -1529,18 +1546,17 @@ void func_80028828(s32 camId, u8 * wk) {
     u8 * mario = (u8 *)marioGetPtr();
     f32 h = func_801318f8();
     Vec3 pos;
-    f32 sx, sy, sz;
     u32 scX, scY, scW, scH;
+    f32 sx, sy, sz;
     s32 i;
-    f32 baseY;
 
     pos.x = *(f32 *)(mario + 0x5c);
     pos.y = *(f32 *)(mario + 0x60);
     pos.z = *(f32 *)(mario + 0x64);
     switch (*(s32 *)(mario + 0x1360)) {
-        case 0: pos.y = (pos.y + h) + 12.0f; break;
+        case 0: pos.y += h; pos.y += 12.0f; break;
         case 1: pos.y = (pos.y - h) - 12.0f; break;
-        case 2: pos.x = (pos.x + h) + 12.0f; break;
+        case 2: pos.x += h; pos.x += 12.0f; break;
         case 3: pos.x = (pos.x - h) - 12.0f; break;
     }
 
@@ -1553,23 +1569,18 @@ void func_80028828(s32 camId, u8 * wk) {
         case 3: GXSetScissor((u32)(sx - 40.0f), (u32)(sy - 20.0f), 0x28, 0x28); break;
     }
 
-    baseY = pos.y;
     for (i = 0; i < *(s32 *)(wk + 8); i++) {
         IedColor col = {0xff, 0xff, 0xff, 0xff};
-        f32 y = *(f32 *)(wk + 4) + (-24.0f * (f32)i + baseY);
+        f32 y = *(f32 *)(wk + 4) + (-24.0f * (f32)i + pos.y);
         f32 mtx[3][4];
         f32 rot[3][4];
-        while (y > 72.0f + baseY) {
+        while (y > 72.0f + pos.y) {
             y -= 24.0f * (f32)*(s32 *)(wk + 8);
         }
         ((void (*)(void *, f32, f32, f32))PSMTXTrans)(mtx, pos.x, y, pos.z);
         ((void (*)(void *, char, f32))PSMTXRotRad)(rot, 'y', 0.01745329238474369f * -*(f32 *)((u8 *)camGetPtr(*(s32 *)(mario + 0x120)) + 0x180));
         ((void (*)(const void *, const void *, void *))PSMTXConcat)(mtx, rot, mtx);
-        {
-            s32 itemId = (*(s32 **)(wk + 0x18))[i];
-            u16 iconId = *(u16 *)((u8 *)itemDataTable + itemId * 0x2c + 4);
-            iconDispGxCol(mtx, 0x60, iconId, &col);
-        }
+        iconDispGxCol(mtx, 0x60, *(u16 *)((u8 *)itemDataTable + (*(s32 **)(wk + 0x18))[i] * 0x2c + 4), col);
     }
     GXSetScissor(scX, scY, scW, scH);
 }
@@ -1588,13 +1599,13 @@ s32 func_80028bc0(u8 * evt, s32 isFirstCall) {
         *(s64 *)(wk + 0x10) = *(s64 *)(evt + 0);
         *(s32 *)(wk + 0x1c) = 0;
         for (i = 0; i < 19; i++) {
-            *(s32 *)(wk + 0x1c) += ((s32 (*)[2])lbl_803fe948)[i][1];
+            *(s32 *)(wk + 0x1c) += lbl_803fe948[i].weight;
         }
-        *(s32 **)(wk + 0x18) = (s32 *)__memAlloc(1, (u32)(*(s32 *)(wk + 0x1c) * 4));
         idx = 0;
+        *(s32 **)(wk + 0x18) = (s32 *)__memAlloc(1, (u32)(*(s32 *)(wk + 0x1c) * 4));
         for (i = 0; i < 19; i++) {
-            for (j = 0; j < ((s32 (*)[2])lbl_803fe948)[i][1]; j++) {
-                (*(s32 **)(wk + 0x18))[idx++] = ((s32 (*)[2])lbl_803fe948)[i][0];
+            for (j = 0; j < lbl_803fe948[i].weight; j++) {
+                (*(s32 **)(wk + 0x18))[idx++] = lbl_803fe948[i].id;
             }
         }
         for (i = 0; i < 100; i++) {
@@ -1631,22 +1642,8 @@ s32 func_80028bc0(u8 * evt, s32 isFirstCall) {
             break;
         }
         case 1: {
-            s32 itemId = (*(s32 **)(wk + 0x18))[*(s32 *)(wk + 0xc)];
-            u32 i;
-            void * evtPtr;
-            evtSetValue(evt, args[0], itemId);
-            itemId = (*(s32 **)(wk + 0x18))[*(s32 *)(wk + 0xc)];
-            for (i = 0; i < 33; i++) {
-                if (*(s32 *)((u8 *)itemEventDataTable + i * 0xc) == itemId) {
-                    break;
-                }
-            }
-            if (i >= 33) {
-                evtPtr = lbl_803ff190;
-            } else {
-                evtPtr = *(void **)((u8 *)itemEventDataTable + i * 0xc + 4);
-            }
-            evtSetValue(evt, args[1], (s32)evtPtr);
+            evtSetValue(evt, args[0], (*(s32 **)(wk + 0x18))[*(s32 *)(wk + 0xc)]);
+            evtSetValue(evt, args[1], (s32)getItemUseEvt((*(s32 **)(wk + 0x18))[*(s32 *)(wk + 0xc)]));
             __memFree(1, *(void **)(wk + 0x18));
             __memFree(1, wk);
             return 2;
@@ -1685,39 +1682,37 @@ s32 func_80025250(u8 * evt, s32 isFirstCall) {
         maxPos.y = *(f32 *)(cam + 0x16c) + *(f32 *)(cam + 0xf0);
         maxPos.z = 1000.0f + *(f32 *)(cam + 0x170);
     } else {
-        Vec3 vMin = {-1000.0f, -125.0f, 0.0f};
-        Vec3 vMax = {1000.0f, 250.0f, 0.0f};
         f32 mtx[3][4];
+        Vec3 vMin = {-1000.0f, -125.0f, 0.0f};
         vMin.z = 100.0f + *(f32 *)(cam + 0xf8);
+        Vec3 vMax = {1000.0f, 250.0f, 0.0f};
         vMax.z = 100.0f + *(f32 *)(cam + 0xfc);
         ((void (*)(void *, char, f32))PSMTXRotRad)(mtx, 'y', 0.01745329238474369f * *(f32 *)((u8 *)camGetPtr(*(s32 *)(mario + 0x120)) + 0x180));
         ((void (*)(const void *, const void *, void *))PSMTXMultVec)(mtx, &vMin, &minPos);
         ((void (*)(const void *, const void *, void *))PSMTXMultVec)(mtx, &vMax, &maxPos);
-        if (minPos.x > maxPos.x) { f32 t = minPos.x; minPos.x = maxPos.x; maxPos.x = t; }
-        if (minPos.y > maxPos.y) { f32 t = minPos.y; minPos.y = maxPos.y; maxPos.y = t; }
-        if (minPos.z > maxPos.z) { f32 t = minPos.z; minPos.z = maxPos.z; maxPos.z = t; }
+        if (minPos.x > maxPos.x) { f32 t = maxPos.x; maxPos.x = minPos.x; minPos.x = t; }
+        if (minPos.y > maxPos.y) { f32 t = maxPos.y; maxPos.y = minPos.y; minPos.y = t; }
+        if (minPos.z > maxPos.z) { f32 t = maxPos.z; maxPos.z = minPos.z; minPos.z = t; }
         ((void (*)(const void *, const void *, void *))PSVECAdd)(&minPos, mario + 0x5c, &minPos);
         ((void (*)(const void *, const void *, void *))PSVECAdd)(&maxPos, mario + 0x5c, &maxPos);
     }
 
-    func_801d0640(list, 0x28, camCheck3d(5) != 0, minPos, maxPos, arg2, mask | 0x000e011eU);
+    func_801d0640(list, 0x28, camCheck3d(5) ? 1 : 0, minPos, maxPos, arg2, mask | 0x000e011eU);
     memset(hitList, 0, 0x140);
     *(s32 *)((u8 *)lbl_805adf00 + 4) = 0;
 
     for (i = 0; i < 80; i++) {
-        u8 * entry = list[i];
-        if (entry != NULL && *(u8 **)(entry + 0x388) != NULL) {
-            func_801c4afc(*(u8 **)(entry + 0x388), &minPos, &maxPos);
+        if (list[i] != NULL && *(u8 **)(list[i] + 0x388) != NULL) {
+            func_801c4afc(*(u8 **)(list[i] + 0x388), &minPos, &maxPos);
             getScreenPoint(&minPos, &minPos);
             getScreenPoint(&maxPos, &maxPos);
             if (minPos.z > 0.0f && minPos.z < 1.0f && maxPos.z > 0.0f && maxPos.z < 1.0f) {
                 f32 fbH = (f32)*(u16 *)((u8 *)gp + 0x1a);
-                f32 halfW = (fbH * *(f32 *)((u8 *)camGetPtr(5) + 0x18c)) * 0.5f;
-                if ((f32)__fabs(minPos.x) < halfW || (f32)__fabs(maxPos.x) < halfW) {
-                    f32 halfH = fbH * 0.5f;
-                    if ((f32)__fabs(minPos.y) < halfH || (f32)__fabs(maxPos.y) < halfH) {
-                        hitList[*(s32 *)((u8 *)lbl_805adf00 + 4)] = *(u8 **)(entry + 0x388);
-                        *(s32 *)((u8 *)lbl_805adf00 + 4) += 1;
+                f32 halfW = (fbH * *(f32 *)((u8 *)camGetPtr(5) + 0x18c)) / 2.0f;
+                if (__fabs(minPos.x) < halfW || __fabs(maxPos.x) < halfW) {
+                    f32 halfH = fbH / 2.0f;
+                    if (__fabs(minPos.y) < halfH || __fabs(maxPos.y) < halfH) {
+                        hitList[(*(s32 *)((u8 *)lbl_805adf00 + 4))++] = *(u8 **)(list[i] + 0x388);
                     }
                 }
             }

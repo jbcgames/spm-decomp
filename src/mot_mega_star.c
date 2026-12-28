@@ -284,8 +284,11 @@ void func_80117fec(u8 *mp) {
                     spsndSFXOn_3D(lbl_80332f10 + 0x62, mp + 0x5c);
                     break;
             }
-            pos = *(Vec3Ms *)(mp + 0x5c);
-            pos.y += func_801318f8() * 0.5f;
+            {
+                typedef struct { u32 a[3]; } Vec3U32;
+                *(Vec3U32 *)&pos = *(Vec3U32 *)(mp + 0x5c);
+            }
+            pos.y += 0.5f * func_801318f8();
             marioGetScreenPos(pos, &sx, &sy, &sz);
             *(void **)(mp + 0x368) = func_800cde84(0, -304.0f + sx, 240.0f - sy, 0.0f);
             (*(s32 *)(mp + 0x3c))++;
@@ -301,7 +304,7 @@ void func_80117fec(u8 *mp) {
             *(u32 *)(mp + 8) |= 1U;
             camGetPtr(*(s32 *)(mp + 0x120));
             w = (*(s8 *)(mp + 0x38) == 2) ? 200.0f : 150.0f;
-            halfW = 1.375f * (w * 0.5f);
+            halfW = (w * 0.5f) * 1.375f;
             hitGetMapEntryBbox(0, &minV, &maxV);
             if (minV.x > *(f32 *)(mp + 0x5c) - halfW) {
                 *(f32 *)(mp + 0x5c) = minV.x + halfW;
@@ -322,9 +325,14 @@ void func_80117fec(u8 *mp) {
             *(f32 *)(mp + 0x370) = *(f32 *)(mp + 0x184);
             *(f32 *)(func_80068254(frm) + 0xf0) = *(f32 *)(mp + 0x184);
             *(f32 *)(func_80068254(frm) + 0xdc) = 1.375f;
-            *(Vec3Ms *)(mp + 0xbc) = *(Vec3Ms *)(&tbl[28]);
+            {
+                typedef struct { u32 a[3]; } Vec3U32;
+                Vec3U32 tmp = *(Vec3U32 *)(&tbl[28]);
+                *(Vec3Ms *)(mp + 0xbc) = *(Vec3Ms *)&tmp;
+            }
             *(u8 *)(guideGetWork() + 2) |= 1;
-            total = fairyGetNumExtra() + fairyGetNum();
+            total = fairyGetNumExtra();
+            total += fairyGetNum();
             for (i = 0; i < total; i++) {
                 u8 *fp = fairyIdToPtr(i);
                 if (fp != NULL) {
@@ -335,6 +343,7 @@ void func_80117fec(u8 *mp) {
             break;
         }
         case 2: {
+            f32 dist = 3.0f;
             u8 *c1 = camGetPtr(*(s32 *)(mp + 0x120));
             u8 *c2 = camGetPtr(*(s32 *)(mp + 0x120));
             Vec3Ms dir, p1, p2, mid, eye;
@@ -344,9 +353,9 @@ void func_80117fec(u8 *mp) {
             func_8006ad9c(frm, lbl_80426438[*(s8 *)(mp + 0x38)][1], &p2);
             PSVECAdd(&p1, &p2, &mid);
             PSVECScale(&mid, &mid, 0.5f);
-            eye.x = 3.0f * dir.x + mid.x;
-            eye.y = 3.0f * dir.y + mid.y;
-            eye.z = 3.0f * dir.z + mid.z;
+            eye.x = dir.x * dist + mid.x;
+            eye.y = dir.y * dist + mid.y;
+            eye.z = dir.z * dist + mid.z;
             ((void (*)(s32, Vec3Ms, Vec3Ms, s32, s32))func_80057da0)(*(s32 *)(mp + 0x120), eye, mid, 0, 11);
             *(f32 *)(func_80068254(frm) + 0xe8) = 2.5f;
             if (*(s8 *)(mp + 0x38) == 2) {
@@ -374,11 +383,9 @@ void func_80117fec(u8 *mp) {
             u8 *c1, *c2, *cam;
             Vec3Ms dir, tgt, eye, minV, maxV;
             *(f32 *)(mp + 0x44) += 1.0f;
-            if (*(f32 *)(mp + 0x44) <= 30.0f) {
-                break;
-            }
-            dist = tbl[32 + *(s8 *)(mp + 0x38)];
-            yOff = tbl[36 + *(s8 *)(mp + 0x38)];
+            if (*(f32 *)(mp + 0x44) > 30.0f) {
+            dist = ((const f32 *)(tbl + 32))[*(s8 *)(mp + 0x38)];
+            yOff = ((const f32 *)(tbl + 36))[*(s8 *)(mp + 0x38)];
             c1 = camGetPtr(*(s32 *)(mp + 0x120));
             c2 = camGetPtr(*(s32 *)(mp + 0x120));
             PSVECSubtract(c2 + 0x15c, c1 + 0x168, &dir);
@@ -389,7 +396,7 @@ void func_80117fec(u8 *mp) {
             eye.y = dist * dir.y + tgt.y;
             eye.z = dist * dir.z + tgt.z;
             cam = camGetPtr(*(s32 *)(mp + 0x120));
-            halfSpan = dist * (f32)tan(0.0174532924f * (0.5f * *(f32 *)(cam + 0x188))) * *(f32 *)(cam + 0x18c);
+            halfSpan = (dist * (f32)tan(0.0174532924f * (*(f32 *)(cam + 0x188) * 0.5f))) * *(f32 *)(cam + 0x18c);
             negHalfSpan = -halfSpan;
             hitGetMapEntryBbox(0, &minV, &maxV);
             if (tgt.x + negHalfSpan < minV.x) {
@@ -407,6 +414,7 @@ void func_80117fec(u8 *mp) {
             effSoftDelete(*(void **)(mp + 0x368));
             *(f32 *)(mp + 0x44) = 0.0f;
             (*(s32 *)(mp + 0x3c))++;
+            }
             break;
         }
         case 4: {

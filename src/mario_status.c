@@ -382,7 +382,7 @@ void func_801644d8(u8 * p) {
 }
 
 f32 func_8015ea78(s32 lv) {
-    return 1.0f + 0.25f * ((f32)lv * 2.0f);
+    return 1.0f + ((f32)lv * 2.0f) / 4.0f;
 }
 
 void func_8016c608(void) {
@@ -401,11 +401,11 @@ s32 func_80166968(void) {
 }
 
 f32 func_8015eab8(s32 lv) {
-    return 25.0f * (1.0f + 0.25f * ((f32)lv * 2.0f));
+    return 25.0f * (1.0f + ((f32)lv * 2.0f) / 4.0f);
 }
 
 f32 func_8015eb00(s32 lv) {
-    return 25.0f * (1.0f + 0.25f * ((f32)lv * 2.0f));
+    return 25.0f * (1.0f + ((f32)lv * 2.0f) / 4.0f);
 }
 
 void func_80163fe0(u8 * p) {
@@ -2797,9 +2797,9 @@ void func_8016d338(void * marioPtr);
 
 void func_801581a4(s32 camId, void * param) {
     u8 * mp = (u8 *)marioGetPtr();
+    u32 alpha;
     u8 * data = *(u8 **)((u8 *)param + 0xc);
     u8 * cam = (u8 *)camGetPtr(camId);
-    u32 alpha;
     f32 w, h;
     Mtx34 m4, m3, m2, m1;
     Vec3 v2, v1;
@@ -4311,7 +4311,7 @@ void func_8015eb48(s32 level, Vec3 * outPos) {
     f32 h, yOff, len;
     const char * mapName;
 
-    h = 25.0f * (1.0f + (2.0f * (f32)level) * 0.25f);
+    h = 25.0f * (1.0f + ((f32)level * 2.0f) / 4.0f);
     mapName = (const char *)((u8 *)gp + 0x44);
     yOff = 0.0f;
 
@@ -4375,7 +4375,8 @@ s32 func_8015778c(void * stPtr, s32 unused, s32 mode) {
             case 2: *(f32 *)(st + 8) = 2940.0f; break;
             case 3: *(f32 *)(st + 8) = 3300.0f; break;
             case 4: *(f32 *)(st + 8) = 3480.0f; break;
-            case 5: *(f32 *)(st + 8) = 3660.0f; break;
+            case 5:
+            default: *(f32 *)(st + 8) = 3660.0f; break;
         }
         *(f32 *)(data + 8) = *(f32 *)(st + 8);
         *(void **)(data + 4) = func_800a8118();
@@ -4387,7 +4388,8 @@ s32 func_8015778c(void * stPtr, s32 unused, s32 mode) {
             case 2: *(f32 *)(st + 8) = 2940.0f; break;
             case 3: *(f32 *)(st + 8) = 3300.0f; break;
             case 4: *(f32 *)(st + 8) = 3480.0f; break;
-            case 5: *(f32 *)(st + 8) = 3660.0f; break;
+            case 5:
+            default: *(f32 *)(st + 8) = 3660.0f; break;
         }
         *(f32 *)(data + 8) = *(f32 *)(st + 8);
     }
@@ -5778,7 +5780,7 @@ void * func_8016456c(void * arg) {
     *(s16 *)(bomb + 2) = (s16)marioCheck3d();
     *(f32 *)(bomb + 4) = *(f32 *)(mp + 0x170);
     *(u32 *)(bomb + 8) = *(u32 *)(mp + 0x368);
-    *(s32 *)(bomb + 0xc) = animPoseEntry("FRY_bakudan", 0);
+    *(s32 *)(bomb + 0xc) = animPoseEntry(lbl_80335410 + 0x52, 0);
     animPoseSetAnim(*(s32 *)(bomb + 0xc), *(const char **)(p + 0x10), 1);
     animPoseSetLocalTime(*(s32 *)(bomb + 0xc), *(f32 *)(pose + 0x24));
     animPoseSetFlagF0On(*(s32 *)(bomb + 0xc), animPoseGetFlagF0(*(s32 *)(p + 0xc)));
@@ -7147,6 +7149,7 @@ void func_8015d424(u8 *work) {
         PSVECScale(&dir, &diff, PSVECDotProduct(&dir, &diff));
         PSVECAdd(&workLocal, &diff, &workLocal);
     }
+    f32 maxMarioDist = 100.0f;
     bestWorkDist = 10000.0f;
     bestNearWork = 0;
     bestNearMario = 0;
@@ -7207,10 +7210,10 @@ void func_8015d424(u8 *work) {
             minL.z = maxL.z;
             maxL.z = tmp;
         }
+        width = __fabsf(maxL.x - minL.x);
         center.x = 0.5f * (maxL.x + minL.x);
         center.y = minL.y;
         center.z = 0.5f * (maxL.z + minL.z);
-        width = __fabsf(maxL.x - minL.x);
         if (marioCheck3d() == 0) {
             Vec3 dir, diff;
             sincosf(*(f32 *)(mp + 0x170), &dir.x, &dir.z);
@@ -7234,7 +7237,7 @@ void func_8015d424(u8 *work) {
         }
         if (nearMario != 0 && __fabsf(marioLocal.y - pMario.y) <= 25.0f) {
             f32 dist = distABf(marioLocal.x, marioLocal.z, pMario.x, pMario.z);
-            if (dist <= 0.5f * width + 100.0f && dist < bestMarioDist) {
+            if (dist <= 0.5f * width + maxMarioDist && dist < bestMarioDist) {
                 bestNearMario = npc;
                 bestMarioDist = dist;
             }

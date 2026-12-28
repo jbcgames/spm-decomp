@@ -417,7 +417,7 @@ void func_8005b60c(DispTexMtxParam * param, s32 type, u32 id1, u32 id2, u32 mtxT
     {
         case 0:
         {
-            Mtx34 m1, m2;
+            Mtx34 m2, m1;
             PSMTXRotRad(m0, 'Y', 0.017453292f * param->rotY);
             PSMTXRotRad(m1, 'Z', 0.017453292f * -param->rotZ);
             PSMTXConcat(m0, m1, m0);
@@ -435,7 +435,7 @@ void func_8005b60c(DispTexMtxParam * param, s32 type, u32 id1, u32 id2, u32 mtxT
             PSMTXRotRad(m0, 'Y', -1.5707964f);
             PSMTXConcat(m0, *param->mtx8, m0);
             func_8005b534(m0, m0);
-            PSMTXScale(m3, 0.5f - 0.25f * param->scale, 0.5f - 0.25f * param->scale, 1.0f);
+            PSMTXScale(m3, 0.5f - 0.25f * param->scale, 0.5f, 1.0f);
             PSMTXConcat(m3, m0, m0);
             PSMTXTrans(m3, 0.5f, 0.5f, 0.0f);
             PSMTXConcat(m3, m0, m0);
@@ -449,8 +449,8 @@ void func_8005b60c(DispTexMtxParam * param, s32 type, u32 id1, u32 id2, u32 mtxT
             f32 ax = 3.1415927f * param->rotY / 180.0f;
             f32 ay = 3.1415927f * param->rotZ / 180.0f;
             Vec3 dir;
-            Vec3 half;
             f32 s;
+            Vec3 half;
 
             dir.x = -(f32)cos(ay) * (f32)sin(ax);
             dir.y = -(f32)sin(ay);
@@ -531,21 +531,31 @@ void func_8005b60c(DispTexMtxParam * param, s32 type, u32 id1, u32 id2, u32 mtxT
         case 5:
         {
             Mtx34 m1, m2, m3, m4;
-            Vec3 up0 = { 0.0f, 100.0f, 0.0f };
             Vec3 eye;
             Vec3 up;
-            Vec3 target = { 0.0f, 0.0f, -1.0f };
+            Vec3 target;
 
             lbl_805ae7e8 += 0.0001f;
-            eye.x = 10.0f * (f32)sin(lbl_805ae7e8);
-            eye.y = up0.y;
-            eye.z = 10.0f * (f32)cos(lbl_805ae7e8);
+            {
+                Vec3 eyeInit = { 0.0f, 100.0f, 0.0f };
+                eyeInit.x = 10.0f * (f32)sin(lbl_805ae7e8);
+                eyeInit.z = 10.0f * (f32)cos(lbl_805ae7e8);
+                eye = eyeInit;
+            }
 
-            up.x = 10.0f * (f32)sin(lbl_805ae7e8);
-            up.y = 0.0f;
-            up.z = 10.0f * (f32)cos(lbl_805ae7e8);
+            {
+                Vec3 upInit = { 0.0f, 0.0f, 0.0f };
+                upInit.x = 10.0f * (f32)sin(lbl_805ae7e8);
+                upInit.z = 10.0f * (f32)cos(lbl_805ae7e8);
+                up = upInit;
+            }
 
-            C_MTXLookAt(m4, &eye, &up, &target);
+            {
+                Vec3 targetInit = { 0.0f, 0.0f, -1.0f };
+                target = targetInit;
+            }
+
+            C_MTXLookAt(m4, &eye, &target, &up);
             C_MTXLightFrustum(m3, -32.0f, 32.0f, -32.0f, 32.0f, 300.0f, 0.5f, 0.5f, 0.5f, 0.5f);
             PSMTXInverse(*param->mtx0, m2);
             PSMTXConcat(m4, m2, m1);

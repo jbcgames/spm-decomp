@@ -456,12 +456,12 @@ void *func_8003bc78(s32 type, s32 extraItem, u32 flags) {
     char msgBuf[128];
     u8 *firstDesc;
     WinSelectWork *w;
-    s32 tblIdx;
     WinDescRaw *desc;
     s32 i;
+    s32 tblIdx;
+    u8 *itemInfo;
     void *pwin;
     s32 firstId;
-    u8 *itemInfo;
 
     pouchGetPtr();
     w = (WinSelectWork *)__memAlloc(0, 0x6c);
@@ -582,9 +582,7 @@ void *func_8003bc78(s32 type, s32 extraItem, u32 flags) {
                 for (s32 jj = ii + 1; jj < w->itemCount; jj++) {
                     if (*(u16 *)(itemDataTable + w->items[ii].id * 0x2c + 0x2a) > *(u16 *)(itemDataTable + w->items[jj].id * 0x2c + 0x2a)) {
                         WinSelectItem tmp;
-                        tmp.id = w->items[ii].id;
-                        tmp.unk4 = w->items[ii].unk4;
-                        tmp.unk8 = w->items[ii].unk8;
+                        tmp = w->items[ii];
                         w->items[ii] = w->items[jj];
                         w->items[jj] = tmp;
                     }
@@ -621,8 +619,9 @@ void *func_8003bc78(s32 type, s32 extraItem, u32 flags) {
             memset(w->items, 0, 0x720);
             w->itemCount = 0;
             for (i = 0; i < 0x97; i++) {
+                u16 cat;
                 u16 id = (u16)(i + 0x41);
-                u16 cat = *(u16 *)(itemDataTable + id * 0x2c + 0x28);
+                cat = *(u16 *)(itemDataTable + id * 0x2c + 0x28);
                 if (cat != 0) {
                     if ((w->tabIdx == 0 && cat == 1) || (cat == w->tabs[w->tabIdx] - 0x37)) {
                         w->items[w->itemCount].id = id;
@@ -634,9 +633,7 @@ void *func_8003bc78(s32 type, s32 extraItem, u32 flags) {
                 for (s32 jj = ii + 1; jj < w->itemCount; jj++) {
                     if (*(u16 *)(itemDataTable + w->items[ii].id * 0x2c + 0x2a) > *(u16 *)(itemDataTable + w->items[jj].id * 0x2c + 0x2a)) {
                         WinSelectItem tmp;
-                        tmp.id = w->items[ii].id;
-                        tmp.unk4 = w->items[ii].unk4;
-                        tmp.unk8 = w->items[ii].unk8;
+                        tmp = w->items[ii];
                         w->items[ii] = w->items[jj];
                         w->items[jj] = tmp;
                     }

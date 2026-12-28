@@ -1269,23 +1269,27 @@ extern void *memset(void *dst, s32 val, u32 size);
 
 void func_80153628(s32 idx);
 void func_80153628(s32 idx) {
+    s32 fmt;
     u8 *entry;
     u8 *tex;
-    u32 offset = 0;
     s32 i;
+    u32 offset;
 
     if (!((idx >= 0 && idx < 4) ? 1 : 0)) {
         __assert2(lbl_80334be0 + 4, 0x92c, lbl_80334be0 + 0x10, lbl_80334be0 + 0x28, idx);
     }
     entry = lbl_805120e8 + idx * 0x44;
     tex = *(u8 **)(entry + 0x14);
+    offset = 0;
     GXInvalidateTexAll();
     for (i = 0; i < *(s32 *)(entry + 0x10); i++, tex += 0x34) {
-        s32 fmt = GXGetTexObjFmt(tex + 4);
+        fmt = GXGetTexObjFmt(tex + 4);
         u16 h = GXGetTexObjHeight(tex + 4);
         u16 w = GXGetTexObjWidth(tex + 4);
-        u32 size = GXGetTexBufferSize(w, h, fmt, 0, 0);
-        u32 nextOff = offset + size;
+        u32 nextOff;
+        u32 size;
+        size = GXGetTexBufferSize(w, h, fmt, 0, 0);
+        nextOff = offset + size;
         if (nextOff >= 0x100000U) {
             __assert2(lbl_80334be0 + 4, 0xada, lbl_80334be0 + 0xbb, lbl_80334be0 + 0xd7);
         }
@@ -1303,7 +1307,6 @@ void func_80153628(s32 idx) {
 void func_80152fec(s32 idx);
 void func_80152fec(s32 idx) {
     u8 *entry;
-    s32 i;
     if (!((idx >= 0 && idx < 4) ? 1 : 0)) {
         __assert2(lbl_80334be0 + 4, 0x92c, lbl_80334be0 + 0x10, lbl_80334be0 + 0x28, idx);
     }
@@ -1312,8 +1315,10 @@ void func_80152fec(s32 idx) {
         __memFree(3, *(void **)(entry + 0xc));
     }
     if (*(void **)(entry + 0x14) != NULL) {
-        for (i = 0; i < *(s32 *)(entry + 0x10); i++) {
-            void *sh = *(void **)(*(u8 **)(entry + 0x14) + i * 0x34);
+        s32 off;
+        s32 i;
+        for (i = 0, off = 0; i < *(s32 *)(entry + 0x10); off += 0x34, i++) {
+            void *sh = *(void **)(*(u8 **)(entry + 0x14) + off);
             if (sh != NULL) {
                 smartFree(sh);
             }
@@ -1465,8 +1470,8 @@ extern void qqsort(void *base, s32 num, s32 size, s32 (*cmp)(const void *, const
 
 void func_80153188(void);
 void func_80153188(void) {
-    s32 i;
     u8 *entry = lbl_805120e8;
+    s32 i;
     for (i = 0; i < 4; i++, entry += 0x44) {
         if (!((i >= 0 && i < 4) ? 1 : 0)) {
             __assert2(lbl_80334be0 + 4, 0x92c, lbl_80334be0 + 0x10, lbl_80334be0 + 0x28, i);

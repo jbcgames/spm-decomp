@@ -155,7 +155,7 @@ GXTexObj * smartTexObj(GXTexObj * obj, SmartAllocation * alloc);
 
 void shadowInit(void)
 {
-    shadowCharShadowInit();
+    ((void (*)(void))shadowCharShadowInit)();
     depthWp->flags = 2;
     depthWp->drawCount = 0;
     depthWp->configId = 0;
@@ -207,18 +207,14 @@ void shadowMain(void)
     depthWp->drawCount = 0;
 }
 
-#pragma dont_inline on
 void shadowCharShadowInit(void)
 {
     charWp->flags = 0;
     charWp->drawCount = 0;
     charWp->configId = 1;
     {
-        struct { u8 r, g, b, a; } col = { 0, 0, 0, 110 };
-        charWp->color.r = col.r;
-        charWp->color.g = col.g;
-        charWp->color.b = col.b;
-        charWp->color.a = col.a;
+        GXColor col = { 0, 0, 0, 110 };
+        charWp->color = col;
     }
     charWp->projection = 1;
     charWp->defaultMode = 2;
@@ -226,13 +222,14 @@ void shadowCharShadowInit(void)
     charWp->defaultCollision = 1;
     charWp->entryCount = 0;
     charWp->entries = (ShadowEntry *)__memAlloc(0, 0x7800);
-    u16 size = lbl_80406070[0];
-    charWp->texBuf = smartAlloc(
-        ((u32 (*)(u16, u16, u32, u8, u8))GXGetTexBufferSize)(size, size, 2, 0, 0),
-        0
-    );
+    {
+        ShadowCharWork * wp = charWp;
+        wp->texBuf = smartAlloc(
+            ((u32 (*)(u16, u16, u32, u8, u8))GXGetTexBufferSize)(lbl_80406070[0], lbl_80406070[0], 2, 0, 0),
+            0
+        );
+    }
 }
-#pragma dont_inline off
 
 BOOL _filter(ShadowEntry * entry, HitObj * hit)
 {
@@ -1120,6 +1117,9 @@ extern u8 lbl_804062a0[];
 extern u8 lbl_80406580[];
 extern void * lbl_805adf2c;
 extern void * lbl_805adf30;
+extern f32 lbl_8050a0c0[6];
+extern u32 lbl_8050a0d8[4];
+extern Mtx34 lbl_8050a0e8;
 
 void shadowDisp(s32 camNo, void * param) {
     u8 * dispWork = (u8 *)dispGetCurWork();
@@ -1169,8 +1169,8 @@ void shadowDisp(s32 camNo, void * param) {
                 sw = (u8 *)lbl_805adf28;
                 GXInvalidateTexAll();
                 texSize = lbl_80406070[lbl_80405fe0[*(s32 *)(sw + 8)].texSizeIdx];
-                ((void (*)(void *))GXGetViewportv)(savedViewport);
-                ((void (*)(u32 *, u32 *, u32 *, u32 *))GXGetScissor)(&savedScissor[0], &savedScissor[1], &savedScissor[2], &savedScissor[3]);
+                ((void (*)(void *))GXGetViewportv)(lbl_8050a0c0);
+                ((void (*)(u32 *, u32 *, u32 *, u32 *))GXGetScissor)(&lbl_8050a0d8[0], &lbl_8050a0d8[1], &lbl_8050a0d8[2], &lbl_8050a0d8[3]);
                 ((void (*)(f32, f32, f32, f32, f32, f32))GXSetViewport)(0.0f, 0.0f, (f32)texSize, (f32)texSize, 0.0f, 1.0f);
                 ((void (*)(u32, u32, u32, u32))GXSetScissor)(1, 1, (u32)(texSize - 2), (u32)(texSize - 2));
                 cfg = (u8 *)&lbl_80405fe0[*(s32 *)(sw + 8)];
@@ -1186,7 +1186,7 @@ void shadowDisp(s32 camNo, void * param) {
                                *(f32 *)(cfg + 0x28), -*(f32 *)(cfg + 0x28), *(f32 *)(cfg + 0x30), *(f32 *)(cfg + 0x34));
                 }
                 ((void (*)(void *, s32))GXSetProjection)((f32 (*)[4])(sw + 0x3c), (s32)lbl_80405fe0[*(s32 *)(sw + 8)].isOrtho);
-                ((void (*)(void *, void *))PSMTXCopy)((f32 (*)[4])((u8 *)camGetCurPtr() + 0x54), savedCamMtx);
+                ((void (*)(void *, void *))PSMTXCopy)((f32 (*)[4])((u8 *)camGetCurPtr() + 0x54), lbl_8050a0e8);
                 ((void (*)(void *, void *))PSMTXCopy)((f32 (*)[4])(sw + 0xc), (f32 (*)[4])((u8 *)camGetCurPtr() + 0x54));
                 ((void (*)(s32, void *))shadowCharShadowDisp_Projection)(camNo, param);
                 projShadowEnd(camNo, (ShadowSubWork *)lbl_805adf28);
@@ -1199,8 +1199,8 @@ void shadowDisp(s32 camNo, void * param) {
                 Vec3 camPos;
                 GXInvalidateTexAll();
                 texSize = lbl_80406070[lbl_80405fe0[*(s32 *)(sw + 8)].texSizeIdx];
-                ((void (*)(void *))GXGetViewportv)(savedViewport);
-                ((void (*)(u32 *, u32 *, u32 *, u32 *))GXGetScissor)(&savedScissor[0], &savedScissor[1], &savedScissor[2], &savedScissor[3]);
+                ((void (*)(void *))GXGetViewportv)(lbl_8050a0c0);
+                ((void (*)(u32 *, u32 *, u32 *, u32 *))GXGetScissor)(&lbl_8050a0d8[0], &lbl_8050a0d8[1], &lbl_8050a0d8[2], &lbl_8050a0d8[3]);
                 ((void (*)(f32, f32, f32, f32, f32, f32))GXSetViewport)(0.0f, 0.0f, (f32)texSize, (f32)texSize, 0.0f, 1.0f);
                 ((void (*)(u32, u32, u32, u32))GXSetScissor)(1, 1, (u32)(texSize - 2), (u32)(texSize - 2));
                 cfg = (u8 *)&lbl_80405fe0[*(s32 *)(sw + 8)];
@@ -1216,7 +1216,7 @@ void shadowDisp(s32 camNo, void * param) {
                                *(f32 *)(cfg + 0x28), -*(f32 *)(cfg + 0x28), *(f32 *)(cfg + 0x30), *(f32 *)(cfg + 0x34));
                 }
                 ((void (*)(void *, s32))GXSetProjection)((f32 (*)[4])(sw + 0x3c), (s32)lbl_80405fe0[*(s32 *)(sw + 8)].isOrtho);
-                ((void (*)(void *, void *))PSMTXCopy)((f32 (*)[4])((u8 *)camGetCurPtr() + 0x54), savedCamMtx);
+                ((void (*)(void *, void *))PSMTXCopy)((f32 (*)[4])((u8 *)camGetCurPtr() + 0x54), lbl_8050a0e8);
                 ((void (*)(void *, void *))PSMTXCopy)((f32 (*)[4])(sw + 0xc), (f32 (*)[4])((u8 *)camGetCurPtr() + 0x54));
                 break;
             }
@@ -1230,8 +1230,8 @@ void shadowDisp(s32 camNo, void * param) {
                 GXInvalidateTexAll();
                 texSize = lbl_80406070[lbl_80405fe0[*(s32 *)(sw + 8)].texSizeIdx];
                 ((void (*)(u8))GXSetColorUpdate)(0);
-                ((void (*)(void *))GXGetViewportv)(savedViewport);
-                ((void (*)(u32 *, u32 *, u32 *, u32 *))GXGetScissor)(&savedScissor[0], &savedScissor[1], &savedScissor[2], &savedScissor[3]);
+                ((void (*)(void *))GXGetViewportv)(lbl_8050a0c0);
+                ((void (*)(u32 *, u32 *, u32 *, u32 *))GXGetScissor)(&lbl_8050a0d8[0], &lbl_8050a0d8[1], &lbl_8050a0d8[2], &lbl_8050a0d8[3]);
                 ((void (*)(f32, f32, f32, f32, f32, f32))GXSetViewport)(0.0f, 0.0f, (f32)texSize, (f32)texSize, 0.0f, 1.0f);
                 ((void (*)(u32, u32, u32, u32))GXSetScissor)(1, 1, (u32)(texSize - 2), (u32)(texSize - 2));
                 cfg = (u8 *)&lbl_80405fe0[*(s32 *)(sw + 8)];
@@ -1247,7 +1247,7 @@ void shadowDisp(s32 camNo, void * param) {
                                *(f32 *)(cfg + 0x28), -*(f32 *)(cfg + 0x28), *(f32 *)(cfg + 0x30), *(f32 *)(cfg + 0x34));
                 }
                 ((void (*)(void *, s32))GXSetProjection)((f32 (*)[4])(sw + 0x3c), (s32)lbl_80405fe0[*(s32 *)(sw + 8)].isOrtho);
-                ((void (*)(void *, void *))PSMTXCopy)((f32 (*)[4])((u8 *)camGetCurPtr() + 0x54), savedCamMtx);
+                ((void (*)(void *, void *))PSMTXCopy)((f32 (*)[4])((u8 *)camGetCurPtr() + 0x54), lbl_8050a0e8);
                 ((void (*)(void *, void *))PSMTXCopy)((f32 (*)[4])(sw + 0xc), (f32 (*)[4])((u8 *)camGetCurPtr() + 0x54));
                 break;
             }
