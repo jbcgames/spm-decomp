@@ -82,6 +82,7 @@ UNKNOWN_FUNCTION(func_800f0c28)
 EVT_DECLARE_USER_FUNC(evt_mario_jump_to, 5)
 
 EVT_UNKNOWN_USER_FUNC(func_800f119c)
+EVT_DECLARE_USER_FUNC(evt_mario_disp_flag_onoff, 2)
 EVT_UNKNOWN_USER_FUNC(evt_mario_wait_grounded)
 UNKNOWN_FUNCTION(func_800f1778)
 UNKNOWN_FUNCTION(func_800f1810)
