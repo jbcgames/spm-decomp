@@ -8,8 +8,8 @@ CPP_WRAPPER(spm::evt_mario)
 UNKNOWN_FUNCTION(evt_mario_flag0_onoff)
 UNKNOWN_FUNCTION(evt_mario_flag4_onoff)
 
-// evt_mario_disp_flag_onoff(bool onOff, u32 mask)
-EVT_DECLARE_USER_FUNC(evt_mario_disp_flag_onoff, 2)
+UNKNOWN_FUNCTION(func_800ef53c)
+UNKNOWN_FUNCTION(evt_mario_cont_onoff)
 
 UNKNOWN_FUNCTION(func_800ef53c)
 UNKNOWN_FUNCTION(evt_mario_cont_onoff)

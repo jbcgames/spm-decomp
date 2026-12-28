@@ -37,6 +37,8 @@ ac_crane_timing.c:
 	extab       start:0x80006590 end:0x800065A8
 	extabindex  start:0x8000FBC8 end:0x8000FBEC
 	.text       start:0x80022510 end:0x80022B34
+	.rodata     start:0x8031C0B8 end:0x8031C128
+	.sdata2     start:0x805AF380 end:0x805AF3E8
 
 ac_signal_timing.c:
 	extab       start:0x800065A8 end:0x800065C0
@@ -72,6 +74,7 @@ setup_data.c:
 	extab       start:0x800067F0 end:0x800067F8
 	extabindex  start:0x8000FF58 end:0x8000FF64
 	.text       start:0x80029680 end:0x800297C0
+	.rodata     start:0x80323BB0 end:0x80323BF8
 
 mobjdrv.c:
 	extab       start:0x800067F8 end:0x80006938
@@ -139,6 +142,10 @@ cam_shift.c:
 	extab       start:0x80006F90 end:0x80006F98
 	extabindex  start:0x80010AC8 end:0x80010AD4
 	.text       start:0x8005401C end:0x80054804
+	.rodata     start:0x80326F88 end:0x80326F90
+	.bss        start:0x8050B548 end:0x8050B580
+	.sdata      start:0x805ADF70 end:0x805ADF78
+	.sdata2     start:0x805AFB70 end:0x805AFBA0
 
 camdrv.c:
 	extab       start:0x80006F98 end:0x80007050
@@ -288,6 +295,7 @@ evt_ac.c:
 	extab       start:0x800091E8 end:0x80009200
 	extabindex  start:0x80013E4C end:0x80013E70
 	.text       start:0x800DF9A8 end:0x800DFAE0
+	.rodata     start:0x8032EFE8 end:0x8032F010
 
 evt_bg.c:
 	extab       start:0x80009200 end:0x80009218
@@ -298,6 +306,8 @@ evt_cam.c:
 	extab       start:0x80009218 end:0x800092C0
 	extabindex  start:0x80013E94 end:0x80013F90
 	.text       start:0x800DFC80 end:0x800E0CA4
+	.rodata     start:0x8032F010 end:0x8032F058
+	.sdata2     start:0x805B1D68 end:0x805B1D78
 
 evt_case.c:
 	extab       start:0x800092C0 end:0x800092F8
@@ -343,6 +353,8 @@ evt_guide.c:
 	extab       start:0x80009680 end:0x80009740
 	extabindex  start:0x80014530 end:0x80014650
 	.text       start:0x800E9BB4 end:0x800EAB1C
+	.rodata     start:0x8032FE88 end:0x8032FF38
+	.sdata2     start:0x805B1E68 end:0x805B1E88
 
 evt_hit.c:
 	extab       start:0x80009740 end:0x800097C0
@@ -353,6 +365,7 @@ evt_img.c:
 	extab       start:0x800097C0 end:0x80009830
 	extabindex  start:0x80014710 end:0x800147B8
 	.text       start:0x800EC2C8 end:0x800ECC84
+	.sdata2     start:0x805B1E88 end:0x805B1E90
 
 evt_item.c:
 	extab       start:0x80009830 end:0x80009898
@@ -403,6 +416,7 @@ evt_seq.c:
 	extab       start:0x8000A858 end:0x8000A870
 	extabindex  start:0x80015FF4 end:0x80016018
 	.text       start:0x8010D028 end:0x8010D194
+	.rodata     start:0x80331198 end:0x803311A8
 
 evt_shop.c:
 	extab       start:0x8000A870 end:0x8000AA20
@@ -473,6 +487,9 @@ mario_fairy.c:
 	extab       start:0x8000B1A0 end:0x8000B200
 	extabindex  start:0x80016DE0 end:0x80016E70
 	.text       start:0x80130A50 end:0x80131488
+	.rodata     start:0x80333FA0 end:0x803340D8
+	.data       start:0x80426B30 end:0x80426B98
+	.sbss       start:0x805AE8F8 end:0x805AE900
 
 mario_hit.c:
 	extab       start:0x8000B200 end:0x8000B5B8
@@ -537,6 +554,10 @@ seq_gameover.c:
 	extab       start:0x8000C2E0 end:0x8000C2F8
 	extabindex  start:0x800187C0 end:0x800187E4
 	.text       start:0x801789F4 end:0x80178FD0
+	.rodata     start:0x80335FB8 end:0x80336010
+	.data       start:0x804285B0 end:0x804285D0
+	.sdata      start:0x805AE098 end:0x805AE0A0
+	.sdata2     start:0x805B2F18 end:0x805B2F38
 
 seq_logo.c:
 	extab       start:0x8000C2F8 end:0x8000C318
@@ -547,6 +568,11 @@ seq_mapchange.c:
 	extab       start:0x8000C318 end:0x8000C330
 	extabindex  start:0x80018814 end:0x80018838
 	.text       start:0x8017A33C end:0x8017B130
+	.rodata     start:0x80336178 end:0x80336338
+	.data       start:0x80428650 end:0x80428788
+	.bss        start:0x80512240 end:0x805122B8
+	.sdata      start:0x805AE0A8 end:0x805AE0B0
+	.sdata2     start:0x805B2FA8 end:0x805B3070
 
 seq_title.c:
 	extab       start:0x8000C330 end:0x8000C3B8
@@ -574,11 +600,18 @@ seq_load.c:
 	extab       start:0x8000C3C8 end:0x8000C3E0
 	extabindex  start:0x800188B0 end:0x800188D4
 	.text       start:0x8017C0A0 end:0x8017C61C
+	.rodata     start:0x803364C0 end:0x803365C8
+	.data       start:0x804287F0 end:0x804288A0
+	.sbss       start:0x805AE920 end:0x805AE928
 
 seq_game.c:
 	extab       start:0x8000C3E0 end:0x8000C410
 	extabindex  start:0x800188D4 end:0x8001891C
 	.text       start:0x8017C61C end:0x8017D008
+	.rodata     start:0x803365C8 end:0x80336608
+	.bss        start:0x80512388 end:0x805135A0
+	.sdata      start:0x805AE0C8 end:0x805AE0D0
+	.sdata2     start:0x805B30C0 end:0x805B30C8
 
 seq_load_sub.c:
 	extab       start:0x8000C410 end:0x8000C438
@@ -624,6 +657,10 @@ sptexture.c:
 	extab       start:0x8000C838 end:0x8000C848
 	extabindex  start:0x80018F58 end:0x80018F70
 	.text       start:0x8019C3B0 end:0x8019C500
+	.rodata     start:0x803376B8 end:0x803376D0
+	.bss        start:0x80513E38 end:0x80513E48
+	.sdata      start:0x805AE110 end:0x805AE118
+	.sbss       start:0x805AE960 end:0x805AE968
 
 system.c:
 	extab       start:0x8000C848 end:0x8000C8C0
@@ -690,6 +727,8 @@ parse.c:
 	extab       start:0x8000CB30 end:0x8000CB48
 	extabindex  start:0x8001936C end:0x80019390
 	.text       start:0x801A6E9C end:0x801A74F0
+	.rodata     start:0x80337CC0 end:0x80337D40
+	.bss        start:0x80525468 end:0x80525540
 
 romfont.c:
 	extab       start:0x8000CB48 end:0x8000CB60
@@ -711,6 +750,11 @@ DEMOInit.c:
 	extab       start:0x8000CB90 end:0x8000CBB0
 	extabindex  start:0x800193FC end:0x8001942C
 	.text       start:0x801A9098 end:0x801A9640
+	.rodata     start:0x80338838 end:0x80338868
+	.bss        start:0x805283A0 end:0x805283E0
+	.sdata      start:0x805AE180 end:0x805AE188
+	.sbss       start:0x805AE9D0 end:0x805AE9F0
+	.sdata2     start:0x805B3D50 end:0x805B3D58
 
 npcdrv.c:
 	extab       start:0x8000CBB0 end:0x8000D0C0
@@ -784,6 +828,8 @@ eff_cheri_shell.c:
 	extab       start:0x8000F8A0 end:0x8000F8B8
 	extabindex  start:0x8001D77C end:0x8001D7A0
 	.text       start:0x80255334 end:0x80255838
+	.rodata     start:0x80373D40 end:0x80373D70
+	.sdata2     start:0x805B6B60 end:0x805B6B78
 
 Runtime.PPCEABI.H/__init_cpp_exceptions.cpp:
 	.text       start:0x802566B8 end:0x80256728
