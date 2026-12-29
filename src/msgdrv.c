@@ -275,12 +275,10 @@ void **msgSpeakerInit(const char *msg, s32 a, u8 *b) {
 
 
 void msgDispKeyWait(u8 *win) {
-    s32 poseId;
     if (lbl_805ae784 == 0) {
         lbl_805ae784 = 1;
     }
-    poseId = *(s32 *)(lbl_805adf18 + 0x90);
-    if (poseId == -1) return;
+    if (*(s32 *)(lbl_805adf18 + 0x90) == -1) return;
     if (*(s32 *)(win + 8) == 0xd) {
         if ((*(u32 *)(gp + 0x14) % 30U) < 15U) {
             f32 m1[3][4], m2[3][4];
@@ -304,7 +302,7 @@ void msgDispKeyWait(u8 *win) {
             iconDispGxCol(m1, 0x10, 0x162, col);
         }
     } else {
-        animPoseMain(poseId);
+        animPoseMain(*(s32 *)(lbl_805adf18 + 0x90));
         animPoseDraw(*(s32 *)(lbl_805adf18 + 0x90), 2,
                      (*(f32 *)(win + 0xc) + *(f32 *)(win + 0x14)) - 52.0f,
                      31.0f + (*(f32 *)(win + 0x10) - *(f32 *)(win + 0x18)),
@@ -506,14 +504,17 @@ extern void animPoseSetGXFunc(s32 id, void *func, s32 param);
 
 s32 msgLoad(const char *name, s32 slot);
 s32 msgLoad(const char *name, s32 slot) {
-    char path[0x80];
-    u8 *entry = lbl_805adf18 + slot * 0x10;
-    s32 asyncRes;
+    u8 *entry;
+    const char *str;
     u8 *fp;
-    char *p;
     u32 *tbl;
-    s32 i;
+    const char *msgptr;
+    int i;
+    s32 msgcount;
+    s32 asyncRes;
     u32 off;
+    char path[0x80];
+    entry = lbl_805adf18 + slot * 0x10;
 
     *(s32 *)(entry + 8) = 0;
     *(s32 *)(entry + 0) = 0;
@@ -542,19 +543,17 @@ s32 msgLoad(const char *name, s32 slot) {
         fileFree(fp);
     }
 
-    {
-        p = *(char **)(entry + 4);
-        if (p == NULL) {
-            *(s32 *)(entry + 8) = 0;
-            *(s32 *)(entry + 0) = 0;
-        } else {
-            i = 0;
-            while (*p != '\0') {
-                p += strlen(p) + 1;
-                i++;
-            }
-            *(s32 *)(entry + 8) = i / 2;
+    if (*(char **)(entry + 4) == NULL) {
+        *(s32 *)(entry + 8) = 0;
+        *(s32 *)(entry + 0) = 0;
+    } else {
+        msgptr = *(const char **)(entry + 4);
+        msgcount = 0;
+        while (*(const s8 *)msgptr != 0) {
+            msgptr += strlen(msgptr) + 1;
+            msgcount++;
         }
+        *(s32 *)(entry + 8) = msgcount / 2;
     }
 
     if (*(s32 *)(entry + 8) == 0) {
@@ -564,16 +563,15 @@ s32 msgLoad(const char *name, s32 slot) {
         off = 0;
         sh = smartAlloc((u32)(*(s32 *)(entry + 8) * 8), 1);
         *(void ***)(entry + 0xc) = sh;
-        p = *(char **)(entry + 4);
+        str = *(const char **)(entry + 4);
         tbl = (u32 *)(*sh);
-        for (i = 0; i < *(s32 *)(entry + 8); i++) {
+        for (i = 0; i < *(s32 *)(entry + 8); i++, tbl += 2) {
             tbl[0] = off;
-            off += strlen(p) + 1;
-            p += strlen(p) + 1;
+            off += strlen(str) + 1;
+            str += strlen(str) + 1;
             tbl[1] = off;
-            off += strlen(p) + 1;
-            p += strlen(p) + 1;
-            tbl += 2;
+            off += strlen(str) + 1;
+            str += strlen(str) + 1;
         }
         lbl_805ae788 = *(u8 **)(entry + 4);
         qsort(**(void ***)(entry + 0xc), (u32)(*(s32 *)(entry + 8)), 8, (s32 (*)(const void *, const void *))msg_compare);

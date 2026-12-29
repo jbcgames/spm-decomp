@@ -1001,7 +1001,7 @@ void func_800d52a8(s32 cameraId, void * param)
         GXColor c = color;
         gxsubDrawQuad(w / 2.0f, h / 2.0f, -border / 2.0f, h, &c);
     }
-    f32 x = w - border;
+    w -= border;
     gxsubInit_Tpl((TPLHeader *) lbl_805ae010->unk2c);
     GXSetTevColorIn(0, 0xf, 0xf, 0xf, 0xa);
     f32 tw = gxsubGetTexWidth(0);
@@ -1009,22 +1009,22 @@ void func_800d52a8(s32 cameraId, void * param)
     gxsubEnableTexAlpha();
     {
         GXColor c = color;
-        gxsubDrawTexture(0, -x / 2.0f, h / 2.0f, x - tw, h - th, &c);
+        gxsubDrawTexture(0, -w / 2.0f, h / 2.0f, w - tw, h - th, &c);
     }
     gxsubEnableTexAlpha();
     {
         GXColor c = color;
-        gxsubDrawTexture(0, x / 2.0f, h / 2.0f, -tw, h - th, &c);
+        gxsubDrawTexture(0, w / 2.0f, h / 2.0f, -tw, h - th, &c);
     }
     gxsubEnableTexAlpha();
     {
         GXColor c = color;
-        gxsubDrawTexture(0, -x / 2.0f, -h / 2.0f, x - tw, -th, &c);
+        gxsubDrawTexture(0, -w / 2.0f, -h / 2.0f, w - tw, -th, &c);
     }
     gxsubEnableTexAlpha();
     {
         GXColor c = color;
-        gxsubDrawTexture(0, x / 2.0f, -h / 2.0f, -tw, -th, &c);
+        gxsubDrawTexture(0, w / 2.0f, -h / 2.0f, -tw, -th, &c);
     }
     GXSetProjectionv(projv);
     if (lbl_805ae010->unk30 != 0xff)
@@ -1278,15 +1278,14 @@ s32 func_800d5e80(EvtEntry * entry, bool firstRun)
     f32 z = evtGetFloat(entry, args[3]);
     f32 h = evtGetFloat(entry, args[4]);
     s32 time = evtGetValue(entry, args[5]);
+    f32 * sx = (f32 *) &entry->unknown_0x80[0];
+    f32 * sy = (f32 *) &entry->unknown_0x80[4];
+    f32 * sz = (f32 *) &entry->unknown_0x80[8];
     MobjEntry * mobj = NULL;
     if (evtGetValue(entry, LF(1)) != 0)
     {
         mobj = mobjNameToPtr(name);
     }
-
-    f32 * sx = (f32 *) &entry->unknown_0x80[0];
-    f32 * sy = (f32 *) &entry->unknown_0x80[4];
-    f32 * sz = (f32 *) &entry->unknown_0x80[8];
     if (firstRun)
     {
         if (mobj == NULL)
@@ -1310,11 +1309,9 @@ s32 func_800d5e80(EvtEntry * entry, bool firstRun)
     if (elapsed < time)
     {
         f32 t = (f32) elapsed / (f32) time;
-        f32 dy = (*(f32 *) &entry->tempS[1] * t + *(f32 *) &entry->tempS[2]);
-        f32 curY = t * dy + *sy;
-        f32 invT = 1.0f - t;
-        f32 curX = *sx * invT + x * t;
-        f32 curZ = *sz * invT + z * t;
+        f32 curX = *sx * (1.0f - t) + x * t;
+        f32 curY = *sy + t * (*(f32 *) &entry->tempS[1] * t + *(f32 *) &entry->tempS[2]);
+        f32 curZ = *sz * (1.0f - t) + z * t;
         if (mobj == NULL)
         {
             func_80095244(eff, curX, curY, curZ);

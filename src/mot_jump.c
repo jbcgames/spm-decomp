@@ -816,7 +816,10 @@ void func_801748d4(u8 *mp) {
                 p.x = *(f32 *)(hitObj + 0x18);
                 p.y = 0.5f * *(f32 *)(mp + 0x198) + *(f32 *)(hitObj + 0x1c);
                 p.z = *(f32 *)(hitObj + 0x20);
-                checkPos = p;
+                {
+                    typedef struct { u32 a, b, c; } U32Vec3;
+                    *(U32Vec3 *)&checkPos = *(U32Vec3 *)&p;
+                }
                 if (func_801386d4(&hitDist, &checkPos, *(f32 *)(mp + 0x178), 5.0f * func_801317a0()) != 0 &&
                     hitDist >= 0.0f && hitDist <= dist) {
                     f32 rev = func_801504e8(180.0f + *(f32 *)(mp + 0x178));

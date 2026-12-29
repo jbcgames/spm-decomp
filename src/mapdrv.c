@@ -1997,23 +1997,25 @@ extern f64 sqrt(f64 x);
 
 void spline_maketable(s32 n, Vec3 *pts, f32 *t, Vec3 *d2);
 void spline_maketable(s32 n, Vec3 *pts, f32 *t, Vec3 *d2) {
-    f32 *h = (f32 *)__memAlloc(1, n * sizeof(f32));
-    Vec3 *d = (Vec3 *)__memAlloc(1, n * sizeof(Vec3));
+    f32 *h;
+    Vec3 *d;
     s32 i;
     s32 last;
+    f32 dx, dy, dz;
+    f32 ax, ay, az;
 
+    h = (f32 *)__memAlloc(1, n * sizeof(f32));
+    d = (Vec3 *)__memAlloc(1, n * sizeof(Vec3));
     t[0] = 0.0f;
     for (i = 1; i < n; i++) {
-        f32 dx = pts[i].x - pts[i - 1].x;
-        f32 dy = pts[i].y - pts[i - 1].y;
-        f32 dz = pts[i].z - pts[i - 1].z;
+        dx = pts[i].x - pts[i - 1].x;
+        dy = pts[i].y - pts[i - 1].y;
+        dz = pts[i].z - pts[i - 1].z;
         t[i] = t[i - 1] + (f32)sqrt(dx * dx + dy * dy + dz * dz);
     }
-
     for (i = 1; i < n; i++) {
-        t[i] /= t[n - 1];
+        t[i] /= t[last = n - 1];
     }
-
     last = n - 1;
     d2[0].x = 0.0f;
     d2[0].y = 0.0f;
@@ -2021,7 +2023,6 @@ void spline_maketable(s32 n, Vec3 *pts, f32 *t, Vec3 *d2) {
     d2[last].x = 0.0f;
     d2[last].y = 0.0f;
     d2[last].z = 0.0f;
-
     for (i = 0; i < last; i++) {
         h[i] = t[i + 1] - t[i];
         if (h[i] == 0.0f) {
@@ -2031,36 +2032,32 @@ void spline_maketable(s32 n, Vec3 *pts, f32 *t, Vec3 *d2) {
         d[i + 1].y = (pts[i + 1].y - pts[i].y) / h[i];
         d[i + 1].z = (pts[i + 1].z - pts[i].z) / h[i];
     }
-
     d2[1].x = d[2].x - d[1].x;
     d2[1].y = d[2].y - d[1].y;
     d2[1].z = d[2].z - d[1].z;
     d[1].x = 2.0f * (t[2] - t[0]);
     d[1].y = 2.0f * (t[2] - t[0]);
     d[1].z = 2.0f * (t[2] - t[0]);
-
     for (i = 1; i < n - 2; i++) {
-        f32 tx = h[i] / d[i].x;
-        f32 ty = h[i] / d[i].y;
-        f32 tz = h[i] / d[i].z;
-        d2[i + 1].x = (d[i + 2].x - d[i + 1].x) - tx * d2[i].x;
-        d2[i + 1].y = (d[i + 2].y - d[i + 1].y) - ty * d2[i].y;
-        d2[i + 1].z = (d[i + 2].z - d[i + 1].z) - tz * d2[i].z;
-        d[i + 1].x = 2.0f * (t[i + 2] - t[i]) - tx * h[i];
-        d[i + 1].y = 2.0f * (t[i + 2] - t[i]) - ty * h[i];
-        d[i + 1].z = 2.0f * (t[i + 2] - t[i]) - tz * h[i];
+        ax = h[i] / d[i].x;
+        ay = h[i] / d[i].y;
+        az = h[i] / d[i].z;
+        d2[i + 1].x = (d[i + 2].x - d[i + 1].x) - ax * d2[i].x;
+        d2[i + 1].y = (d[i + 2].y - d[i + 1].y) - ay * d2[i].y;
+        d2[i + 1].z = (d[i + 2].z - d[i + 1].z) - az * d2[i].z;
+        d[i + 1].x = 2.0f * (t[i + 2] - t[i]) - ax * h[i];
+        d[i + 1].y = 2.0f * (t[i + 2] - t[i]) - ay * h[i];
+        d[i + 1].z = 2.0f * (t[i + 2] - t[i]) - az * h[i];
     }
-
-    d2[n - 2].x -= h[n - 2] * d2[last].x;
-    d2[n - 2].y -= h[n - 2] * d2[last].y;
-    d2[n - 2].z -= h[n - 2] * d2[last].z;
-
+    i = n - 2;
+    d2[i].x -= h[i] * d2[last].x;
+    d2[i].y -= h[i] * d2[last].y;
+    d2[i].z -= h[i] * d2[last].z;
     for (i = n - 2; i > 0; i--) {
         d2[i].x = (d2[i].x - h[i] * d2[i + 1].x) / d[i].x;
         d2[i].y = (d2[i].y - h[i] * d2[i + 1].y) / d[i].y;
         d2[i].z = (d2[i].z - h[i] * d2[i + 1].z) / d[i].z;
     }
-
     __memFree(1, d);
     __memFree(1, h);
 }
@@ -4026,7 +4023,7 @@ u8 *_mapEnt(u8 *joint, u8 *parent, const void *mtx, s32 isSub) {
     Vec3 v1;
     Vec3 v2;
     u8 *w = (u8 *)lbl_805adff0;
-    u8 *sub = (w + *(s32 *)(w + 0x698) * 0x34c) + isSub * 0x1a4;
+    u8 *sub = w + *(s32 *)(w + 0x698) * 0x34c + isSub * 0x1a4;
     s32 count = *(s32 *)(sub + 0x180);
     u8 *obj = *(u8 **)(sub + 0x184);
     s32 i;
@@ -4066,48 +4063,60 @@ u8 *_mapEnt(u8 *joint, u8 *parent, const void *mtx, s32 isSub) {
         }
         switch ((*(u8 **)(joint + 0x58))[0]) {
             case 0: {
-                u8 *j = *(u8 **)(obj + 0xc);
-                s32 cnt2 = 0;
-                s32 cnt1 = 0;
-                s32 n = *(s32 *)(j + 0x5c);
-                s32 k;
-                for (i = 0; i < n; i++) {
-                    u8 *mat = *(u8 **)((j + i * 8) + 0x60);
-                    if (mat[0xa] == 2) {
+                s32 k, cnt2 = 0, cnt1 = 0;
+                for (i = 0; i < *(s32 *)(*(u8 **)(obj + 0xc) + 0x5c); i++) {
+                    u8 t = (*(u8 **)(*(u8 **)(obj + 0xc) + i * 8 + 0x60))[0xa];
+                    if (t == 2) {
                         cnt2++;
-                    } else if (mat[0xa] == 1) {
+                    } else if (t == 1) {
                         cnt1++;
                     }
                     for (k = 0; k < 8; k++) {
-                        u8 *tex = *(u8 **)((mat + k * 4) + 0xc);
-                        if (tex == NULL) {
+                        u8 *tex = *(u8 **)(*(u8 **)(*(u8 **)(obj + 0xc) + i * 8 + 0x60) + k * 4 + 0xc);
+                        if (!tex) {
                             break;
                         }
-                        if (tex[0xa] == 2) {
+                        t = tex[0xa];
+                        if (t == 2) {
                             cnt2++;
-                        } else if (tex[0xa] == 1) {
+                        } else if (t == 1) {
                             cnt1++;
                         }
                     }
                 }
-                if (cnt2 != 0) {
+                if (cnt2) {
                     obj[8] = 0xa;
-                } else if (cnt1 != 0) {
+                } else if (cnt1) {
                     obj[8] = 7;
                 } else {
                     obj[8] = 4;
                 }
                 break;
             }
-            case 1:
-                obj[8] = (u8)((*(u32 *)obj & 8U) ? 0 : 4);
+            case 1: {
+                s32 m = 4;
+                if (*(u32 *)obj & 8U) {
+                    m = 0;
+                }
+                obj[8] = (u8)m;
                 break;
-            case 2:
-                obj[8] = (u8)((*(u32 *)obj & 8U) ? 1 : 7);
+            }
+            case 2: {
+                s32 m = 7;
+                if (*(u32 *)obj & 8U) {
+                    m = 1;
+                }
+                obj[8] = (u8)m;
                 break;
-            case 3:
-                obj[8] = (u8)((*(u32 *)obj & 8U) ? 2 : 0xa);
+            }
+            case 3: {
+                s32 m = 0xa;
+                if (*(u32 *)obj & 8U) {
+                    m = 2;
+                }
+                obj[8] = (u8)m;
                 break;
+            }
         }
 
         if ((*(u8 **)(joint + 0x58))[2] & 2) {
@@ -4117,14 +4126,15 @@ u8 *_mapEnt(u8 *joint, u8 *parent, const void *mtx, s32 isSub) {
             }
             switch ((*(u8 **)(joint + 0x58))[0]) {
                 case 0:
-                    obj[8] = 4;
-                    break;
-                case 1:
-                    obj[8] = 7;
-                    break;
-                case 2:
                     obj[8] = 0xa;
                     break;
+                case 1:
+                    obj[8] = 4;
+                    break;
+                case 2:
+                    obj[8] = 7;
+                    break;
+                case 3:
                 default:
                     obj[8] = 0xa;
                     break;
@@ -4170,9 +4180,11 @@ u8 *_mapEnt(u8 *joint, u8 *parent, const void *mtx, s32 isSub) {
 
     {
         MapColor c1 = { 0xff, 0xff, 0xff, 0xff };
-        MapColor c2 = { 0xff, 0xff, 0xff, 0xff };
         *(MapColor *)(obj + 0x10) = c1;
-        *(MapColor *)(obj + 0x14) = c2;
+        {
+            MapColor c2 = { 0xff, 0xff, 0xff, 0xff };
+            *(MapColor *)(obj + 0x14) = c2;
+        }
         obj[0x18] = 0xff;
         obj[0x19] = 0;
         obj[0x1a] = 0;

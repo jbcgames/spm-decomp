@@ -821,7 +821,7 @@ void func_80131520(void) {
 
 s32 func_80132c98(u8* a, u8* b) {
     u8* mp = (u8*)marioGetPtr();
-    if ((*(u32*)(a + 4) & *(u32*)(b + 4)) & 0x60000000U) {
+    if ((*(u32*)(b + 4) & *(u32*)(a + 4)) & 0x60000000U) {
         return 0;
     }
     if (*(u32*)(b + 4) & 0x200U) {
@@ -1368,8 +1368,8 @@ void func_8014263c(void) {
     if (lbl_805ae904++ > 0x96) {
         f32 x, y, z, s;
         s8 ch;
-        x = *(f32 *)(mp + 0x5c);
         lbl_805ae904 = 0;
+        x = *(f32 *)(mp + 0x5c);
         y = *(f32 *)(mp + 0x60) + 0.7f * func_801318bc();
         z = *(f32 *)(mp + 0x64);
         ch = *(s8 *)(mp + 0x38);
@@ -1422,8 +1422,10 @@ void func_801429fc(void) {
             f32 z = 0.0f;
             s8 ch = *(s8 *)(mp + 0x38);
             void * eff;
+            f32 one;
             lbl_805ae04c = 0;
-            eff = func_800ba858(ch, z, z, z, 1.0f);
+            one = 1.0f;
+            eff = func_800ba858(ch, z, z, z, one);
             func_800ba9d0(eff);
             if (*(u32 *)mp & 0x02000000U) {
                 func_800babf4(eff, 0.6f);
@@ -1943,8 +1945,8 @@ void *func_8013f020(void *unused, Vec3 *pos, f32 dist, f32 angle) {
 
 void func_8013d938(void) {
     u8 *mp = (u8 *)marioGetPtr();
-    void *hit;
     s32 flag;
+    void *hit;
     u32 attr;
     u32 bit;
     f32 w, h, dist;
@@ -2243,8 +2245,7 @@ void func_8014209c(void) {
             f32 c, s;
             f32 ang = *(f32 *)(m + 0x178);
             lbl_805ae040 = 0;
-            ang = -ang;
-            sincosf(0.017453292519943295f * reviseAngle(ang), &s, &c);
+            sincosf(0.017453292519943295f * reviseAngle(-ang), &s, &c);
             lbl_805ae900 = !lbl_805ae900;
         }
     } else if (attr & 0x00100000U) {
@@ -3238,28 +3239,24 @@ void *func_801404a0(u8 *param, Vec3 *outPos, f32 extraH) {
     Vec3 bestPos;
     Vec3 tmp;
     f32 s, c;
-    f32 halfH;
     f32 rayLen;
+    f32 halfH;
+    f32 bestDist;
     f32 radius;
     u32 mask;
-    s32 count;
-    s32 i;
-    f32 baseDot;
-    f32 bestDist;
     void *bestObj;
+    s32 i;
+    s32 count;
+    f32 baseDot;
 
     marioGetPtr();
-    halfH = 0.5f * *(f32 *)(param + 0x74);
-    radius = 0.5f * (0.75f * *(f32 *)(param + 0x70));
+    halfH = *(f32 *)(param + 0x74) * 0.5f;
+    radius = 0.5f * (*(f32 *)(param + 0x70) * 0.75f);
     rayLen = 0.1f + (halfH + extraH);
     PSVECScale((const Vec3 *)(param + 0x88), &tmp, halfH);
     PSVECAdd((const Vec3 *)(param + 0x14), &tmp, &basePos);
     PSVECScale((const Vec3 *)(param + 0x88), &downDir, -1.0f);
-    if (!marioCheck3d()) {
-        mask = 0x20000000U;
-    } else {
-        mask = 0x40000000U;
-    }
+    mask = (!marioCheck3d()) ? 0x20000000U : 0x40000000U;
 
     sincosf(reviseAngle(180.0f + *(f32 *)(param + 0x54)), &s, &c);
     PSVECScale((const Vec3 *)(param + 0x7c), &fwdDir, s);
@@ -4605,11 +4602,7 @@ void *func_8014093c(u8 *work, Vec3 *pos, Vec3 *outNorm, f32 f1, f32 ang, f32 ste
 void *func_801361fc(Vec3 *outPos, f32 f1, f32 f2) {
     u8 *mp = (u8 *)marioGetPtr();
     u32 mask;
-    if (!marioCheck3d()) {
-        mask = 0x20000000U;
-    } else {
-        mask = 0x40000000U;
-    }
+    mask = (!marioCheck3d()) ? 0x20000000U : 0x40000000U;
     *(f32 *)(mp + 0x23c) = 0.0f;
     *(f32 *)(mp + 0x240) = 0.0f;
     *(f32 *)(mp + 0x244) = 0.0f;
@@ -4623,7 +4616,12 @@ void *func_801361fc(Vec3 *outPos, f32 f1, f32 f2) {
     {
         f32 dist = 0.1f + __fabsf(f1);
         f32 halfH = 0.5f * *(f32 *)(mp + 0x198);
-        f32 yaw = (*(f32 *)(mp + 0x148) != 0.0f) ? *(f32 *)(mp + 0x178) : func_8015051c(*(f32 *)(mp + 0x180));
+        f32 yaw;
+        if (*(f32 *)(mp + 0x148)) {
+            yaw = *(f32 *)(mp + 0x178);
+        } else {
+            yaw = func_8015051c(*(f32 *)(mp + 0x180));
+        }
         f32 dx = 0.25f * (*(f32 *)(mp + 0x194) * (f32)sin((f64)(3.1415927f * yaw / 180.0f)));
         f32 dz = 0.25f * (*(f32 *)(mp + 0x194) * -(f32)cos((f64)(3.1415927f * yaw / 180.0f)));
         typedef struct HitCheck68 {
@@ -4684,13 +4682,21 @@ void *func_801361fc(Vec3 *outPos, f32 f1, f32 f2) {
             if (hit != NULL) {
                 f32 hitY;
                 f32 delta;
-                mhCalcSlope(&hc.unk_0x30, mp);
+                {
+                    u8 *m2 = (u8 *)marioGetPtr();
+                    Vec3 g;
+                    marioGravityDotProduct(&hc.unk_0x30, &g);
+                    *(f32 *)(m2 + 0x23c) = (f32)(s32)(100.0f * (angleABf(0.0f, 0.0f, 100.0f * g.z, 100.0f * g.y) - 180.0f) + 0.5f) / 100.0f;
+                    *(f32 *)(m2 + 0x240) = 0.0f;
+                    *(f32 *)(m2 + 0x244) = (f32)(s32)(100.0f * (angleABf(0.0f, 0.0f, 100.0f * g.x, 100.0f * g.y) - 180.0f) + 0.5f) / 100.0f;
+                    *(f32 *)(mp + 0x238) = angleABf(0.0f, 0.0f, (f32)sqrt((f64)(g.x * g.x + g.z * g.z)), -g.y);
+                }
                 hitY = PSVECDotProduct((Vec3 *)(mp + 0x1370), &hc.unk_0x24);
                 delta = (f32)(s32)(100.0f * ((gravBase.y + halfH - hitY) - hc.dist) + 0.5f) / 100.0f;
                 if (__fabsf(delta) < 0.1f) {
                     tmp.x = gravBase.x;
-                    tmp.y = hitY;
                     tmp.z = gravBase.z;
+                    tmp.y = hitY;
                     marioApplyGravity(&tmp, outPos);
                     PSVECSubtract(outPos, (Vec3 *)(mp + 0x68), outPos);
                     return hit;
@@ -5503,20 +5509,19 @@ void func_8013c084(s32 param) {
             edge = 0.0f;
         }
         if (outDist < 0.0f) {
-            f32 d = outDist;
             if (*(u16 *)(mp + 0x2c) == 0x11 && (*(u32 *)(mp + 4) & 0x100U)) {
                 func_80113da8();
-                *(u32 *)(mp + 4) &= ~0x100U;
-                *(u32 *)(mp + 4) &= ~0x400U;
-                return;
             }
-            if (d < (height - stepHeight - edge)) {
-                *(u32 *)(mp + 4) |= 0x400U;
-                if (*(u16 *)(mp + 0x2c) == 0x45) {
-                    *(u32 *)(mp + 4) |= 0x200U;
-                }
-                return;
+            *(u32 *)(mp + 4) &= ~0x100U;
+            *(u32 *)(mp + 4) &= ~0x400U;
+            return;
+        }
+        if (outDist < (height - stepHeight - edge)) {
+            *(u32 *)(mp + 4) |= 0x400U;
+            if (*(u16 *)(mp + 0x2c) == 0x45) {
+                *(u32 *)(mp + 4) |= 0x200U;
             }
+            return;
         }
         {
             s32 hitHead = 0;
@@ -5572,7 +5577,8 @@ void func_8013c084(s32 param) {
     if (func_8013c6f0(&outY, &outDist, height, 10.0f, 0) != 0) {
         f32 thresh = 0.20000000298023224f;
         if ((*(u32 *)(mp + 4) & 0x4000U) && *(u16 *)(mp + 0x2c) == 0x11) {
-            thresh = height * 0.4000000059604645f;
+            thresh = height;
+            thresh *= 0.4000000059604645f;
         }
         if (outDist < thresh) {
             if ((*(u32 *)mp & 0x00010000U) || func_80171e10() == 1) {
@@ -6648,8 +6654,8 @@ void *func_80137974(Vec3 *pos, f32 *outY, s32 *outH_raw, f32 extraY) {
     *outH = mh_get_mario_h();
 
     for (pass = 2; pass > 0; pass--) {
-        f32 h;
         f32 width;
+        f32 h;
         f32 minGap;
 
         savedOff = *(Vec3 *)(mp + 0x68);

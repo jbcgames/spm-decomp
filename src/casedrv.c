@@ -192,12 +192,31 @@ s32 func_80059268(HitObj * a, HitObj * b) {
     return 0;
 }
 
+static inline s32 caseCheckHitName(const char * name, HitObj * b) {
+    HitObj * a;
+    if (name == NULL) {
+        return 0;
+    }
+    a = hitNameToPtr(name);
+    if (a == NULL || b == NULL) {
+        return 0;
+    }
+    if (a->joint != NULL && b->joint != NULL && strcmp(a->joint->name, b->joint->name) == 0) {
+        return 1;
+    }
+    if (a->child != NULL) {
+        return func_80059268(a->child, b);
+    }
+    return 0;
+}
+
 static inline u32 getCaseBtnMask(void) {
-    if (!(marioGetPtr()->flags & 0x10)) {
+    if (!(*(u32 *)((u8 *)marioGetPtr() + 0x10) & 0x10)) {
         switch (marioGetGravity()) {
             case 0: return 2;
             case 1: return 1;
             case 2: return 4;
+            case 3:
             default: return 8;
         }
     } else {
@@ -205,61 +224,94 @@ static inline u32 getCaseBtnMask(void) {
             case 0: return 1;
             case 1: return 2;
             case 2: return 8;
+            case 3:
             default: return 4;
         }
     }
 }
 
 void caseMain(void) {
+    CaseEntry * entry;
+    s32 i, j, k;
     MarioWork * mp;
     u16 btn;
     s8 joyY;
     HitObj * h1c;
-    Vec3 grav;
-    Vec3 pos;
-    Vec3 v1, v2;
-    s32 i, j, k;
-    CaseEntry * entry;
+    Vec3 grav, pos, v1, v2;
     const char * name;
-    HitObj * h1;
-    HitObj * h2;
+    const char * name2;
+    HitObj * h1, * h2;
     s32 val;
     EvtEntry * evt;
 
-    if (spmarioGetSystemLevel() != 0 || gp->unknown_0xe0 != 0) {
-        return;
-    }
-
     mp = marioGetPtr();
-    btn = *(u16 *)((u8 *)mp + 0x314);
     joyY = (s8)mp->pseudoJoystickY;
+    btn = *(u16 *)((u8 *)mp + 0x314);
     h1c = *(HitObj **)((u8 *)mp + 0x1cc);
 
-    if ((mp->character != 0 && mp->character != 1 && mp->character != 2 &&
-         mp->character != 0x46 && mp->character != 0x12) ||
-        func_801177e4() != 0 || ((s32 (*)(s32))func_801c3bb8)(0) != 0 || (mp->flags & 0x40000000)) {
+    if (spmarioGetSystemLevel() == 0 && gp->unknown_0xe0 == 0) {
+
+    if (mp->motionId != 0 && mp->motionId != 1 && mp->motionId != 2 &&
+        mp->motionId != 0x46 && mp->motionId != 0x12) {
         btn = 0;
         h1c = NULL;
         if (joyY > 0) {
             joyY = 0;
         }
     }
-
-    if (*(s32 *)((u8 *)mp + 0x3b0) != 0 || camUnusedCheck() != 0) {
-        return;
+    if (func_801177e4() != 0) {
+        btn = 0;
+        h1c = NULL;
+        joyY = 0;
     }
+    if (((s32 (*)(s32))func_801c3bb8)(0) != 0) {
+        btn = 0;
+        h1c = NULL;
+        joyY = 0;
+    }
+    if (mp->flags & 0x40000000) {
+        btn = 0;
+        h1c = NULL;
+        joyY = 0;
+    }
+
+    if (*(s32 *)((u8 *)mp + 0x3b0) == 0 && camUnusedCheck() == 0) {
 
     marioGetGravUnitDown(&grav);
 
-    for (i = 0; i < casedrv_wp->n; i++) {
-        entry = &casedrv_wp->entries[i];
-        if (!(entry->flags & 1) || (entry->flags & 0x10) || (entry->flags & 0x20)) {
+    entry = casedrv_wp->entries;
+    for (i = 0; i < casedrv_wp->n; i++, entry++) {
+        if (!(entry->flags & 1)) {
             continue;
         }
 
-        for (k = 0; k < 2; k++) {
-            name = (k == 0) ? entry->name : entry->name2;
-            if (name[0] == '\0') {
+        name = entry->name;
+        name2 = entry->name;
+        for (k = 0; k < 2; k++, name += 64, name2 += 64) {
+            if (entry->flags & 0x10) {
+                continue;
+            }
+            if (entry->flags & 0x20) {
+                continue;
+            }
+            if ((marioKeyOffChk() != 0 || marioCtrlOffChk() != 0) &&
+                entry->type != 0x13 && entry->type != 0x14) {
+                continue;
+            }
+            if (strlen(name) == 0 && entry->type != 0x13 && entry->type != 0x14) {
+                continue;
+            }
+            if ((mp->flags & 0x40000000) && entry->type == 0x0a) {
+                continue;
+            }
+            if (*(s32 *)((u8 *)mp + 0x3a4) != 0) {
+                if (entry->type != 0 && entry->type != 1 && entry->type != 0x13 &&
+                    entry->type != 0x14 && entry->type != 0x10 && entry->type != 0x11 &&
+                    entry->type != 0x0f && entry->type != 0x0e) {
+                    continue;
+                }
+            }
+            if ((entry->flags & 0x40) && !(mp->miscFlags & 0x4000)) {
                 continue;
             }
 
@@ -297,10 +349,12 @@ void caseMain(void) {
                     break;
                 case 1:
                     for (j = 0; j < mp->numHitObjRideArray; j++) {
-                        if (mp->hitObjRideArray[j] != NULL &&
-                            strcmp(hitGetName(mp->hitObjRideArray[j]),
-                                   camCheck3d(5) ? entry->name2 : entry->name) == 0) {
-                            break;
+                        HitObj * ho = mp->hitObjRideArray[j];
+                        if (ho != NULL) {
+                            s32 is3d = camCheck3d(5);
+                            if (strcmp(hitGetName(ho), &entry->name[is3d * 64]) == 0) {
+                                break;
+                            }
                         }
                     }
                     if (j >= mp->numHitObjRideArray) {
@@ -406,8 +460,8 @@ void caseMain(void) {
                     break;
                 case 11:
                     for (j = 0; j < *(s32 *)((u8 *)mp + 0xcbc); j++) {
-                        if (*(HitObj **)((u8 *)mp + 0xc44 + j * 4) != NULL &&
-                            strcmp(hitGetName(*(HitObj **)((u8 *)mp + 0xc44 + j * 4)), name) == 0) {
+                        HitObj * ho = *(HitObj **)((u8 *)mp + j * 4 + 0xc44);
+                        if (ho != NULL && strcmp(hitGetName(ho), name) == 0) {
                             entry->flags |= 0x10;
                         }
                     }
@@ -449,12 +503,12 @@ void caseMain(void) {
                         }
                     }
                     if (!(entry->flags & 0x10) && camCheck3d(5) == 0) {
-                        if (!(hitNameToPtr(name)->flags & 0x81)) {
+                        if (!(hitNameToPtr(name2)->flags & 0x81)) {
                             f32 d1;
-                            hitObjGetPos(name, &pos);
-                            func_80070790(name, &v1, &v2);
+                            hitObjGetPos(name2, &pos);
+                            func_80070790(name2, &v1, &v2);
                             d1 = distABf(pos.x, pos.y, v2.x, v2.y);
-                            if (d1 > distABf(pos.x, pos.y, mp->position.x, mp->position.y + func_801318f8() * 0.5f)) {
+                            if (d1 > distABf(pos.x, pos.y, mp->position.x, mp->position.y + func_801318f8() / 2.0f)) {
                                 entry->flags |= 0x10;
                             }
                         }
@@ -464,11 +518,11 @@ void caseMain(void) {
                     }
                     if (strcmp(gp->mapName, "sp1_06") == 0) {
                         if (strcmp("A2D_h_BH_3", name) == 0) {
-                            if (mp->flags & 0x02000000) {
+                            if (!(mp->flags & 0x02000000)) {
                                 entry->flags &= ~0x10;
                             }
                         } else {
-                            if (!(mp->flags & 0x02000000)) {
+                            if (mp->flags & 0x02000000) {
                                 entry->flags &= ~0x10;
                             }
                         }
@@ -498,8 +552,8 @@ void caseMain(void) {
                     break;
                 case 16:
                 case 17:
-                    h1 = hitNameToPtr(name);
-                    h2 = hitNameToPtr((k == 0) ? entry->name2 : entry->name);
+                    h1 = hitNameToPtr(name2);
+                    h2 = hitNameToPtr(&entry->name[(1 - k) * 64]);
                     val = 0;
                     if (h1 != NULL) {
                         val = *(s16 *)((u8 *)h1 + 0xe0);
@@ -519,10 +573,18 @@ void caseMain(void) {
                     break;
                 case 18:
                     if (mp->flags & 0x40000000) {
-                        for (j = 0; j < mp->numHitObjRideArray; j++) {
-                            if (func_80059268(hitNameToPtr(name), mp->hitObjInteractArray[j]) != 0) {
+                        for (j = 0; j < *(s32 *)((u8 *)mp + 0x75c); j++) {
+                            if (caseCheckHitName(name2, mp->hitObjInteractArray[j]) != 0) {
                                 entry->flags |= 0x10;
                                 break;
+                            }
+                        }
+                        if (!(entry->flags & 0x10)) {
+                            for (j = 0; j < mp->numHitObjRideArray; j++) {
+                                if (caseCheckHitName(name2, mp->hitObjRideArray[j]) != 0) {
+                                    entry->flags |= 0x10;
+                                    break;
+                                }
                             }
                         }
                     }
@@ -543,8 +605,8 @@ void caseMain(void) {
         }
     }
 
-    for (i = 0; i < casedrv_wp->n; i++) {
-        entry = &casedrv_wp->entries[i];
+    entry = casedrv_wp->entries;
+    for (i = 0; i < casedrv_wp->n; i++, entry++) {
         if ((entry->flags & 1) && (entry->flags & 0x10)) {
             if (!evtCheckID(entry->evtId)) {
                 entry->evtId = 0;
@@ -557,6 +619,8 @@ void caseMain(void) {
             }
             entry->flags &= ~0x10;
         }
+    }
+    }
     }
 }
 

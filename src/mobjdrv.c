@@ -260,13 +260,14 @@ u8 * mobjRunEvent(MobjEntry * mop, void * script) {
 }
 
 void func_8002a0bc(s32 a, MobjEntry * mop) {
-    MobjColor col = ((MobjColor (*)(s32))animPoseGetMaterialEvtColor)(mop->animPoseId);
-    u8 c1 = mop->col1;
-    u8 c2 = mop->col2;
-    u8 c3 = mop->col3;
+    MobjEntry * entry = mop;
+    MobjColor col = ((MobjColor (*)(s32))animPoseGetMaterialEvtColor)(entry->animPoseId);
+    u8 c1 = entry->col1;
+    u8 c2 = entry->col2;
+    u8 c3 = entry->col3;
     switch ((s32)dispGetCurWork()[1]) {
         case 4:
-            func_8002d9bc(a, mop, col, c1, c2, c3);
+            func_8002d9bc(a, entry, col, c1, c2, c3);
             break;
     }
 }
@@ -394,18 +395,16 @@ void func_8002a258(s32 a, MobjEntry * mop) {
 }
 
 void mobjDelete(const char * name) {
-    MobjEntry * mop;
     s32 i;
     s32 n = lbl_805adf10->num;
-    mop = lbl_805adf10->entries;
+    MobjEntry * mop = lbl_805adf10->entries;
     for (i = 0; i < n; i++, mop++) {
         if ((mop->flags & 1U) && strcmp(mop->name, name) == 0) {
-            s32 j;
-            for (j = 0; j < 3; j++) {
-                if (mop->hits[j].hit != NULL) {
-                    marioResetHitObj(mop->hits[j].name);
-                    hitDelete(mop->hits[j].name);
-                    mop->hits[j].hit = NULL;
+            for (i = 0; i < 3; i++) {
+                if (mop->hits[i].hit != NULL) {
+                    marioResetHitObj(mop->hits[i].name);
+                    hitDelete(mop->hits[i].name);
+                    mop->hits[i].hit = NULL;
                 }
             }
             animPoseRelease(mop->animPoseId);
@@ -835,25 +834,27 @@ void func_8002d9bc(s32 camId, MobjEntry *mobjEntry, MobjColor col, u8 c1, u8 c2,
     }
 
     if (*(s32 *)(cam + 0x158) != 1) {
+        void **dlTbl = (void **)(tbl + 0x2280);
+        u8 *szTbl = tbl + 0x2298;
         s32 pass;
-        {
-            void **dlTbl = (void **)(tbl + 0x2280);
-            u8 *szTbl = tbl + 0x2298;
-            for (pass = 0; pass < 2; pass++) {
-                u32 i;
-                u8 *szPtr;
-                GXSetCullMode(pass == 0 ? 1 : 2);
-                szPtr = szTbl;
-                for (i = 0; i < 6; i++, szPtr++) {
-                    if (*(u16 *)(mobj + 0x25a) & (1 << i)) {
-                        GXCallDisplayList(dlTbl[i], (u32)(*szPtr) << 5);
-                    }
+        for (pass = 0; pass < 2; pass++) {
+            u32 i;
+            if (pass == 0) {
+                GXSetCullMode(1);
+            } else {
+                GXSetCullMode(2);
+            }
+            for (i = 0; i < 6; i++) {
+                if (*(u16 *)(mobj + 0x25a) & (1 << i)) {
+                    GXCallDisplayList(dlTbl[i], (u32)szTbl[i] << 5);
                 }
             }
         }
     } else {
+        void **dlTbl = (void **)(tbl + 0x2280);
+        u8 *szTbl = tbl + 0x2298;
         GXSetCullMode(2);
-        GXCallDisplayList(((void **)(tbl + 0x2280))[3], (u32)(tbl + 0x2298)[3] << 5);
+        GXCallDisplayList(dlTbl[3], (u32)szTbl[3] << 5);
     }
 }
 
@@ -1160,8 +1161,7 @@ s32 mobjEntry(const char *name, const char *animName) {
         __assert2(lbl_80323cd0 + 0x6c, 0x62c, lbl_80323cd0 + 0x76, lbl_80323cd0 + 0x7d,
                   name != NULL ? name : lbl_80323cd0 + 0x8d);
     }
-    p = *(u8 **)((u8 *)lbl_805adf10 + 4);
-    for (i = 0; i < n; i++, p += 0x2a8) {
+    for (i = 0, p = *(u8 **)((u8 *)lbl_805adf10 + 4); i < n; i++, p += 0x2a8) {
         if (!(*(u32 *)p & 1U)) {
             break;
         }
@@ -1215,12 +1215,13 @@ void func_8002e278(void) {
     s32 outIdx = 0;
     for (; i < *(s32 *)lbl_805adf10; i++, p += 0x2a8) {
         if ((*(u32 *)p & 1U) && (*(u32 *)p & 0x00008000U)) {
-            Vec3 minV = {10000.0f, 10000.0f, 10000.0f};
-            Vec3 maxV = {-10000.0f, -10000.0f, -10000.0f};
+            Vec3 minV;
+            Vec3 maxV;
+            minV = (Vec3){10000.0f, 10000.0f, 10000.0f};
+            maxV = (Vec3){-10000.0f, -10000.0f, -10000.0f};
             u8 *q = *(u8 **)((u8 *)lbl_805adf10 + 4);
             s32 j;
-            s32 n = *(s32 *)lbl_805adf10;
-            for (j = 0; j < n; j++, q += 0x2a8) {
+            for (j = 0; j < *(s32 *)lbl_805adf10; j++, q += 0x2a8) {
                 if ((*(u32 *)q & 1U) && (*(u32 *)q & 0x00008000U) && *(u16 *)(q + 0x2a4) == i) {
                     if (minV.x > *(f32 *)(q + 0x18)) minV.x = *(f32 *)(q + 0x18);
                     if (minV.y > *(f32 *)(q + 0x1c)) minV.y = *(f32 *)(q + 0x1c);

@@ -693,7 +693,20 @@ extern void animPoseDrawMtx(s32 id, void *mtx, s32 xlu, f32 rotY, f32 scale);
 
 void func_800f97f0(s32 camId, u8 *mobj);
 void func_800f97f0(s32 camId, u8 *mobj) {
-    u8 *work = *(u8 **)(mobj + 0x230);
+    typedef struct { f32 x, y, z; } Vec3;
+    typedef struct {
+        s32 unk0;
+        f32 speed;
+        f32 angle;
+        s32 numFire;
+        s32 poseId[16];
+        Vec3 pos[16];
+        u8 flag[16];
+        u8 axis[16];
+        f32 rot[16];
+        s32 effId;
+    } FireWork;
+    FireWork *work = *(FireWork **)(mobj + 0x230);
     f32 baseMtx[3][4];
     f32 rotMtx[3][4];
     f32 itemMtx[3][4];
@@ -702,44 +715,40 @@ void func_800f97f0(s32 camId, u8 *mobj) {
     (void)camId;
 
     PSMTXTrans(baseMtx, *(f32 *)(mobj + 0x18), 12.5f + *(f32 *)(mobj + 0x1c), *(f32 *)(mobj + 0x20));
-    PSMTXRotRad(rotMtx, 'z', 0.01745329238474369f * *(f32 *)(work + 8));
+    PSMTXRotRad(rotMtx, 'z', 0.01745329238474369f * work->angle);
     PSMTXConcat(baseMtx, rotMtx, baseMtx);
 
-    for (i = 0; i < *(s32 *)(work + 0xc); i++) {
+    for (i = 0; i < work->numFire; i++) {
         PSMTXTrans(itemMtx, 0.0f, 18.0f * (f32)i, 25.0f + (f32)i);
         PSMTXConcat(baseMtx, itemMtx, itemMtx);
-        if (*(u8 *)(work + 0x120 + i) != 0) {
-            PSMTXRotRad(tmpMtx, 'x', 0.01745329238474369f * *(f32 *)(work + 0x130 + i * 4));
+        if (work->axis[i] != 0) {
+            PSMTXRotRad(tmpMtx, 'x', 0.01745329238474369f * work->rot[i]);
             PSMTXConcat(itemMtx, tmpMtx, itemMtx);
         } else {
-            PSMTXRotRad(tmpMtx, 'y', 0.01745329238474369f * *(f32 *)(work + 0x130 + i * 4));
+            PSMTXRotRad(tmpMtx, 'y', 0.01745329238474369f * work->rot[i]);
             PSMTXConcat(itemMtx, tmpMtx, itemMtx);
         }
         PSMTXRotRad(tmpMtx, 'z', 0.01745329238474369f * (f32)(*(u32 *)(gp + 0x14) * 10U));
         PSMTXConcat(itemMtx, tmpMtx, itemMtx);
 
-        animPoseMain(*(s32 *)(work + 0x10 + i * 4));
-        animPoseDrawMtx(*(s32 *)(work + 0x10 + i * 4), itemMtx, 1, 0.0f, 2.0f);
-        animPoseDrawMtx(*(s32 *)(work + 0x10 + i * 4), itemMtx, 2, 0.0f, 2.0f);
-        animPoseDrawMtx(*(s32 *)(work + 0x10 + i * 4), itemMtx, 3, 0.0f, 2.0f);
+        animPoseMain(work->poseId[i]);
+        animPoseDrawMtx(work->poseId[i], itemMtx, 1, 0.0f, 2.0f);
+        animPoseDrawMtx(work->poseId[i], itemMtx, 2, 0.0f, 2.0f);
+        animPoseDrawMtx(work->poseId[i], itemMtx, 3, 0.0f, 2.0f);
 
-        *(f32 *)(work + 0x50 + i * 12) = itemMtx[0][3];
-        *(f32 *)(work + 0x54 + i * 12) = itemMtx[1][3];
-        *(f32 *)(work + 0x58 + i * 12) = itemMtx[2][3];
+        work->pos[i].x = itemMtx[0][3];
+        work->pos[i].y = itemMtx[1][3];
+        work->pos[i].z = itemMtx[2][3];
 
-        if (*(u8 *)(work + 0x110 + i) != 0) {
-            *(f32 *)(work + 0x130 + i * 4) += 5.0f;
-            if (*(f32 *)(work + 0x130 + i * 4) >= 120.0f) {
-                s32 next = i + 1;
-                if (next >= *(s32 *)(work + 0xc)) {
-                    next = 0;
-                }
-                *(u8 *)(work + 0x110 + next) = 1;
+        if (work->flag[i] != 0) {
+            work->rot[i] += 5.0f;
+            if (work->rot[i] >= 120.0f) {
+                work->flag[(i + 1 < work->numFire) ? (i + 1) : 0] = 1;
             }
-            if (*(f32 *)(work + 0x130 + i * 4) >= 360.0f) {
-                *(f32 *)(work + 0x130 + i * 4) = 0.0f;
-                *(u8 *)(work + 0x110 + i) = 0;
-                *(u8 *)(work + 0x120 + i) = (*(u8 *)(work + 0x120 + i) != 1);
+            if (work->rot[i] >= 360.0f) {
+                work->rot[i] = 0.0f;
+                work->flag[i] = 0;
+                work->axis[i] = (u8)(1 - work->axis[i] != 0);
             }
         }
     }
@@ -877,33 +886,42 @@ s32 evt_mobj_fire_block(u8 *evt, s32 isFirstCall) {
     f32 speed = evtGetFloat(evt, args[6]);
     s32 a7 = evtGetValue(evt, args[7]);
     s32 flagArg = args[8];
+    typedef struct {
+        s32 unk0;
+        f32 speed;
+        f32 angle;
+        s32 numFire;
+        s32 poseId[16];
+        EmVec3 pos[16];
+        u8 flag[16];
+        u8 axis[16];
+        f32 rot[16];
+        s32 effId;
+    } FireWork;
     u8 *mobj;
-    u8 *work;
+    FireWork *work;
     s32 i;
     (void)isFirstCall;
 
-    if (animGroupBaseAsync("e_fire_block", 0, 0) == 0) {
+    if (animGroupBaseAsync(lbl_803303e0 + 0x551, 0, 0) == 0) {
         return 0;
     }
-    if (animGroupBaseAsync("e_fire_ber", 0, 0) == 0) {
+    if (animGroupBaseAsync(lbl_803303e0 + 0x55e, 0, 0) == 0) {
         return 0;
     }
 
-    mobjEntry(name, "e_fire_block");
+    mobjEntry(name, lbl_803303e0 + 0x551);
     mobj = (u8 *)mobjNameToPtr(name);
-    *(u32 *)(mobj + 0) |= 0x00010006;
-    {
-        EmVec3 pos = {x, y, z};
-        EmVec3 scale = {0.2f, 0.2f, 0.2f};
-        *(EmVec3 *)(mobj + 0x18) = pos;
-        *(EmVec3 *)(mobj + 0x24) = scale;
-    }
+    *(u32 *)(mobj + 0) |= 0x6;
+    *(u32 *)(mobj + 0) |= 0x00010000;
+    *(EmVec3 *)(mobj + 0x18) = (EmVec3){x, y, z};
+    *(EmVec3 *)(mobj + 0x24) = (EmVec3){0.2f, 0.2f, 0.2f};
     *(void (**)(u8 *))(mobj + 0x240) = (void (*)(u8 *))mobj_fire_block;
     *(s32 *)(mobj + 0x244) = a7;
     *(s32 *)(mobj + 0x248) = 0;
     *(s32 *)(mobj + 0x254) = flagArg;
     *(s32 *)(mobj + 0x24c) = 0;
-    animPoseSetAnim(*(s32 *)(mobj + 0x48), "fire_block_Z_1", 1);
+    animPoseSetAnim(*(s32 *)(mobj + 0x48), lbl_803303e0 + 0x569, 1);
 
     if (evtGetValue(evt, flagArg) != 0) {
         *(s32 *)(mobj + 0x24c) = 99;
@@ -912,40 +930,40 @@ s32 evt_mobj_fire_block(u8 *evt, s32 isFirstCall) {
         speed = 1.0f;
     }
 
-    work = (u8 *)__memAlloc(1, 0x174);
-    *(u8 **)(mobj + 0x230) = work;
+    work = (FireWork *)__memAlloc(1, 0x174);
+    *(FireWork **)(mobj + 0x230) = work;
     memset(work, 0, 0x174);
     if (numFire >= 16) {
-        __assert2("evt_mobj.c", 0x1236, "numFire < 16", "\x89\xce\x82\xcc\x8b\xca\x82\xa8\x82\xa8\x82\xb7\x82\xac");
+        __assert2(lbl_803303e0 + 0x7b, 0x1236, lbl_803303e0 + 0x578, lbl_803303e0 + 0x585);
     }
-    *(s32 *)(work + 0xc) = numFire;
-    *(s32 *)(work + 0) = 0;
+    work->numFire = numFire;
+    work->unk0 = 0;
     if (angle == -1.0f) {
-        *(f32 *)(work + 8) = (f32)(rand() % 360);
+        work->angle = (f32)(rand() % 360);
     } else {
-        *(f32 *)(work + 8) = angle;
+        work->angle = angle;
     }
-    *(f32 *)(work + 4) = speed;
+    work->speed = speed;
 
     for (i = 0; i < numFire; i++) {
-        s32 poseId = animPoseEntry("e_fire_ber", 0);
-        *(s32 *)(work + 0x10 + i * 4) = poseId;
-        animPoseSetAnim(poseId, "fire_ber_Z_1", 1);
+        s32 poseId = animPoseEntry(lbl_803303e0 + 0x55e, 0);
+        work->poseId[i] = poseId;
+        animPoseSetAnim(poseId, lbl_803303e0 + 0x594, 1);
         if (i == 0) {
-            work[0x110 + i] = 1;
+            work->flag[i] = 1;
         } else {
-            work[0x110 + i] = 0;
+            work->flag[i] = 0;
         }
-        animPoseSetMaterialLightFlagOn(*(s32 *)(work + 0x10 + i * 4), 1);
+        animPoseSetMaterialLightFlagOn(work->poseId[i], 1);
         {
             EmVec3 initPos = {0.0f, -10000.0f, 0.0f};
-            *(EmVec3 *)(work + 0x50 + i * 0xc) = initPos;
+            work->pos[i] = initPos;
         }
-        *(f32 *)(work + 0x130 + i * 4) = 0.0f;
-        work[0x120 + i] = 0;
+        work->rot[i] = 0.0f;
+        work->axis[i] = 0;
     }
 
-    *(s32 *)(work + 0x170) = func_8005fc64("map_fireBar", "A");
+    work->effId = func_8005fc64(lbl_803303e0 + 0x5a1, lbl_803303e0 + 0x5ad);
     return 2;
 }
 
@@ -1196,14 +1214,20 @@ s32 mobj_fire_block(u8 *mobj) {
 
     mp = marioGetPtr();
     if (spmarioGetSystemLevel() == 0 && mp != NULL && func_8012b090() && marioChkKey() && marioCtrlOnChk() && !func_80158930()) {
+        typedef struct {
+            u8 pad0[0xc];
+            s32 numFire;
+            u8 pad10[0x40];
+            EmVec3 pos[16];
+        } FireWork;
+        FireWork *fw = (FireWork *)work;
         s32 i;
-        for (i = 1; i < *(s32 *)(work + 0xc); i++) {
+        for (i = 1; i < fw->numFire; i++) {
             s32 j;
             for (j = 0; j < 3; j++) {
-                f32 dx = *(f32 *)(work + 0x50 + i * 0xc) - *(f32 *)(mp + 0x5c);
-                f32 h = func_801318bc() * 0.5f;
-                f32 dz = *(f32 *)(work + 0x58 + i * 0xc) - *(f32 *)(mp + 0x64);
-                f32 dy = *(f32 *)(work + 0x54 + i * 0xc) - (*(f32 *)(mp + 0x60) + (f32)j * h);
+                f32 dx = fw->pos[i].x - *(f32 *)(mp + 0x5c);
+                f32 dy = fw->pos[i].y - (*(f32 *)(mp + 0x60) + (f32)j * (func_801318bc() / 2.0f));
+                f32 dz = fw->pos[i].z - *(f32 *)(mp + 0x64);
                 f32 dist;
                 if (camCheck3d(*(s32 *)(mp + 0x120)) == 0) {
                     dist = (f32)sqrt(dx * dx + dy * dy);
@@ -1211,7 +1235,7 @@ s32 mobj_fire_block(u8 *mobj) {
                     dist = (f32)sqrt(dx * dx + dy * dy + dz * dz);
                 }
                 if (dist < 10.0f) {
-                    marioTakeDamage(work + 0x50 + i * 0xc, 0, 1);
+                    marioTakeDamage(&fw->pos[i], 0, 1);
                     goto done;
                 }
             }
@@ -1552,10 +1576,9 @@ s32 func_800f7d7c(u8 *mobj) {
                 mp = (u8 *)marioGetPtr();
                 if (*(void **)(mp + 0x1c4) != NULL) {
                     for (i = 0; i < 3; i++) {
-                        void *h = *(void **)((u8 *)((u8 *)mobj + i * 0x88) + 0x5c);
-                        if (h != NULL) {
-                            const char *n = hitGetName(h);
-                            if (strcmp(hitGetName(*(void **)(mp + 0x1c4)), n) == 0) {
+                        void **hp = (void **)(mobj + i * 0x88 + 0x5c);
+                        if (*hp != NULL) {
+                            if (strcmp(hitGetName(*(void **)(mp + 0x1c4)), hitGetName(*hp)) == 0) {
                                 break;
                             }
                         }
@@ -1623,8 +1646,8 @@ s32 func_800f7d7c(u8 *mobj) {
                         swCoinSet(*(s32 *)(mobj + 0x238));
                     }
                 }
-                *(s32 *)(mobj + 0x24c) = 0;
                 *(u32 *)mobj &= ~8U;
+                *(s32 *)(mobj + 0x24c) = 0;
             }
             break;
     }
@@ -2422,13 +2445,15 @@ s32 evt_mobj_thako(u8 * evt, s32 isFirstCall) {
     void * script2 = (void *)evtGetValue(evt, args[6]);
     void * work = (void *)evtGetValue(evt, args[7]);
     s32 flag = args[8];
-    const char * models[4] = { "MOBJ_thako", "MOBJ_big_thako", "MOBJ_gw_ta", "MOBJ_gw_ta_big" };
-    const char * model = models[type];
     u8 * mp;
+    const char * models[4] = { "MOBJ_thako", "MOBJ_big_thako", "MOBJ_gw_ta", "MOBJ_gw_ta_big" };
+    const char * model;
     (void)isFirstCall;
 
+    model = models[type];
     if (strncmp((const char *)gp + 0x44, lbl_803303e0 + 0x15c, 3) == 0) {
-        model = models[type + 2];
+        type += 2;
+        model = models[type];
     }
 
     if (!animGroupBaseAsync(model, 0, 0)) {
@@ -2443,7 +2468,8 @@ s32 evt_mobj_thako(u8 * evt, s32 isFirstCall) {
     *(void **)(mp + 0x244) = script1;
     *(void **)(mp + 0x248) = script2;
     *(void **)(mp + 0x230) = work;
-    *(u32 *)(mp + 0) |= 0x00400046U;
+    *(u32 *)(mp + 0) |= 0x46U;
+    *(u32 *)(mp + 0) |= 0x00400000U;
     *(s32 *)(mp + 0x254) = flag;
     *(s32 *)(mp + 0x24c) = 0;
     mobjCalcMtx(mp);

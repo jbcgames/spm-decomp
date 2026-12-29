@@ -224,10 +224,11 @@ void iconMain(void) {
 
 s32 iconNumberDispGx(Mtx34 mtx, s32 num, s32 maxDigits, s32 mode, const GXColor *col, u32 flags);
 s32 iconNumberDispGx(Mtx34 mtx, s32 num, s32 maxDigits, s32 mode, const GXColor *col, u32 flags) {
-    s32 isLarge = (mode & 1) == 0;
-    f32 width = isLarge ? 20.0f : 16.0f;
+    s32 isSmall = mode & 1;
+    f32 width = !isSmall ? 20.0f : 16.0f;
     s32 totalWidth = 0;
     s32 digits[8];
+    s32 n;
     s32 d8;
     s32 count;
     f32 step;
@@ -235,24 +236,24 @@ s32 iconNumberDispGx(Mtx34 mtx, s32 num, s32 maxDigits, s32 mode, const GXColor 
     if (maxDigits > 8) {
         __assert2("%s/wicon.tpl" + 0x1a, 0x470, "%s/wicon.tpl" + 0xb9, "%s/wicon.tpl" + 0xc3);
     }
-    step = width * 1.2000000476837158f;
+    step = width; step *= 1.2f;
     d8 = num / 100000000;
-    num %= 100000000;
-    digits[7] = num / 10000000;
-    num %= 10000000;
-    digits[6] = num / 1000000;
-    num %= 1000000;
-    digits[5] = num / 100000;
-    num %= 100000;
-    digits[4] = num / 10000;
-    num %= 10000;
-    digits[3] = num / 1000;
-    num %= 1000;
-    digits[2] = num / 100;
-    num %= 100;
-    digits[1] = num / 10;
-    num %= 10;
-    digits[0] = num;
+    n = num % 100000000;
+    digits[7] = n / 10000000;
+    n %= 10000000;
+    digits[6] = n / 1000000;
+    n %= 1000000;
+    digits[5] = n / 100000;
+    n %= 100000;
+    digits[4] = n / 10000;
+    n %= 10000;
+    digits[3] = n / 1000;
+    n %= 1000;
+    digits[2] = n / 100;
+    n %= 100;
+    digits[1] = n / 10;
+    n %= 10;
+    digits[0] = n;
 
     if (mode & 2U) {
         count = 8;
@@ -279,30 +280,20 @@ s32 iconNumberDispGx(Mtx34 mtx, s32 num, s32 maxDigits, s32 mode, const GXColor 
         count = maxDigits;
     }
     if (!(mode & 8)) {
-        i = 0;
-        if (count > 0) {
-            for (; i < count; i++) {
-                Mtx34 m;
-                GXColor c;
-                ((void (*)(Mtx34, f32, f32, f32))PSMTXTrans)(m, (f32)(-i) * step, 0.0f, 0.0f);
-                ((void (*)(Mtx34, Mtx34, Mtx34))PSMTXConcat)(mtx, m, m);
-                c = *col;
-                iconDispGxCol(m, flags | (!(mode & 4) ? 0x10 : 0), isLarge ? lbl_80408e60[digits[i]] : lbl_80408e74[digits[i]], &c);
-                totalWidth = (s32)((f32)totalWidth + step);
-            }
+        for (i = 0; i < count; i++) {
+            Mtx34 m;
+            ((void (*)(Mtx34, f32, f32, f32))PSMTXTrans)(m, (f32)(-i) * step, 0.0f, 0.0f);
+            ((void (*)(Mtx34, Mtx34, Mtx34))PSMTXConcat)(mtx, m, m);
+            ((void (*)(Mtx34, u32, u16, GXColor))iconDispGxCol)(m, flags | (!(mode & 4) ? 0x10 : 0), !isSmall ? lbl_80408e60[digits[i]] : lbl_80408e74[digits[i]], *col);
+            totalWidth += step;
         }
     } else {
-        i = 0;
-        if (count > 0) {
-            for (; i < count; i++) {
-                Mtx34 m;
-                GXColor c;
-                ((void (*)(Mtx34, f32, f32, f32))PSMTXTrans)(m, (f32)i * step, 0.0f, 0.0f);
-                ((void (*)(Mtx34, Mtx34, Mtx34))PSMTXConcat)(mtx, m, m);
-                c = *col;
-                iconDispGxCol(m, flags | (!(mode & 4) ? 0x10 : 0), isLarge ? lbl_80408e60[digits[count - 1 - i]] : lbl_80408e74[digits[count - 1 - i]], &c);
-                totalWidth = (s32)((f32)totalWidth + step);
-            }
+        for (i = 0; i < count; i++) {
+            Mtx34 m;
+            ((void (*)(Mtx34, f32, f32, f32))PSMTXTrans)(m, (f32)i * step, 0.0f, 0.0f);
+            ((void (*)(Mtx34, Mtx34, Mtx34))PSMTXConcat)(mtx, m, m);
+            ((void (*)(Mtx34, u32, u16, GXColor))iconDispGxCol)(m, flags | (!(mode & 4) ? 0x10 : 0), !isSmall ? lbl_80408e60[digits[count - 1 - i]] : lbl_80408e74[digits[count - 1 - i]], *col);
+            totalWidth += step;
         }
     }
     return totalWidth;
@@ -829,23 +820,12 @@ void iconGX(Mtx34 mtx, IconEntry * entry) {
     Vec3 pos;
     f32 x, negH, w, h;
     s32 stage;
-    f32 sy, sx;
 
     pos.x = mtx[0][3];
     pos.y = mtx[1][3];
     pos.z = mtx[2][3];
 
-    if (entry->flags & 8) {
-        sy = -1.0f;
-    } else {
-        sy = 1.0f;
-    }
-    if (entry->flags & 4) {
-        sx = -1.0f;
-    } else {
-        sx = 1.0f;
-    }
-    ((void (*)(Mtx34, f32, f32, f32))PSMTXScale)(scaleMtx, sx, sy, 1.0f);
+    ((void (*)(Mtx34, f32, f32, f32))PSMTXScale)(scaleMtx, (entry->flags & 4) ? -1.0f : 1.0f, (entry->flags & 8) ? -1.0f : 1.0f, 1.0f);
     ((void (*)(Mtx34, Mtx34, Mtx34))PSMTXConcat)(mtx, scaleMtx, drawMtx);
 
     if (camGetCurPtr() != camGetPtr(11) && camGetCurPtr() != camGetPtr(4) && (entry->flags & 0x10)) {
@@ -878,10 +858,7 @@ void iconGX(Mtx34 mtx, IconEntry * entry) {
         mapSetMaterialLight(4, pos);
     } else {
         ((void (*)(u8))GXSetNumChans)(1);
-        {
-            GXColor white = { 255, 255, 255, 255 };
-            ((void (*)(s32, GXColor))GXSetChanMatColor)(4, white);
-        }
+        ((void (*)(s32, GXColor))GXSetChanMatColor)(4, (GXColor){ 255, 255, 255, 255 });
         GXSetChanCtrl(4, 0, 0, 1, 0, 0, 2);
     }
 
@@ -889,7 +866,7 @@ void iconGX(Mtx34 mtx, IconEntry * entry) {
     ((void (*)(s32, s32, s32, s32))GXSetTevOrder)(0, 0, 0, 4);
     ((void (*)(s32, s32, s32))GXSetTevSwapMode)(0, 0, 0);
 
-    if (!(entry->flags & 0x10) && 0.0f != entry->rotation.y) {
+    if (!(entry->flags & 0x10) && entry->rotation.y != 0.0f) {
         f32 rot = entry->rotation.y;
         GXColor col = entry->colour;
         u8 shade;
@@ -959,8 +936,7 @@ void iconGX(Mtx34 mtx, IconEntry * entry) {
     if (!(entry->flags & 0x10) && !(entry->flags & 0x300) && !(entry->flags & 0x20)) {
         mapSetMaterialFog();
     } else {
-        GXColor fogCol = { 255, 255, 255, 255 };
-        ((void (*)(s32, f32, f32, f32, f32, GXColor))GXSetFog)(0, 0.0f, 0.0f, 0.0f, 0.0f, fogCol);
+        ((void (*)(s32, f32, f32, f32, f32, GXColor))GXSetFog)(0, 0.0f, 0.0f, 0.0f, 0.0f, (GXColor){ 255, 255, 255, 255 });
     }
 
     if (entry->colour.a < 255 || (entry->flags & 0x10)) {
@@ -1020,33 +996,35 @@ void iconGX(Mtx34 mtx, IconEntry * entry) {
             { { 85, 228, 239, 255 }, { 255, 217, 232, 255 } },
         };
         u32 idx = (entry->flags >> 16) & 0xf;
+        GXColor * c0 = &grad[idx][0];
+        GXColor * c1 = &grad[idx][1];
         if (entry->flags & 0x4000) {
             ((void (*)(u8, u8, u16))GXBegin)(0x80, 0, 4);
             ICON_GX_POS3F(-w / 2.0f, -negH / 2.0f, 0.0f);
-            ICON_GX_CLR4U8(grad[idx][0].r, grad[idx][0].g, grad[idx][0].b, grad[idx][0].a);
+            ICON_GX_CLR4U8(c0->r, c0->g, c0->b, c0->a);
             ICON_GX_TEX2F(0.0f, 0.0f);
             ICON_GX_POS3F(w / 2.0f, -negH / 2.0f, 0.0f);
-            ICON_GX_CLR4U8(grad[idx][0].r, grad[idx][0].g, grad[idx][0].b, grad[idx][0].a);
+            ICON_GX_CLR4U8(c0->r, c0->g, c0->b, c0->a);
             ICON_GX_TEX2F(1.0f, 0.0f);
             ICON_GX_POS3F(w / 2.0f, negH / 2.0f, 0.0f);
-            ICON_GX_CLR4U8(grad[idx][1].r, grad[idx][1].g, grad[idx][1].b, grad[idx][1].a);
+            ICON_GX_CLR4U8(c1->r, c1->g, c1->b, c1->a);
             ICON_GX_TEX2F(1.0f, 1.0f);
             ICON_GX_POS3F(-w / 2.0f, negH / 2.0f, 0.0f);
-            ICON_GX_CLR4U8(grad[idx][1].r, grad[idx][1].g, grad[idx][1].b, grad[idx][1].a);
+            ICON_GX_CLR4U8(c1->r, c1->g, c1->b, c1->a);
             ICON_GX_TEX2F(0.0f, 1.0f);
         } else {
             ((void (*)(u8, u8, u16))GXBegin)(0x80, 0, 4);
             ICON_GX_POS3F(x, h, 0.0f);
-            ICON_GX_CLR4U8(grad[idx][0].r, grad[idx][0].g, grad[idx][0].b, grad[idx][0].a);
+            ICON_GX_CLR4U8(c0->r, c0->g, c0->b, c0->a);
             ICON_GX_TEX2F(0.0f, 0.0f);
             ICON_GX_POS3F(x + w, h, 0.0f);
-            ICON_GX_CLR4U8(grad[idx][0].r, grad[idx][0].g, grad[idx][0].b, grad[idx][0].a);
+            ICON_GX_CLR4U8(c0->r, c0->g, c0->b, c0->a);
             ICON_GX_TEX2F(1.0f, 0.0f);
             ICON_GX_POS3F(x + w, h + negH, 0.0f);
-            ICON_GX_CLR4U8(grad[idx][1].r, grad[idx][1].g, grad[idx][1].b, grad[idx][1].a);
+            ICON_GX_CLR4U8(c1->r, c1->g, c1->b, c1->a);
             ICON_GX_TEX2F(1.0f, 1.0f);
             ICON_GX_POS3F(x, h + negH, 0.0f);
-            ICON_GX_CLR4U8(grad[idx][1].r, grad[idx][1].g, grad[idx][1].b, grad[idx][1].a);
+            ICON_GX_CLR4U8(c1->r, c1->g, c1->b, c1->a);
             ICON_GX_TEX2F(0.0f, 1.0f);
         }
     }

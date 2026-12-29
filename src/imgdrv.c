@@ -64,7 +64,7 @@ extern void PSMTXIdentity(f32 m[3][4]);
 extern void PSMTXMultVec(f32 m[3][4], const ImgVec3 *src, ImgVec3 *dst);
 extern void GXSetBlendMode(s32 type, s32 src, s32 dst, s32 op);
 extern void mapSetMaterialLight(s32 a, ImgVec3 v);
-extern void mapSetMaterialLastStageBlend(s32 flags, s32 a, ImgColor *c1, ImgColor *c2, s32 b, s32 c, s32 d);
+extern void mapSetMaterialLastStageBlend(s32 flags, s32 a, ImgColor c1, ImgColor c2, s32 b, s32 c, s32 d);
 extern void mapSetMaterialTev(s32 a, s32 b, s32 flags, s32 c, f32 m[3][4], s32 d);
 extern u8 *camGetCurPtr(void);
 extern void GXLoadPosMtxImm(f32 m[3][4], u32 id);
@@ -443,9 +443,7 @@ void func_8007634c(s32 camId, void *param) {
         mapSetMaterialLight(0, pos);
     }
     {
-        ImgColor c1 = { 0xff, 0xff, 0xff, 0xff };
-        ImgColor c2 = { 0xff, 0xff, 0xff, 0xff };
-        mapSetMaterialLastStageBlend(matFlags, 0, &c1, &c2, 0xff, 0, 0);
+        mapSetMaterialLastStageBlend(matFlags, 0, (ImgColor){ 0xff, 0xff, 0xff, 0xff }, (ImgColor){ 0xff, 0xff, 0xff, 0xff }, 0xff, 0, 0);
     }
     mapSetMaterialTev(0, 0, matFlags, 0, mtx58, 0);
     PSMTXConcat((f32 (*)[4])(camGetCurPtr() + 0x54), mtx58, mtx28);
@@ -808,7 +806,7 @@ void func_80075554(s32 camId, void *param) {
         f32 mag;
         PSVECSubtract(camGetPtr(5) + 0x15c, (u8 *)e + 0xf0, &diff);
         {
-            typedef struct { u32 a, b, c; } U32Vec3;
+            typedef struct { u32 d[3]; } U32Vec3;
             *(U32Vec3 *)&dir = *(U32Vec3 *)(camGetPtr(5) + 0x74);
         }
         PSVECNormalize(&dir, &dir);

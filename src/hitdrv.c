@@ -367,14 +367,14 @@ void hitBindMapObj(const char *hitName, const char *mapObjName) {
 }
 
 
-extern void * hitCheckVecFilter(void * check, void * filter);
+extern void * hitCheckVecFilter(u8 * chk, s32 (*filter)(u8 *, u8 *));
 extern s32 func_8006e400(u8 * check, u8 * poly);
 extern void mapCalcAnimMatrix(void * dst, void * src, void * anm, void * data);
 extern s32 hitCalcVtxPosition(u8 * obj);
 
-void * hitCheckFilter(void * filter, f32 * outX, f32 * outY, f32 * outZ, f32 * outDist, f32 * outNx, f32 * outNy, f32 * outNz, f64 x, f64 y, f64 z, f64 dx, f64 dy, f64 dz);
+void * hitCheckFilter(void * filter, f32 * outX, f32 * outY, f32 * outZ, f32 * outDist, f32 * outNx, f32 * outNy, f32 * outNz, f32 x, f32 y, f32 z, f32 dx, f32 dy, f32 dz);
 void hitBindUpdate(const char * name);
-void * hitCheckAttr(u32 attr, f32 * outX, f32 * outY, f32 * outZ, f32 * outDist, f32 * outNx, f32 * outNy, f32 * outNz, f64 x, f64 y, f64 z, f64 dx, f64 dy, f64 dz);
+void * hitCheckAttr(u32 attr, f32 * outX, f32 * outY, f32 * outZ, f32 * outDist, f32 * outNx, f32 * outNy, f32 * outNz, f32 x, f32 y, f32 z, f32 dx, f32 dy, f32 dz);
 s32 func_8006ef1c(u8 * check, u8 * obj);
 void hitMain(void);
 void hitReCalcMatrix2(u8 * obj, const void * parentMtx, s32 force);
@@ -392,31 +392,24 @@ typedef struct HitCheckWork {
     void * hitObj;   /* 0x44 */
 } HitCheckWork;
 
-void * hitCheckFilter(void * filter, f32 * outX, f32 * outY, f32 * outZ, f32 * outDist, f32 * outNx, f32 * outNy, f32 * outNz, f64 x, f64 y, f64 z, f64 dx, f64 dy, f64 dz) {
-    HitCheckWork check;
-    Vec3 start;
-    Vec3 dir;
+void * hitCheckFilter(void * filter, f32 * outX, f32 * outY, f32 * outZ, f32 * outDist, f32 * outNx, f32 * outNy, f32 * outNz, f32 x, f32 y, f32 z, f32 dx, f32 dy, f32 dz) {
+    HitCheckWork temp;
+    HitCheckWork * check = &temp;
     void * ret;
-    start.x = (f32)x;
-    start.y = (f32)y;
-    start.z = (f32)z;
-    check.start = start;
-    dir.x = (f32)dx;
-    dir.y = (f32)dy;
-    dir.z = (f32)dz;
-    check.dir = dir;
-    check.dist = *outDist;
-    ret = hitCheckVecFilter(&check, filter);
+    check->start = (Vec3){x, y, z};
+    check->dir = (Vec3){dx, dy, dz};
+    check->dist = *outDist;
+    ret = hitCheckVecFilter((u8 *)check, (s32 (*)(u8 *, u8 *))filter);
     if (ret == NULL) {
         return NULL;
     }
-    *outDist = check.dist;
-    *outX = check.hitPos.x;
-    *outY = check.hitPos.y;
-    *outZ = check.hitPos.z;
-    *outNx = check.hitNorm.x;
-    *outNy = check.hitNorm.y;
-    *outNz = check.hitNorm.z;
+    *outDist = check->dist;
+    *outX = check->hitPos.x;
+    *outY = check->hitPos.y;
+    *outZ = check->hitPos.z;
+    *outNx = check->hitNorm.x;
+    *outNy = check->hitNorm.y;
+    *outNz = check->hitNorm.z;
     return ret;
 }
 
@@ -449,32 +442,25 @@ void hitBindUpdate(const char * name) {
     }
 }
 
-void * hitCheckAttr(u32 attr, f32 * outX, f32 * outY, f32 * outZ, f32 * outDist, f32 * outNx, f32 * outNy, f32 * outNz, f64 x, f64 y, f64 z, f64 dx, f64 dy, f64 dz) {
-    HitCheckWork check;
-    Vec3 start;
-    Vec3 dir;
+void * hitCheckAttr(u32 attr, f32 * outX, f32 * outY, f32 * outZ, f32 * outDist, f32 * outNx, f32 * outNy, f32 * outNz, f32 x, f32 y, f32 z, f32 dx, f32 dy, f32 dz) {
+    HitCheckWork temp;
+    HitCheckWork * check = &temp;
     void * ret;
-    start.x = (f32)x;
-    start.y = (f32)y;
-    start.z = (f32)z;
-    dir.x = (f32)dx;
-    dir.y = (f32)dy;
-    dir.z = (f32)dz;
-    check.start = start;
-    check.dir = dir;
-    check.attr = attr;
-    check.dist = *outDist;
-    ret = hitCheckVecFilter(&check, (void *)chkFilterAttr);
+    check->start = (Vec3){x, y, z};
+    check->dir = (Vec3){dx, dy, dz};
+    check->dist = *outDist;
+    check->attr = attr;
+    ret = hitCheckVecFilter((u8 *)check, (s32 (*)(u8 *, u8 *))chkFilterAttr);
     if (ret == NULL) {
         return NULL;
     }
-    *outDist = check.dist;
-    *outX = check.hitPos.x;
-    *outY = check.hitPos.y;
-    *outZ = check.hitPos.z;
-    *outNx = check.hitNorm.x;
-    *outNy = check.hitNorm.y;
-    *outNz = check.hitNorm.z;
+    *outDist = check->dist;
+    *outX = check->hitPos.x;
+    *outY = check->hitPos.y;
+    *outZ = check->hitPos.z;
+    *outNx = check->hitNorm.x;
+    *outNy = check->hitNorm.y;
+    *outNz = check->hitNorm.z;
     return ret;
 }
 
@@ -1703,34 +1689,41 @@ u8 *hitCheckVecFilter2(HitCheckVecItem *checks, s32 count, s32 (*filter)(HitChec
 }
 
 
-void *hitCheckVecFilter(void *checkPtr, void *filterPtr) {
-    u8 *chk = (u8 *)checkPtr;
-    s32 (*filter)(u8 *, u8 *) = (s32 (*)(u8 *, u8 *))filterPtr;
-    u8 *bestObj;
-    f32 dx, dy, dz;
-    f32 halfLen, bestDist;
-    Vec3 mid, bestPos, bestNorm, normTmp;
+void *hitCheckVecFilter(u8 *chk, s32 (*filter)(u8 *, u8 *)) {
+    Vec3 bestPos;
+    Vec3 bestNorm;
+    Vec3 normTmp;
+    Vec3 mid;
     u8 *obj;
+    u8 *bestObj;
     s32 i;
+    f32 bestDist;
     u8 *tri;
+    f32 halfLen;
+    f32 sz, sy, sx;
+    f32 dz, dx, dy;
 
     mapGetWork();
     bestObj = NULL;
-    dx = *(f32 *)(chk + 0x18);
     dy = *(f32 *)(chk + 0x1c);
+    dx = *(f32 *)(chk + 0x18);
     dz = *(f32 *)(chk + 0x20);
-    if (dx * dx + dy * dy + dz * dz == 0.0f) {
+    if (!(dx * dx + dy * dy + dz * dz)) {
         return NULL;
     }
 
-    halfLen = *(f32 *)(chk + 0x3c) * 0.5f;
-    mid.x = *(f32 *)(chk + 0xc) + dx * halfLen;
-    mid.y = *(f32 *)(chk + 0x10) + dy * halfLen;
-    mid.z = *(f32 *)(chk + 0x14) + dz * halfLen;
     bestDist = -1.0f;
+    halfLen = *(f32 *)(chk + 0x3c) / 2.0f;
+    sx = dx * halfLen;
+    sy = dy * halfLen;
+    sz = dz * halfLen;
+    mid.x = *(f32 *)(chk + 0xc) + sx;
+    mid.y = *(f32 *)(chk + 0x10) + sy;
+    mid.z = *(f32 *)(chk + 0x14) + sz;
+    obj = lbl_805ae830;
 
-    if (dy == 0.0f) {
-        for (obj = lbl_805ae830; obj != NULL; obj = *(u8 **)(obj + 0x110)) {
+    if (0.0f == dy) {
+        for (; obj != NULL; obj = *(u8 **)(obj + 0x110)) {
             if (filter != NULL && !filter(chk, obj)) {
                 continue;
             }
@@ -1754,7 +1747,7 @@ void *hitCheckVecFilter(void *checkPtr, void *filterPtr) {
                     }
                 }
                 if (func_8006e400(chk, tri)) {
-                    if (bestDist < 0.0f || *(f32 *)(chk + 0x3c) < bestDist) {
+                    if (bestDist < 0.0f || bestDist > *(f32 *)(chk + 0x3c)) {
                         bestObj = obj;
                         bestDist = *(f32 *)(chk + 0x3c);
                         bestPos.x = *(f32 *)(chk + 0x24);
@@ -1767,74 +1760,79 @@ void *hitCheckVecFilter(void *checkPtr, void *filterPtr) {
                 }
             }
         }
-    } else if (dx == 0.0f && dz == 0.0f && dy == -1.0f) {
-        for (obj = lbl_805ae830; obj != NULL; obj = *(u8 **)(obj + 0x110)) {
-            if (filter != NULL && !filter(chk, obj)) {
-                continue;
-            }
-            {
-                f32 ox = mid.x - *(f32 *)(obj + 0xf0);
-                f32 oy = mid.y - *(f32 *)(obj + 0xf4);
-                f32 oz = mid.z - *(f32 *)(obj + 0xf8);
-                if ((f32)sqrt(ox * ox + oy * oy + oz * oz) > halfLen + *(f32 *)(obj + 0xfc)) {
+    } else if (0.0f == dx && 0.0f == dz) {
+        if (-1.0f == dy) {
+            for (; obj != NULL; obj = *(u8 **)(obj + 0x110)) {
+                if (filter != NULL && !filter(chk, obj)) {
                     continue;
                 }
-            }
-            if (*(u8 *)(*(u8 **)(*(u8 **)(obj + 8) + 0x58) + 1) == 1) { *(s32 *)chk = 1; } else { *(s32 *)chk = 0; }
-            tri = *(u8 **)(obj + 0xdc);
-            for (i = 0; i < *(s16 *)(obj + 0xd8); i++, tri += 0x54) {
-                if (*(s32 *)chk != 0 && *(f32 *)(tri + 0x4c) <= 0.0f) {
-                    continue;
+                {
+                    f32 ox = mid.x - *(f32 *)(obj + 0xf0);
+                    f32 oy = mid.y - *(f32 *)(obj + 0xf4);
+                    f32 oz = mid.z - *(f32 *)(obj + 0xf8);
+                    if ((f32)sqrt(ox * ox + oy * oy + oz * oz) > halfLen + *(f32 *)(obj + 0xfc)) {
+                        continue;
+                    }
                 }
-                if (func_8006debc(chk, tri)) {
-                    if (bestDist < 0.0f || *(f32 *)(chk + 0x3c) < bestDist) {
-                        bestObj = obj;
-                        bestDist = *(f32 *)(chk + 0x3c);
-                        bestPos.x = *(f32 *)(chk + 0x24);
-                        bestPos.y = *(f32 *)(chk + 0x28);
-                        bestPos.z = *(f32 *)(chk + 0x2c);
-                        bestNorm.x = *(f32 *)(chk + 0x30);
-                        bestNorm.y = *(f32 *)(chk + 0x34);
-                        bestNorm.z = *(f32 *)(chk + 0x38);
+                if (*(u8 *)(*(u8 **)(*(u8 **)(obj + 8) + 0x58) + 1) == 1) { *(s32 *)chk = 1; } else { *(s32 *)chk = 0; }
+                tri = *(u8 **)(obj + 0xdc);
+                for (i = 0; i < *(s16 *)(obj + 0xd8); i++, tri += 0x54) {
+                    if (*(s32 *)chk != 0 && *(f32 *)(tri + 0x4c) <= 0.0f) {
+                        continue;
+                    }
+                    if (func_8006debc(chk, tri)) {
+                        if (bestDist < 0.0f || bestDist > *(f32 *)(chk + 0x3c)) {
+                            bestObj = obj;
+                            bestDist = *(f32 *)(chk + 0x3c);
+                            bestPos.x = *(f32 *)(chk + 0x24);
+                            bestPos.y = *(f32 *)(chk + 0x28);
+                            bestPos.z = *(f32 *)(chk + 0x2c);
+                            bestNorm.x = *(f32 *)(chk + 0x30);
+                            bestNorm.y = *(f32 *)(chk + 0x34);
+                            bestNorm.z = *(f32 *)(chk + 0x38);
+                        }
                     }
                 }
             }
-        }
-    } else if (dx == 0.0f && dz == 0.0f && dy == 1.0f) {
-        for (obj = lbl_805ae830; obj != NULL; obj = *(u8 **)(obj + 0x110)) {
-            if (filter != NULL && !filter(chk, obj)) {
-                continue;
-            }
-            {
-                f32 ox = mid.x - *(f32 *)(obj + 0xf0);
-                f32 oy = mid.y - *(f32 *)(obj + 0xf4);
-                f32 oz = mid.z - *(f32 *)(obj + 0xf8);
-                if ((f32)sqrt(ox * ox + oy * oy + oz * oz) > halfLen + *(f32 *)(obj + 0xfc)) {
+        } else if (1.0f == dy) {
+            for (; obj != NULL; obj = *(u8 **)(obj + 0x110)) {
+                if (filter != NULL && !filter(chk, obj)) {
                     continue;
                 }
-            }
-            if (*(u8 *)(*(u8 **)(*(u8 **)(obj + 8) + 0x58) + 1) == 1) { *(s32 *)chk = 1; } else { *(s32 *)chk = 0; }
-            tri = *(u8 **)(obj + 0xdc);
-            for (i = 0; i < *(s16 *)(obj + 0xd8); i++, tri += 0x54) {
-                if (*(s32 *)chk != 0 && *(f32 *)(tri + 0x4c) >= 0.0f) {
-                    continue;
+                {
+                    f32 ox = mid.x - *(f32 *)(obj + 0xf0);
+                    f32 oy = mid.y - *(f32 *)(obj + 0xf4);
+                    f32 oz = mid.z - *(f32 *)(obj + 0xf8);
+                    if ((f32)sqrt(ox * ox + oy * oy + oz * oz) > halfLen + *(f32 *)(obj + 0xfc)) {
+                        continue;
+                    }
                 }
-                if (func_8006e160(chk, tri)) {
-                    if (bestDist < 0.0f || *(f32 *)(chk + 0x3c) < bestDist) {
-                        bestObj = obj;
-                        bestDist = *(f32 *)(chk + 0x3c);
-                        bestPos.x = *(f32 *)(chk + 0x24);
-                        bestPos.y = *(f32 *)(chk + 0x28);
-                        bestPos.z = *(f32 *)(chk + 0x2c);
-                        bestNorm.x = *(f32 *)(chk + 0x30);
-                        bestNorm.y = *(f32 *)(chk + 0x34);
-                        bestNorm.z = *(f32 *)(chk + 0x38);
+                if (*(u8 *)(*(u8 **)(*(u8 **)(obj + 8) + 0x58) + 1) == 1) { *(s32 *)chk = 1; } else { *(s32 *)chk = 0; }
+                tri = *(u8 **)(obj + 0xdc);
+                for (i = 0; i < *(s16 *)(obj + 0xd8); i++, tri += 0x54) {
+                    if (*(s32 *)chk != 0 && *(f32 *)(tri + 0x4c) >= 0.0f) {
+                        continue;
+                    }
+                    if (func_8006e160(chk, tri)) {
+                        if (bestDist < 0.0f || bestDist > *(f32 *)(chk + 0x3c)) {
+                            bestObj = obj;
+                            bestDist = *(f32 *)(chk + 0x3c);
+                            bestPos.x = *(f32 *)(chk + 0x24);
+                            bestPos.y = *(f32 *)(chk + 0x28);
+                            bestPos.z = *(f32 *)(chk + 0x2c);
+                            bestNorm.x = *(f32 *)(chk + 0x30);
+                            bestNorm.y = *(f32 *)(chk + 0x34);
+                            bestNorm.z = *(f32 *)(chk + 0x38);
+                        }
                     }
                 }
             }
+        } else {
+            goto any_direction;
         }
     } else {
-        for (obj = lbl_805ae830; obj != NULL; obj = *(u8 **)(obj + 0x110)) {
+    any_direction:
+        for (; obj != NULL; obj = *(u8 **)(obj + 0x110)) {
             if (filter != NULL && !filter(chk, obj)) {
                 continue;
             }
@@ -1858,7 +1856,7 @@ void *hitCheckVecFilter(void *checkPtr, void *filterPtr) {
                     }
                 }
                 if (func_8006da4c(chk, tri)) {
-                    if (bestDist < 0.0f || *(f32 *)(chk + 0x3c) < bestDist) {
+                    if (bestDist < 0.0f || bestDist > *(f32 *)(chk + 0x3c)) {
                         bestObj = obj;
                         bestDist = *(f32 *)(chk + 0x3c);
                         bestPos.x = *(f32 *)(chk + 0x24);
@@ -2096,9 +2094,9 @@ u8 *func_800710b4(u8 *chks, s32 count, s32 (*filter)(void *, void *), f32 radius
     f32 bestDist[50];
     f32 halfLen[50];
     u8 *bestObj[50];
-    register s32 i;
-    register u8 *obj;
-    register u8 *c;
+    s32 i;
+    u8 *obj;
+    u8 *c;
     Vec3 normTmp;
     u8 *ret;
 
@@ -2330,14 +2328,28 @@ typedef struct HitTri84 {
 
 
 s32 hitCalcVtxPosition(u8 *obj) {
-    s32 count = 0;
     s32 i;
-    if (*(void **)(obj + 0xdc) == NULL) {
+    Vec3 p0;
+    u8 *mw;
+    Vec3 p1;
+    Vec3 p2;
+    s32 j;
+    s32 k;
+    s32 stride;
+    s32 count = 0;
+    u8 *mesh;
+
+    stride = (s32)*(void **)(obj + 0xdc);
+    i = 0;
+    if (i != 0) {
+        stride = stride;
+    }
+    if ((void *)stride == NULL) {
         return 0;
     }
 
     for (i = 0; i < *(s32 *)(*(u8 **)(obj + 8) + 0x5c); i++) {
-        u8 *mesh = *(u8 **)(*(u8 **)(obj + 8) + 0x64 + i * 8);
+        mesh = *(u8 **)(*(u8 **)(obj + 8) + 0x64 + i * 8);
         if (mesh == NULL) {
             continue;
         }
@@ -2354,21 +2366,25 @@ s32 hitCalcVtxPosition(u8 *obj) {
                 HitPolyUnpacked *polys[1];
             } HitMeshUnpacked;
             HitMeshUnpacked *umesh = (HitMeshUnpacked *)mesh;
-            s32 j;
+            s16 i1;
+            s16 i2;
+            HitTri84 *tri;
+            Vec3 *vtx;
+            k = 0;
             for (j = 0; j < umesh->polyCount; j++) {
                 HitPolyUnpacked *poly = umesh->polys[j];
-                s32 k;
                 for (k = 0; k < poly->count - 2; k++) {
-                    s16 i0 = poly->idx[k * 12];
-                    s16 i1 = poly->idx[(k + 1) * 12];
-                    s16 i2 = poly->idx[(k + 2) * 12];
-                    Vec3 *vtx = (Vec3 *)(*(u8 **)(*(u8 **)(mesh + 0xc)) + 4);
-                    HitTri84 *tri = (HitTri84 *)(*(u8 **)(obj + 0xdc) + count * 0x54);
-                    s32 even;
-                    PSMTXMultVec(obj + 0xc, &vtx[i0], &tri->v0);
-                    even = ((k & 1) == 0);
-                    PSMTXMultVec(obj + 0xc, &vtx[even ? i2 : i1], &tri->v1);
-                    PSMTXMultVec(obj + 0xc, &vtx[even ? i1 : i2], &tri->v2);
+                    s16 *idx;
+                    int next1 = k + 1;
+                    int next2 = k + 2;
+                    idx = &poly->idx[k * 12];
+                    i1 = poly->idx[next1 * 12];
+                    i2 = poly->idx[next2 * 12];
+                    tri = (HitTri84 *)(*(u8 **)(obj + 0xdc) + count * 0x54);
+                    vtx = (Vec3 *)(*(u8 **)(*(u8 **)(mesh + 0xc)) + 4);
+                    PSMTXMultVec(obj + 0xc, &vtx[*idx], &tri->v0);
+                    PSMTXMultVec(obj + 0xc, &vtx[!(k & 1) ? i2 : i1], &tri->v1);
+                    PSMTXMultVec(obj + 0xc, &vtx[!(k & 1) ? i1 : i2], &tri->v2);
                     PSVECSubtract(&tri->v2, &tri->v0, &tri->e0);
                     PSVECSubtract(&tri->v0, &tri->v1, &tri->e1);
                     PSVECSubtract(&tri->v1, &tri->v2, &tri->e2);
@@ -2379,14 +2395,8 @@ s32 hitCalcVtxPosition(u8 *obj) {
                 }
             }
         } else {
-            u8 *mw = mapGetWork();
-            u32 attr = *(u32 *)(mesh + 8);
-            s32 stride = 0;
-            s32 b, j;
-            for (b = 0; b < 12; b++) {
-                stride += (attr >> b) & 1U;
-            }
-            stride *= 2;
+            u32 bit;
+            u32 m;
             typedef struct HitMeshPacked {
                 u8 pad[4];
                 s32 polyCount;
@@ -2395,22 +2405,46 @@ s32 hitCalcVtxPosition(u8 *obj) {
                 struct { u8 *dl; u32 size; } dls[1];
             } HitMeshPacked;
             HitMeshPacked *pmesh = (HitMeshPacked *)mesh;
-            for (j = 0; j < pmesh->polyCount; j++) {
-                u8 *dl = pmesh->dls[j].dl;
-                s32 nVerts = (s32)*(u16 *)(dl + 1) - 2;
-                s32 k;
-                for (k = 0; k < nVerts; k++) {
-                    u16 idx0 = *(u16 *)(dl + 3 + k * stride);
-                    u16 idx1 = *(u16 *)(dl + 3 + (k + 1) * stride);
-                    u16 idx2 = *(u16 *)(dl + 3 + (k + 2) * stride);
-                    s32 even = ((k & 1) == 0);
-                    const s16 *vtx = (const s16 *)(*(u8 **)(*(u8 **)(mesh + 0xc)) + 4);
-                    HitTri84 *tri = (HitTri84 *)(*(u8 **)(obj + 0xdc) + count * 0x54);
-                    s32 i0 = idx0 * 3;
-                    s32 i1 = (even ? idx2 : idx1) * 3;
-                    s32 i2 = (even ? idx1 : idx2) * 3;
-                    Vec3 p0, p1, p2;
-                    hit_set_gqr5(*(u32 *)(*(u8 **)(mw + *(s16 *)(obj + 0xda) * 0x1a4 + 0xb4) + 0x44));
+            mw = mapGetWork();
+            m = 0;
+            for (bit = 0; bit < 12; bit++) {
+                m += (pmesh->attr >> bit) & 1U;
+            }
+            stride = (s32)(m * 2);
+            for (k = 0; k < pmesh->polyCount; k++) {
+                u8 *dl = pmesh->dls[k].dl;
+                bit = (u32)(*(u16 *)(dl + 1) - 2);
+                for (j = 0; j < (s32)bit; j++) {
+                    u16 idx0;
+                    const s16 *vtx;
+                    s32 even;
+                    u16 idx2;
+                    s32 i0;
+                    s32 i1;
+                    s32 i2;
+                    u16 idx1;
+                    register u32 gqr;
+                    HitTri84 *tri;
+                    vtx = (const s16 *)(*(u8 **)(*(u8 **)(mesh + 0xc)) + 4);
+                    tri = (HitTri84 *)(*(u8 **)(obj + 0xdc) + count * 0x54);
+                    m = (u32)dl;
+                    m += (u32)(stride * (j + 1));
+                    idx1 = *(u16 *)(m + 3);
+                    m = (u32)dl;
+                    m += (u32)(stride * (j + 2));
+                    idx2 = *(u16 *)(m + 3);
+                    even = !(j & 1);
+                    m = (u32)dl;
+                    m += (u32)(j * stride);
+                    idx0 = *(u16 *)(m + 3);
+                    i0 = (s32)(idx0 * 3);
+                    i1 = (s32)((even ? idx2 : idx1) * 3);
+                    i2 = (s32)((even ? idx1 : idx2) * 3);
+                    gqr = (*(u32 *)(*(u8 **)(mw + *(s16 *)(obj + 0xda) * 0x1a4 + 0xb4) + 0x44) << 8) | 7U;
+                    gqr |= gqr << 16;
+                    asm {
+                        mtspr 0x395, gqr
+                    }
                     p0.x = hit_load_s16_q5(vtx, (i0) * 2);
                     p0.y = hit_load_s16_q5(vtx, (i0 + 1) * 2);
                     p0.z = hit_load_s16_q5(vtx, (i0 + 2) * 2);
@@ -2436,4 +2470,3 @@ s32 hitCalcVtxPosition(u8 *obj) {
     }
     return count;
 }
-

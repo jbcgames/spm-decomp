@@ -995,6 +995,7 @@ s32 evt_shop_filter_flimm_pit_items(u8 *evt, s32 isFirstCall);
 
 s32 evt_shop_get_card_bag(u8 *evt, s32 isFirstCall) {
     u16 pool[256];
+    ShopItemData2 *tbl;
     s32 *args = *(s32 **)(evt + 0x14);
     u8 *pouch = pouchGetPtr();
     s32 sel;
@@ -1025,8 +1026,9 @@ s32 evt_shop_get_card_bag(u8 *evt, s32 isFirstCall) {
     } else {
         s32 story, ch, totalWeight, poolCount, i;
         evtSetValue(evt, args[0], sel);
-        evtSetValue(evt, args[1], (s32)msgSearch(((ShopItemData2 *)itemDataTable)[sel].nameMsg));
-        evtSetValue(evt, args[2], ((ShopItemData2 *)itemDataTable)[sel].price);
+        tbl = (ShopItemData2 *)itemDataTable;
+        evtSetValue(evt, args[1], (s32)msgSearch(tbl[sel].nameMsg));
+        evtSetValue(evt, args[2], tbl[sel].price);
 
         story = evtGetValue(evt, -0x0a21fe80);
         if (story < 0xb) ch = 0;
@@ -1067,34 +1069,37 @@ s32 evt_shop_get_card_bag(u8 *evt, s32 isFirstCall) {
         totalWeight = 0;
         poolCount = 0;
         for (i = 0; i < 0x100; i++) {
-            ShopItemData2 *it = &((ShopItemData2 *)itemDataTable)[0x11a + i];
-            if (it->bagWeight != 0) {
-                if (it->reqKnown != 0 && pouchCheckCardKnown(i + 0x11a)) {
+            if (((ShopItemData2 *)itemDataTable)[0x11a + i].bagWeight != 0) {
+                if (((ShopItemData2 *)itemDataTable)[0x11a + i].reqKnown != 0 && pouchCheckCardKnown(i + 0x11a)) {
                     continue;
                 }
-                if (it->minStory > evtGetValue(evt, -0x0a21fe80)) {
+                if (((ShopItemData2 *)itemDataTable)[0x11a + i].minStory > evtGetValue(evt, -0x0a21fe80)) {
                     continue;
                 }
-                if (it->bagWeight != 0) {
-                    if (pouch[0x10c + i] == 0) {
-                        if (it->minCh <= ch) {
-                            totalWeight += it->bagWeight * 30;
+                {
+                    u8 w = ((ShopItemData2 *)itemDataTable)[0x11a + i].bagWeight;
+                    if (w != 0) {
+                        if (pouch[0x10c + i] == 0) {
+                            if (((ShopItemData2 *)itemDataTable)[0x11a + i].minCh <= ch) {
+                                totalWeight += w * 30;
+                            } else {
+                                totalWeight += w * 3;
+                            }
                         } else {
-                            totalWeight += it->bagWeight * 3;
+                            if (((ShopItemData2 *)itemDataTable)[0x11a + i].minCh <= ch) {
+                                totalWeight += w * 10;
+                            } else {
+                                totalWeight += w;
+                            }
                         }
-                    } else {
-                        if (it->minCh <= ch) {
-                            totalWeight += it->bagWeight * 10;
-                        } else {
-                            totalWeight += it->bagWeight;
-                        }
+                        pool[poolCount++] = (u16)(i + 0x11a);
                     }
-                    pool[poolCount++] = (u16)(i + 0x11a);
                 }
             }
         }
+        s32 cardId;
         if (poolCount == 0) {
-            evtSetValue(evt, args[3], 0x11a);
+            cardId = 0x11a;
         } else {
             s32 r = irand(totalWeight - 1);
             s32 acc = 0;
@@ -1117,8 +1122,9 @@ s32 evt_shop_get_card_bag(u8 *evt, s32 isFirstCall) {
                     break;
                 }
             }
-            evtSetValue(evt, args[3], pool[i]);
+            cardId = pool[i];
         }
+        evtSetValue(evt, args[3], cardId);
     }
     return 2;
 }
@@ -1356,9 +1362,11 @@ s32 func_8010ed70(u8 *evt, s32 isFirstCall) {
 }
 
 s32 evt_shop_howzit_select_item(u8 *evt, s32 isFirstCall) {
+    s32 sel;
+    s32 selIdx;
+    ShopItemData2 *tbl;
     s32 *args = (s32 *)*(s32 **)(evt + 0x14);
     s32 mode = evtGetValue(evt, args[0]);
-    s32 sel, selIdx;
     pouchGetPtr();
 
     if (isFirstCall != 0) {
@@ -1394,9 +1402,10 @@ s32 evt_shop_howzit_select_item(u8 *evt, s32 isFirstCall) {
     } else {
         evtSetValue(evt, args[1], selIdx);
         evtSetValue(evt, args[2], sel);
-        evtSetValue(evt, args[3], (s32)msgSearch(*(const char **)(itemDataTable + sel * 0x2c + 0x10)));
-        evtSetValue(evt, args[4], (s32)*(u16 *)(itemDataTable + sel * 0x2c + 0x18));
-        evtSetValue(evt, args[5], (s32)*(u16 *)(itemDataTable + sel * 0x2c + 0x1a));
+        tbl = (ShopItemData2 *)itemDataTable;
+        evtSetValue(evt, args[3], (s32)msgSearch(tbl[sel].nameMsg));
+        evtSetValue(evt, args[4], (s32)tbl[sel].price);
+        evtSetValue(evt, args[5], (s32)*(u16 *)((u8 *)tbl + sel * 0x2c + 0x1a));
     }
     return 2;
 }
@@ -1619,14 +1628,15 @@ s32 func_80110ac4(u8 *evt, s32 isFirstCall) {
     count = 0;
     while (ptr[0] != -1) {
         s32 *p2 = (s32 *)(work + 0x114);
+        s32 item = *(volatile s32 *)ptr;
         s32 j;
         for (j = 0; j < count; j++, p2++) {
-            if (ptr[0] == *p2) {
+            if (item == *p2) {
                 break;
             }
         }
         if (j >= count) {
-            *(u16 *)((u8 *)itemDataTable + ptr[0] * 0x2c + 0x18) = *priceBackup;
+            *(u16 *)((u8 *)itemDataTable + item * 0x2c + 0x18) = *priceBackup;
         }
         count++;
         ptr += 3;
@@ -1814,7 +1824,7 @@ s32 func_8010e700(u8 *evt, s32 isFirstCall) {
     u16 *saved = lbl_8050fd50;
     s32 n = 0;
     while (tbl[0] != -1) {
-        s32 item = tbl[0];
+        s32 item = *(volatile s32 *)tbl;
         if (tbl[1] != -1) {
             *(u16 *)(itemDataTable + item * 0x2c + 0x18) = *saved++;
         }
@@ -1826,7 +1836,7 @@ s32 func_8010e700(u8 *evt, s32 isFirstCall) {
     }
     tbl++;
     while (tbl[0] != -1) {
-        s32 item = tbl[0];
+        s32 item = *(volatile s32 *)tbl;
         if (tbl[1] != -1) {
             *(u16 *)(itemDataTable + item * 0x2c + 0x1a) = *saved++;
         }

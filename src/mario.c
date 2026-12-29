@@ -2109,6 +2109,7 @@ void marioHandleSqaush(void) {
     s32 doneXZ = 0;
     s32 doneY = 0;
     f32 w, h;
+    f32 nextY;
     Vec3 v1, v2;
 
     if (!(lbl_80510458.flag0 & 0x80000000U)) {
@@ -2127,7 +2128,7 @@ void marioHandleSqaush(void) {
             v2.z = *(f32 *)(mp + 0xd0);
             m1 = PSVecMag(&v1);
             m2 = PSVecMag(&v2);
-            next = m1 + 0.05f;
+            next = m1; next += 0.05f;
             if (next >= m2) {
                 *(f32 *)(mp + 0xbc) = *(f32 *)(mp + 0xc8);
                 *(f32 *)(mp + 0xc4) = *(f32 *)(mp + 0xd0);
@@ -2166,11 +2167,13 @@ void marioHandleSqaush(void) {
     if (!(h <= func_801318f8())) {
         if (h >= func_80131c5c()) {
             f32 oldH = func_801318f8();
-            f32 nextY;
+            f32 tgt;
             v1.y = *(f32 *)(mp + 0xc0);
             v2.y = *(f32 *)(mp + 0xcc);
-            nextY = __fabsf(v1.y) + 0.05f;
-            if (nextY >= __fabsf(v2.y)) {
+            nextY = __fabsf(v1.y);
+            tgt = __fabsf(v2.y);
+            nextY += 0.05f;
+            if (nextY >= tgt) {
                 *(f32 *)(mp + 0xc0) = v2.y;
                 doneY = 1;
             } else {
@@ -2188,10 +2191,11 @@ void marioHandleSqaush(void) {
             }
         } else if (*(u32 *)(mp + 4) & 0x00400000) {
             f32 oldH = func_801318f8();
-            f32 nextY, targetY;
+            f32 targetY;
             v1.y = *(f32 *)(mp + 0xc0);
-            nextY = __fabsf(v1.y) + 0.05f;
+            nextY = __fabsf(v1.y);
             targetY = h / func_80131c5c();
+            nextY += 0.05f;
             if (nextY >= targetY) {
                 *(f32 *)(mp + 0xc0) = targetY;
             } else {
@@ -4154,7 +4158,7 @@ void func_80126034(void) {
     Vec3 scaled;
 
     if (*(u32 *)(((u8 *)&lbl_80510458) + 0) & 0x10) {
-        movePos((f32 *)((Vec3 *)(mp + 0x5c)), (f32 *)(mp + 0x64), *(f32 *)(mp + 0x148) * lbl_805ae8e8, *(f32 *)(mp + 0x178));
+        movePos((f32 *)((Vec3 *)(mp + 0x5c)), (f32 *)(mp + 0x64), lbl_805ae8e8 * *(f32 *)(mp + 0x148), *(f32 *)(mp + 0x178));
         return;
     }
     if (*(s8 *)(mp + 0x35) != 0 || *(s8 *)(mp + 0x34) != 0) {
@@ -4162,32 +4166,33 @@ void func_80126034(void) {
     }
     if (*(u32 *)(mp + 4) & 0x20) {
         f32 scale = lbl_805ae8e8;
-        f32 v = *(f32 *)(mp + 0x148) - (0.0033333334f * func_80118fc0()) * scale;
+        f32 v = *(f32 *)(mp + 0x148) - scale * (0.0033333334f * func_80118fc0());
         *(f32 *)(mp + 0x148) = v;
         if (v <= 0.0f) {
             *(f32 *)(mp + 0x148) = 0.0f;
         }
     }
     vel = *(Vec3 *)(mp + 0x1354);
-    PSVECScale(&vel, &vel, *(f32 *)(mp + 0x148) * lbl_805ae8e8);
-    if (*(f32 *)(mp + 0x14f0) != 0.0f) {
+    PSVECScale(&vel, &vel, lbl_805ae8e8 * *(f32 *)(mp + 0x148));
+    if (*(f32 *)(mp + 0x14f0)) {
         s32 hasAngle = 0;
         f32 ang;
         if (camCheck3d(*(s32 *)(((u8 *)&lbl_80510458) + 0x120)) == 0) {
-            if (*(f32 *)(mp + 0x14e4) != 0.0f) {
+            if (*(f32 *)(mp + 0x14e4)) {
                 ang = angleABf(0.0f, 0.0f, *(f32 *)(mp + 0x14e4), 0.0f);
                 hasAngle = 1;
             }
         } else {
-            if (*(f32 *)(mp + 0x14e4) != 0.0f || *(f32 *)(mp + 0x14ec) != 0.0f) {
+            if (*(f32 *)(mp + 0x14e4) || *(f32 *)(mp + 0x14ec)) {
                 ang = angleABf(0.0f, 0.0f, *(f32 *)(mp + 0x14e4), *(f32 *)(mp + 0x14ec));
                 hasAngle = 1;
             }
         }
+        const char * mapName;
         if (hasAngle != 0 && func_801513a4() != 0 &&
             __fabsf(compAngle(*(f32 *)(mp + 0x16c), ang)) >= 90.0f &&
-            (strncmp(*(const char **)(mp + 0x1c), lbl_803339a4 + 0x85, 4) == 0 ||
-             strncmp(*(const char **)(mp + 0x1c), lbl_803339a4 + 0x8a, 4) == 0)) {
+            (strncmp((mapName = *(const char **)(mp + 0x1c)), lbl_803339a4 + 0x85, 4) == 0 ||
+             strncmp(mapName, lbl_803339a4 + 0x8a, 4) == 0)) {
             f32 mag = PSVecMag(&vel);
             f32 maxSpd = func_80117c78();
             f32 spd = 0.2f;
@@ -4200,11 +4205,11 @@ void func_80126034(void) {
             vel.y = -*(f32 *)(mp + 0x14e8) * spd;
             vel.z = -*(f32 *)(mp + 0x14ec) * spd;
         } else {
-            PSVECScale((const Vec3 *)(mp + 0x14e4), &wind, *(f32 *)(mp + 0x14f0) * lbl_805ae8e8);
+            PSVECScale((const Vec3 *)(mp + 0x14e4), &wind, lbl_805ae8e8 * *(f32 *)(mp + 0x14f0));
             PSVECAdd(&vel, &wind, &vel);
         }
     }
-    if (vel.x != 0.0f || vel.z != 0.0f) {
+    if (vel.x || vel.z) {
         *(f32 *)(mp + 0x178) = angleABf(0.0f, 0.0f, vel.x, vel.z);
     }
     func_80131520();
@@ -4217,7 +4222,7 @@ void func_80126034(void) {
         s32 canMoveY = 0;
         f32 moveAng;
         f32 moveSpd;
-        if (vel.x != 0.0f) {
+        if (vel.x) {
             moveAng = angleABf(0.0f, 0.0f, vel.x, 0.0f);
             moveSpd = __fabsf(vel.x);
         } else {
@@ -4242,7 +4247,7 @@ void func_80126034(void) {
     } else {
         s32 canMoveY = 0;
         s32 doMove = 0;
-        if (vel.x != 0.0f || vel.z != 0.0f) {
+        if (vel.x || vel.z) {
             doMove = 1;
         } else if (0.0f == *(f32 *)(mp + 0x148) + *(f32 *)(mp + 0x14f0)) {
             doMove = 1;
@@ -4292,15 +4297,15 @@ void func_80126034(void) {
         scaled.y = 0.0f;
     }
     *(f32 *)(mp + 0x148) = PSVecMag(&scaled);
-    if (*(f32 *)(mp + 0x148) != 0.0f) {
+    if (*(f32 *)(mp + 0x148)) {
         PSVECNormalize(&scaled, &scaled);
     }
     *(Vec3 *)(mp + 0x1354) = scaled;
 }
 
 s32 marioTakeDamage(void * attacker, u32 flags, s32 dmg) {
-    u8 * mp = ((u8 *)&lbl_80510458);
     u32 was3d;
+    u8 * mp = ((u8 *)&lbl_80510458);
     s32 statusHit;
 
     if (!(flags & 1)) {
@@ -4454,7 +4459,7 @@ s32 marioTakeDamage(void * attacker, u32 flags, s32 dmg) {
         if (flags & 2) {
             *(u32 *)(mp + 4) |= 0x00040000;
         }
-        if ((flags & 8) && *(f32 *)(mp + 0x48) != 0.0f) {
+        if ((flags & 8) && *(f32 *)(mp + 0x48)) {
             *(u32 *)(mp + 4) |= 0x00040000;
         }
         if (*(u32 *)(mp + 4) & 0x00400000) {
@@ -4472,7 +4477,7 @@ s32 marioTakeDamage(void * attacker, u32 flags, s32 dmg) {
         if (flags & 2) {
             setInv = 0;
         }
-        if ((flags & 8) && *(f32 *)(mp + 0x48) != 0.0f) {
+        if ((flags & 8) && *(f32 *)(mp + 0x48)) {
             setInv = 0;
         }
         if (setInv != 0) {
@@ -4798,7 +4803,7 @@ void func_80125998(void) {
     u8 *mp = (u8 *)&lbl_80510458;
     f32 spdScale = lbl_805ae8e8;
     s32 prevHit = *(s32 *)(mp + 0x1c0);
-    f32 vx, vz, vExtY;
+    f32 vx, vy, vz, vExtY;
     f32 ang, mag;
 
     func_80131520();
@@ -4813,7 +4818,7 @@ void func_80125998(void) {
         Vec3 tmp;
         f32 step;
         *(f32 *)(mp + 0x174) = *(f32 *)(mp + 0x178);
-        sincosf(*(f32 *)(mp + 0x178), &s, &c);
+        sincosf(*(f32 *)(((u8 *)&lbl_80510458) + 0x178), &s, &c);
         step = *(f32 *)(mp + 0x148) * spdScale;
         PSVECScale((const Vec3 *)(mp + 0x1364), &tmp, s * step);
         PSVECAdd((const Vec3 *)(mp + 0x5c), &tmp, (Vec3 *)(mp + 0x5c));
@@ -4828,6 +4833,7 @@ void func_80125998(void) {
     }
 
     vx = 0.0f;
+    vy = 0.0f;
     vExtY = 0.0f;
     if (!(*(u32 *)mp & 0x80U) && *(f32 *)(mp + 0x50) != 0.0f) {
         f32 push = *(f32 *)(mp + 0x168) * *(f32 *)(mp + 0x248);
@@ -4864,13 +4870,13 @@ void func_80125998(void) {
         f32 s, c;
         if (*(void **)(mp + 0x1c4) != NULL) {
             if (hitGetAttr(*(void **)(mp + 0x1c4)) & 0x100U) {
+                *(u32 *)mp |= 0x04000000U;
                 moveSpd *= 0.75f;
-                *(u32 *)mp |= 0x02000000U;
             } else {
-                *(u32 *)mp &= ~0x02000000U;
+                *(u32 *)mp &= ~0x04000000U;
             }
         } else {
-            *(u32 *)mp &= ~0x02000000U;
+            *(u32 *)mp &= ~0x04000000U;
         }
         sincosf(*(f32 *)(mp + 0x178), &s, &c);
         vx += moveSpd * s;
@@ -4934,7 +4940,7 @@ void func_80125998(void) {
             }
             func_80144bbc(ny, *(f32 *)(mp + 0xcf8), *(f32 *)(mp + 0xcfc), *(f32 *)(mp + 0xd00));
         } else {
-            *(f32 *)(mp + 0x60) += (0.0f + *(f32 *)(mp + 0x138));
+            *(f32 *)(mp + 0x60) += (vy + *(f32 *)(mp + 0x138));
         }
     }
 

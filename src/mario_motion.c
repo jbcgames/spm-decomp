@@ -1281,7 +1281,6 @@ void marioLandCamShake(u8 * hit) {
     if (*(u32 *)mp & 0x40000000U) {
         val1 = -239998772;
         val2 = 100;
-        goto do_shake;
     } else {
         f32 d1, d2, diff;
         if (*(s8 *)(mp + 0x38) != 2) {
@@ -1309,7 +1308,6 @@ void marioLandCamShake(u8 * hit) {
                 val1 = -239999847;
             }
             val2 = 200;
-            goto do_shake;
         } else {
             if (*(u32 *)mp & 0x02000000U) {
                 val1 = -239999796;
@@ -1317,11 +1315,8 @@ void marioLandCamShake(u8 * hit) {
                 val1 = -239999693;
             }
             val2 = 200;
-            goto do_shake;
         }
     }
-    return;
-do_shake:
     evt = evtEntryType(lbl_80427450, 0, 0, 0);
     *(s32 *)(evt + 0x98) = 5;
     *(s32 *)(evt + 0x9c) = val1;
@@ -1399,20 +1394,37 @@ s32 func_80146ae8(void) {
     return 1;
 }
 
+typedef struct FallTblA { f32 a[4]; f32 fall[4]; f32 rest[7]; } FallTblA;
+typedef struct FallTblB { f32 a[4]; f32 fall[4]; f32 rest[4]; } FallTblB;
+typedef struct FallTblC { f32 a[4]; f32 fall[4]; } FallTblC;
+typedef struct FallParaTables {
+    u8 pad_000[0x280];
+    FallTblA tbl_280[4];
+    FallTblB tbl_370[4];
+    FallTblA tbl_430[4];
+    u8 pad_520[0x110];
+    FallTblC tbl_630[4];
+} FallParaTables;
+
 void marioSetFallPara(void) {
+    FallParaTables * tbl = (FallParaTables *)lbl_80426ba8;
     u8 * mp = (u8 *)marioGetPtr();
     f32 * p;
     f32 a, b, c, d;
     if (1.0f == *(f32 *)(mp + 0x248)) {
         if (*(u16 *)(mp + 0x2c) == 8) {
-            p = (f32 *)(lbl_80426ba8 + 0x630 + *(s8 *)(mp + 0x38) * 0x20 + 0x10);
+            FallTblC * t = tbl->tbl_630;
+            p = t[*(s8 *)(mp + 0x38)].fall;
         } else if (*(u32 *)(mp + 4) & 0x100U) {
-            p = (f32 *)(lbl_80426ba8 + 0x430 + *(s8 *)(mp + 0x38) * 0x3c + 0x10);
+            FallTblA * t = tbl->tbl_430;
+            p = t[*(s8 *)(mp + 0x38)].fall;
         } else {
-            p = (f32 *)(lbl_80426ba8 + 0x280 + *(s8 *)(mp + 0x38) * 0x3c + 0x10);
+            FallTblA * t = tbl->tbl_280;
+            p = t[*(s8 *)(mp + 0x38)].fall;
         }
     } else {
-        p = (f32 *)(lbl_80426ba8 + 0x370 + *(s8 *)(mp + 0x38) * 0x30 + 0x10);
+        FallTblB * t = tbl->tbl_370;
+        p = t[*(s8 *)(mp + 0x38)].fall;
     }
     a = p[0];
     b = p[1];
@@ -1972,12 +1984,17 @@ void marioSetJumpPara(void) {
     u8 *mp = (u8 *)marioGetPtr();
     if (*(u32 *)(mp + 4) & 0x10U) {
         f32 *p;
+        f32 a, b, c, d;
         if (*(u32 *)(mp + 0x10) & 8U) {
             p = tbl->tbl_7b0[*(s8 *)(mp + 0x38)];
         } else {
             p = tbl->tbl_6b0[*(s8 *)(mp + 0x38)];
         }
-        marioSetJumpParam(p[0], p[1], p[2], p[3]);
+        a = p[0];
+        b = p[1];
+        c = p[2];
+        d = p[3];
+        marioSetJumpParam(a, b, c, d);
         return;
     }
 
@@ -2032,7 +2049,13 @@ void marioSetJumpPara(void) {
                     p = tbl->tbl_6f0[*(s8 *)(mp + 0x38)];
                 }
             }
-            marioSetJumpParam(p[0], p[1], p[2], p[3]);
+            {
+                f32 a = p[0];
+                f32 b = p[1];
+                f32 c = p[2];
+                f32 d = p[3];
+                marioSetJumpParam(a, b, c, d);
+            }
             break;
         }
         case 3:
@@ -3481,8 +3504,8 @@ void mot_parasol_guard(u8 *mp) {
             *(f32 *)(mp + 0x108) = *(f32 *)(mp + 0x60);
             *(f32 *)(mp + 0x10c) = *(f32 *)(mp + 0x64);
         }
-        *(u32 *)(mp + 0) |= 0x80U;
         *(u32 *)(mp + 4) |= 0x20U;
+        *(u32 *)(mp + 0) |= 0x80U;
         *(u32 *)(mp + 4) |= 0x20100000U;
         marioChgPose(lbl_803345e0 + 0x1fc);
         *(s32 *)(mp + 0x3c) = 10;

@@ -209,7 +209,7 @@ extern void PSMTXConcat(const f32 a[3][4], const f32 b[3][4], f32 dst[3][4]);
 extern void PSMTXTransApply(const f32 src[3][4], f32 dst[3][4], f32 x, f32 y, f32 z);
 extern void GXLoadPosMtxImm(const f32 mtx[3][4], u32 id);
 extern void GXSetCurrentMtx(u32 id);
-extern void _JUTFont_DrawPos(u32 code, s32 x, s32 y);
+extern void _JUTFont_DrawPos(u32 code, s16 x, s16 y);
 
 void FontDrawCodeMtx(f32 mtx[3][4], u32 code);
 void FontDrawCode(f32 x, f32 y, u32 code);
@@ -299,19 +299,7 @@ void FontDrawCode(f32 x, f32 y, u32 code) {
     f32 mtx[3][4];
     PSMTXScale(mtx, lbl_805173a0.x, lbl_805173a0.y, lbl_805173a0.z);
     PSMTXTransApply(mtx, mtx, x, y, 0.0f);
-    PSMTXConcat((const f32 (*)[4])(camGetCurPtr() + 0x54), mtx, mtx);
-    GXLoadPosMtxImm(mtx, 0);
-    GXSetCurrentMtx(0);
-    if (fontEdge_805AE990) {
-        GXColorLocal saved = fontColor_805AE988;
-        FontDrawColorIDX(0);
-        _JUTFont_DrawPos(code, -2, 0);
-        _JUTFont_DrawPos(code, 2, 0);
-        _JUTFont_DrawPos(code, 0, -2);
-        _JUTFont_DrawPos(code, 0, 2);
-        FontDrawColor(saved);
-    }
-    _JUTFont_DrawPos(code, 0, 0);
+    FontDrawCodeMtx(mtx, code);
 }
 
 extern void GXSetCullMode(s32 mode);
@@ -424,6 +412,19 @@ GXColorLocal HSV2RGB(const GXColorLocal *hsv) {
 extern s32 _ismbblead(s32 c);
 extern s32 lbl_8042a378[];
 
+static inline void fontDrawCodeEdgeXY(u16 code, f32 x, f32 y) {
+    if (fontEdge_805AE990 != 0) {
+        GXColorLocal saved = fontColor_805AE988;
+        FontDrawColorIDX(0);
+        _JUTFont_DrawPos(code, (s16)((s32)x - 2), (s16)(s32)y);
+        _JUTFont_DrawPos(code, (s16)((s32)x + 2), (s16)(s32)y);
+        _JUTFont_DrawPos(code, (s16)(s32)x, (s16)((s32)y - 2));
+        _JUTFont_DrawPos(code, (s16)(s32)x, (s16)((s32)y + 2));
+        FontDrawColor(saved);
+    }
+    _JUTFont_DrawPos(code, (s16)x, (s16)y);
+}
+
 void FontDrawStringCenterMtx(const f32 mtx[3][4], const char *str);
 void FontDrawStringCenterMtx(const f32 mtx[3][4], const char *str) {
     f32 posMtx[3][4];
@@ -445,16 +446,7 @@ void FontDrawStringCenterMtx(const f32 mtx[3][4], const char *str) {
         } else {
             code = JUTFont_CodeToGlyph((u8)*str++);
         }
-        if (fontEdge_805AE990) {
-            GXColorLocal saved = fontColor_805AE988;
-            FontDrawColorIDX(0);
-            _JUTFont_DrawPos(code, (s16)((s32)x - 2), 0);
-            _JUTFont_DrawPos(code, (s16)((s32)x + 2), 0);
-            _JUTFont_DrawPos(code, (s16)(s32)x, -2);
-            _JUTFont_DrawPos(code, (s16)(s32)x, 2);
-            FontDrawColor(saved);
-        }
-        _JUTFont_DrawPos(code, (s16)(s32)x, 0);
+        fontDrawCodeEdgeXY(code, x, 0.0f);
         {
             u8 *p = pfh_805AE998;
             u32 count = *(u32 *)(p + 0xc);
@@ -476,7 +468,11 @@ void FontDrawStringCenterMtx(const f32 mtx[3][4], const char *str) {
             }
             found = NULL;
         got_width:
-            x += (f32)(found[1] + lbl_8042a378[*(s32 *)(gp + 8)]);
+            {
+                s32 s = lbl_8042a378[*(s32 *)(gp + 8)];
+                u8 w = found[1];
+                x += (f32)(s + w);
+            }
         }
     }
 }
@@ -777,16 +773,7 @@ void FontDrawStringMtx(const f32 mtx[3][4], const char *str) {
             }
         }
         if (glyph != 0xffff) {
-            if (fontEdge_805AE990 != 0) {
-                GXColorLocal saved = fontColor_805AE988;
-                FontDrawColorIDX(0);
-                _JUTFont_DrawPos(glyph, (s16)((s32)x - 2), (s16)(s32)y);
-                _JUTFont_DrawPos(glyph, (s16)((s32)x + 2), (s16)(s32)y);
-                _JUTFont_DrawPos(glyph, (s16)(s32)x, (s16)((s32)y - 2));
-                _JUTFont_DrawPos(glyph, (s16)(s32)x, (s16)((s32)y + 2));
-                FontDrawColor(saved);
-            }
-            _JUTFont_DrawPos(glyph, (s16)(s32)x, (s16)(s32)y);
+            fontDrawCodeEdgeXY(glyph, x, y);
             x += (f32)(_kanjiGetWidth_inl(glyph) + lbl_8042a378[*(s32 *)((u8 *)gp + 8)]);
         }
     }
@@ -822,7 +809,7 @@ static inline void _gxTex2u8(u8 s, u8 t) {
     *(volatile u8 *)0xcc008000 = t;
 }
 
-void _JUTFont_DrawPos(u32 code, s32 x, s32 y) {
+void _JUTFont_DrawPos(u32 code, s16 x, s16 y) {
     u8 *p = pfh_805AE998;
     u32 count = *(u32 *)(p + 0xc);
     u8 *block = p + 0x20;

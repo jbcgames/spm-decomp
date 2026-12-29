@@ -358,8 +358,8 @@ void func_80063aa4(void) {
     GXSetVtxAttrFmt(GX_VTXFMT0, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
     GXBegin(GX_QUADS, GX_VTXFMT0, 4);
 
-    halfH = (f32)gp->framebufferHeight * 0.5f;
-    halfW = (f32)gp->framebufferWidth * 0.5f;
+    halfH = gp->framebufferHeight / 2.0f;
+    halfW = gp->framebufferWidth / 2.0f;
     halfW = halfH * camGetPtr(11)->aspect;
 
     GXPosition3f32(-halfW, halfH, 0.0f);

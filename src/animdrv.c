@@ -140,19 +140,21 @@ void animPoseSetStartTime(s32 id, s64 time) {
 }
 
 s32 animPaperPoseGetId(const char *name, s32 group) {
+    u8 *wp = lbl_805adf58;
     u8 *pose;
     s32 i;
-    for (i = 0; i < *(s32 *)(lbl_805adf58 + 0x14); i++) {
-        pose = *(u8 **)(lbl_805adf58 + 0x10) + i * 0x188;
+    s32 total = *(s32 *)(wp + 0x14);
+    for (i = 0; i < total; i++) {
+        pose = *(u8 **)(wp + 0x10) + i * 0x188;
         if ((*(u32 *)pose & 1U) && (*(u32 *)(pose + 4) & 1U) && (*(u32 *)(pose + 4) & 2U) && *(s32 *)(pose + 0xc) == group) {
-            u8 *fileEntry = *(u8 **)lbl_805adf58 + *(s32 *)(pose + 0x10) * 0x10;
+            u8 *fileEntry = *(u8 **)wp + *(s32 *)(pose + 0x10) * 0x10;
             u8 *base = **(u8 ***)(*(u8 **)(fileEntry + 8) + 0xa4);
             if (!strcmp((const char *)(base + 4), name)) {
                 break;
             }
         }
     }
-    if (i == *(s32 *)(lbl_805adf58 + 0x14)) {
+    if (i == *(s32 *)(wp + 0x14)) {
         i = -1;
     }
     return i;
@@ -634,11 +636,11 @@ void func_8004cfa8(u8 *pose, void *mtx, f32 rotY, f32 scale) {
 }
 
 void evalProc(s32 parentIdx, s32 nodeIdx) {
-    u8 *wp;
-    u8 *base;
-    u8 *pose;
-    u8 *nodes;
     u8 *node;
+    u8 *nodes;
+    u8 *pose;
+    u8 *base;
+    u8 *wp;
     if (nodeIdx == -1) {
         return;
     }
@@ -647,7 +649,9 @@ void evalProc(s32 parentIdx, s32 nodeIdx) {
     pose = *(u8 **)(wp + 0x18);
     nodes = *(u8 **)(base + 0x1a8);
     node = nodes + nodeIdx * 0x58;
-    if (((s8 *)*(u8 **)(pose + 0x64))[*(s32 *)(node + 0x4c)] != 0) {
+    {
+        s8 *vis = (s8 *)*(u8 **)(pose + 0x64);
+        if (vis[*(s32 *)(node + 0x4c)] != 0) {
         u8 *transforms = *(u8 **)(pose + 0x6c);
         f32 *tr = (f32 *)(transforms + *(s32 *)(node + 0x50) * 4);
         if (*(s32 *)(node + 0x54) != 0) {
@@ -671,11 +675,12 @@ void evalProc(s32 parentIdx, s32 nodeIdx) {
         }
         if (*(u32 *)(*(u8 **)(lbl_805adf58 + 0x18)) & 0x40U) {
             f32 *curMtx = (f32 *)lbl_805ae7a8;
+            AnimVec3 *dst = (AnimVec3 *)(**(u8 ***)(*(u8 **)(lbl_805adf58 + 0x18) + 0x174));
             AnimVec3 v;
             v.x = curMtx[3];
             v.y = curMtx[7];
             v.z = curMtx[11];
-            ((AnimVec3 *)(**(u8 ***)(*(u8 **)(lbl_805adf58 + 0x18) + 0x174)))[nodeIdx] = v;
+            dst[nodeIdx] = v;
         }
         if (*(u32 *)(*(u8 **)(lbl_805adf58 + 0x18)) & 0x80U) {
             PSMTXCopy(lbl_805ae7a8, **(u8 ***)(*(u8 **)(lbl_805adf58 + 0x18) + 0x17c) + nodeIdx * 0x30);
@@ -686,6 +691,7 @@ void evalProc(s32 parentIdx, s32 nodeIdx) {
         }
         lbl_805ae7ac--;
         lbl_805ae7a8 = lbl_8050a508 + lbl_805ae7ac * 0x30;
+        }
     }
     evalProc(nodeIdx, *(s32 *)(node + 0x40));
 }
@@ -730,8 +736,8 @@ void animInit(void) {
         *(void **)(lbl_805adf58 + 0x104) = __memAlloc(0, 0x238000);
     }
     *(void **)(lbl_805adf58 + 0x108) = *(void **)(lbl_805adf58 + 0x104);
-    for (i = 0; i < 0xb2; i++) {
-        lbl_8050a130[i] = (f32)tan(0.017453288659453392f * (f32)(i - 0x59));
+    for (i = 0; i < 0xB2; i++) {
+        lbl_8050a130[i] = (f32)tan((f32)(i - 0x59) * 0.017453289f);
     }
     *(void **)(lbl_805adf58 + 0x100) = smartAlloc(CXGetUncompressedSize(ag2tg), 0);
     CXUncompressLZ(ag2tg, **(void ***)(lbl_805adf58 + 0x100));
@@ -1109,15 +1115,13 @@ void dispProc(s32 parentIdx, s32 nodeIdx, s32 arg1, s32 arg2, f32 argF) {
 
         pose = *(u8 **)(lbl_805adf58 + 0x18);
         if (*(u32 *)pose & 0x40U) {
-            AnimVec3 v;
             f32 *m = (f32 *)lbl_805ae7a8;
-            f32 *dst = *(f32 **)(*(u8 **)(pose + 0x174)) + nodeIdx * 3;
+            AnimVec3 *dst = (AnimVec3 *)(**(u8 ***)(pose + 0x174));
+            AnimVec3 v;
             v.x = m[3];
             v.y = m[7];
             v.z = m[11];
-            dst[0] = v.x;
-            dst[1] = v.y;
-            dst[2] = v.z;
+            dst[nodeIdx] = v;
         }
 
         pose = *(u8 **)(lbl_805adf58 + 0x18);
@@ -1434,7 +1438,7 @@ s32 animSetMaterial_ChangeTexture(s32 count, void *idxTblV, void *texOffTblV, vo
         u32 rev = (u32)(count - i - 1);
         s32 idx = idxTbl[rev];
         s32 frameExt = texIdxTbl[idx * 0x18];
-        s32 texIdx = texOffTbl[idx * 2] + texIdxTbl[idx * 0x18];
+        s32 texIdx = texOffTbl[idx * 2] + frameExt;
         if (texIdx < 0 || texIdx >= maxTex) {
             texIdx = 0;
             printf(lbl_80326828 + 0x4ba, frameExt);
@@ -1465,40 +1469,62 @@ s32 textureGroupEntry(const char *name);
 s32 animGroupEntry(const char *name);
 void animPoseDrawShape(s32 id, s32 shapeIdx);
 
+static inline s32 textureGroupNew_(u8 *wp, u8 **entry) {
+    s32 i;
+    u8 *p;
+    for (i = 0; i < *(s32 *)(wp + 0xc); i++) {
+        p = *(u8 **)(wp + 8) + i * 0xc;
+        if (*(s32 *)p == 0) {
+            *entry = p;
+            return i;
+        }
+    }
+    *entry = NULL;
+    return -1;
+}
+
 s32 textureGroupEntry(const char *name) {
     char buf[0x100];
     u8 *wp;
     s32 i;
     s32 count;
+    u8 *entry;
     u8 *tg;
+    s32 id;
 
     sprintf(buf, lbl_80326828 + 0, lbl_80326828 + 7, name);
     wp = lbl_805adf58;
     count = *(s32 *)(wp + 0xc);
     for (i = 0; i < count; i++) {
-        u8 *entry = *(u8 **)(wp + 8) + i * 0xc;
+        entry = *(u8 **)(wp + 8) + i * 0xc;
         if (*(s32 *)entry != 0 && *(u8 **)(entry + 8) != NULL &&
             strcmp((const char *)(*(u8 **)(entry + 8) + 0x20), buf) == 0) {
             (*(s32 *)(entry + 4))++;
             return i;
         }
     }
-    for (i = 0; i < *(s32 *)(wp + 0xc); i++) {
-        tg = *(u8 **)(wp + 8) + i * 0xc;
-        if (*(s32 *)tg == 0) {
-            goto found;
-        }
-    }
-    tg = NULL;
-    i = -1;
-found:
-    if (i == -1) {
+    id = textureGroupNew_(wp, &tg);
+    if (id == -1) {
         __assert2(lbl_80326828 + 9, 0x126, lbl_80326828 + 0x13, lbl_80326828 + 0x28);
     }
     *(s32 *)tg = 1;
     (*(s32 *)(tg + 4))++;
     *(void **)(tg + 8) = fileAlloc(buf, 4);
-    return i;
+    return id;
+}
+
+static inline s32 animGroupNew_(u8 *wp, u8 **entry) {
+    s32 i;
+    u8 *p;
+    for (i = 0; i < *(s32 *)(wp + 4); i++) {
+        p = *(u8 **)wp + i * 0x10;
+        if (*(s32 *)p == 0) {
+            *entry = p;
+            return i;
+        }
+    }
+    *entry = NULL;
+    return -1;
 }
 
 s32 animGroupEntry(const char *name) {
@@ -1518,16 +1544,7 @@ s32 animGroupEntry(const char *name) {
             return i;
         }
     }
-    for (i = 0; i < *(s32 *)(wp + 4); i++) {
-        ag = *(u8 **)wp + i * 0x10;
-        if (*(s32 *)ag == 0) {
-            goto found;
-        }
-    }
-    ag = NULL;
-    i = -1;
-found:
-    foundIdx = i;
+    foundIdx = animGroupNew_(wp, &ag);
     if (foundIdx == -1) {
         __assert2(lbl_80326828 + 9, 0x1b2, lbl_80326828 + 0x59, lbl_80326828 + 0x6b);
     }
@@ -1748,48 +1765,46 @@ s32 animPoseSetAnim(s32 id, const char *name, s32 force) {
     return 1;
 }
 
-void animPoseSetEffectAnim(s32 id, const char *name, s32 force) {
+static inline void animPoseSetAnim_in(s32 id, const char *name, s32 force) {
     u8 *pose;
-    s32 effId;
     s32 animIdx;
     CHECK_POSE_ID(id);
-    effId = *(s32 *)(*(u8 **)(lbl_805adf58 + 0x10) + id * 0x188 + 0x98);
-    if (effId == -1) {
-        return;
-    }
-    CHECK_POSE_ID(effId);
-    pose = *(u8 **)(lbl_805adf58 + 0x10) + effId * 0x188;
+    pose = *(u8 **)(lbl_805adf58 + 0x10) + id * 0x188;
     animIdx = func_80042ec8(*(s32 *)(pose + 0x10), (s32)name);
-    if (force == 0 && animIdx == *(s32 *)(pose + 0x14)) {
-        return;
+    if (force != 0 || animIdx != *(s32 *)(pose + 0x14)) {
+        *(s32 *)(pose + 0x14) = animIdx;
+        if (*(s32 *)(pose + 0x98) != -1 && (*(u32 *)pose & 2U)) {
+            *(u32 *)pose |= 4U;
+        }
+        *(s64 *)(pose + 0x18) = *(s64 *)(gp + 0xf8) / (s64)((*(u32 *)0x800000f8 >> 2) / 1000U);
+        *(s32 *)(pose + 0x44) = -1;
+        *(f32 *)(pose + 0x48) = 0.0f;
+        *(s32 *)(pose + 0x88) = 0;
+        *(f32 *)(pose + 0x8c) = 0.0f;
     }
-    *(s32 *)(pose + 0x14) = animIdx;
-    if (*(s32 *)(pose + 0x98) != -1 && (*(u32 *)pose & 2U)) {
-        *(u32 *)pose |= 4U;
+}
+
+void animPoseSetEffectAnim(s32 id, const char *name, s32 force) {
+    u8 *pose;
+    CHECK_POSE_ID(id);
+    pose = *(u8 **)(lbl_805adf58 + 0x10) + id * 0x188;
+    if (*(s32 *)(pose + 0x98) != -1) {
+        animPoseSetAnim_in(*(s32 *)(pose + 0x98), name, force);
     }
-    *(s64 *)(pose + 0x18) = *(s64 *)(gp + 0xf8) / (s64)((*(u32 *)0x800000f8 >> 2) / 1000U);
-    *(s32 *)(pose + 0x44) = -1;
-    *(f32 *)(pose + 0x48) = 0.0f;
-    *(s32 *)(pose + 0x88) = 0;
-    *(f32 *)(pose + 0x8c) = 0.0f;
+}
+
+static inline u8 *animPoseGetPtr_in(s32 id) {
+    CHECK_POSE_ID(id);
+    return *(u8 **)(lbl_805adf58 + 0x10) + id * 0x188;
 }
 
 void animPoseSetLocalTime(s32 id, f32 time) {
-    u8 *pose;
-    u8 *wp;
-    s64 t;
-    s32 effId;
-    CHECK_POSE_ID(id);
-    wp = lbl_805adf58;
-    pose = *(u8 **)(wp + 0x10) + id * 0x188;
-    t = *(s64 *)(gp + 0xf8) / (s64)((*(u32 *)0x800000f8 >> 2) / 1000U) - (s64)(u64)(16.666666f * time);
-    *(s64 *)(pose + 0x18) = t;
-    *(s64 *)(pose + 0x90) = t;
-    effId = *(s32 *)(pose + 0x98);
-    if (effId != -1) {
-        u8 *effPose;
-        CHECK_POSE_ID(effId);
-        effPose = *(u8 **)(lbl_805adf58 + 0x10) + effId * 0x188;
+    u8 *pose, *effPose;
+    pose = animPoseGetPtr_in(id);
+    *(s64 *)(pose + 0x18) = *(s64 *)(gp + 0xf8) / (s64)((*(u32 *)0x800000f8 >> 2) / 1000U) - (s64)(u64)(16.666666f * time);
+    *(s64 *)(pose + 0x90) = *(s64 *)(pose + 0x18);
+    if (*(s32 *)(pose + 0x98) != -1) {
+        effPose = animPoseGetPtr_in(*(s32 *)(pose + 0x98));
         if (!(*(u32 *)(effPose + 4) & 2U)) {
             *(s64 *)(effPose + 0x18) = *(s64 *)(pose + 0x18);
         }
@@ -1801,8 +1816,8 @@ void animPoseSetLocalTime(s32 id, f32 time) {
 void func_8004d96c(s32 id);
 
 void func_8004d96c(s32 id) {
+    u32 s30, s34, s38, s24, s28, s2c, scc, sd0, sd4, s18, s1c, s20, sd8, sdc;
     u8 *pose;
-    u32 s18, s1c, s20, s30, s34, s38, s24, s28, s2c, scc, sd0, sd4, sd8, sdc;
     CHECK_POSE_ID(id);
     pose = *(u8 **)(lbl_805adf58 + 0x10) + id * 0x188;
     s18 = *(u32 *)(lbl_805adf58 + 0x18);
@@ -2651,15 +2666,15 @@ static inline f32 getCamAngleY_apdm(void) {
 }
 
 void _animPoseDrawMtx(u8 *pose, const void *mtx, s32 xluStage, f32 rotY, f32 scale) {
-    s32 stage;
     u8 *wp = lbl_805adf58;
     u8 *fileEntry = *(u8 **)wp + *(s32 *)(pose + 0x10) * 0x10;
     u8 *base = **(u8 ***)(*(u8 **)(fileEntry + 8) + 0xa4);
-    u8 *anim = *(u8 **)(*(u8 **)(base + 0x1ac) + *(s32 *)(pose + 0x14) * 0x40 + 0x3c);
     s32 dispArg1 = *(s32 *)(pose + 0x30);
     s32 dispArg2 = *(s32 *)(pose + 0x34);
     f32 dispArgF = *(f32 *)(pose + 0x38);
+    u8 *anim = *(u8 **)(*(u8 **)(base + 0x1ac) + *(s32 *)(pose + 0x14) * 0x40 + 0x3c);
     f32 workMtx[3][4];
+    s32 stage;
 
     if (anim == NULL) {
         return;
@@ -2670,11 +2685,10 @@ void _animPoseDrawMtx(u8 *pose, const void *mtx, s32 xluStage, f32 rotY, f32 sca
     if (*(s32 *)(wp + 0x10c) == 0 && *(s32 *)(pose + 0xc) == 1) {
         return;
     }
-    stage = xluStage;
-    if (stage == 2 && (*(u32 *)(base + 0xc4) & 1U)) {
-    } else if (!(*(u32 *)(base + 0xc4) & (1U << stage))) {
+    if (!(xluStage == 2 && (*(u32 *)(base + 0xc4) & 1U)) && !(*(u32 *)(base + 0xc4) & (1U << xluStage))) {
         return;
     }
+    stage = xluStage;
 
     {
         if (mapTestXLU(*(s32 *)(pose + 0xf0), *(s32 *)(pose + 0xf4),

@@ -666,9 +666,10 @@ extern void animPoseWorldMatrixEvalOn(s32 poseId);
 #undef mtx_setup
 extern void mtx_setup(s32, void *, void *, void *, s32, void *, void *, s32);
 s32 func_80062d04(EffTarget *argIn, s32 outMtxInt) {
+    s32 type = argIn->type;
     u8 *arg = (u8 *)argIn;
     void *outMtx = (void *)outMtxInt;
-    s32 type = *(s32 *)arg;
+    u8 *part;
     u8 *npc;
     s32 partId;
 
@@ -723,7 +724,7 @@ s32 func_80062d04(EffTarget *argIn, s32 outMtxInt) {
         }
         return 1;
     } else {
-        u8 *part = *(u8 **)(npc + 0x714);
+        part = *(u8 **)(npc + 0x714);
         if (part != NULL) {
             if (partId >= 0) {
                 part = (u8 *)npcGetPartById((NPCEntry *)npc, (u32)partId);
@@ -772,8 +773,8 @@ s32 func_80061eb8(u8 *arg, s32 mode, f32 *outX, f32 *outY, f32 *outZ, Vec3 *outO
     Vec3 basePos;
     f32 w, h, d;
     f32 rotY;
-    s32 grav;
     s32 valid;
+    s32 grav;
     s32 type = *(s32 *)arg;
 
     if (type == 0) {
@@ -859,10 +860,7 @@ s32 func_80061eb8(u8 *arg, s32 mode, f32 *outX, f32 *outY, f32 *outZ, Vec3 *outO
                 if (*(s32 *)npc == *(s32 *)(arg + 4) && (*(u32 *)(npc + 8) & 1U)) {
                     ok = 1;
                 }
-                if (ok) {
-                } else {
-                    npc = NULL;
-                }
+                npc = ok ? npc : NULL;
             }
             marioGetPtr();
             if (npc == NULL) {
@@ -906,10 +904,14 @@ s32 func_80061eb8(u8 *arg, s32 mode, f32 *outX, f32 *outY, f32 *outZ, Vec3 *outO
         f32 sy = h * offY;
         *outRotZ = lbl_80327f38[grav];
         *outRotY = rotY;
+        EffGravBasis *b = &lbl_80327f48[grav];
         if (outOff == NULL) {
-            EffGravBasis *b = &lbl_80327f48[grav];
-            *outX = b->up.x * sy + (b->right.x * sx + basePos.x);
-            *outY = b->up.y * sy + (b->right.y * sx + basePos.y);
+            f32 ox = b->right.x * sx + basePos.x;
+            f32 oy = b->right.y * sx + basePos.y;
+            ox = b->up.x * sy + ox;
+            oy = b->up.y * sy + oy;
+            *outX = ox;
+            *outY = oy;
             *outZ = basePos.z;
         } else {
             *outX = basePos.x;

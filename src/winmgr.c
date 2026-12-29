@@ -454,13 +454,13 @@ void *func_8003bc78(s32 type, s32 extraItem, u32 flags);
 
 void *func_8003bc78(s32 type, s32 extraItem, u32 flags) {
     char msgBuf[128];
+    s32 tblIdx;
     u8 *firstDesc;
     WinSelectWork *w;
-    WinDescRaw *desc;
     s32 i;
-    s32 tblIdx;
-    u8 *itemInfo;
+    WinDescRaw *desc;
     void *pwin;
+    u8 *itemInfo;
     s32 firstId;
 
     pouchGetPtr();
@@ -480,16 +480,13 @@ void *func_8003bc78(s32 type, s32 extraItem, u32 flags) {
     if (type < 0) {
         tblIdx = 0;
     }
-    {
-        WinSelectDescTbl *tblEntry = &((WinSelectDescTbl *)lbl_80406e98)[tblIdx];
-        desc = (WinDescRaw *)tblEntry->descs;
-        w->winCount = tblEntry->count;
-        for (i = 0; i < w->winCount; i++) {
-            w->winIds[i] = winMgrEntry((u8 *)(desc++));
-            winMgrSetParam_inline(w->winIds[i], w);
-        }
-        firstDesc = tblEntry->descs;
+    desc = (WinDescRaw *)((WinSelectDescTbl *)lbl_80406e98)[tblIdx].descs;
+    w->winCount = ((WinSelectDescTbl *)lbl_80406e98)[tblIdx].count;
+    for (i = 0; i < w->winCount; i++) {
+        w->winIds[i] = winMgrEntry((u8 *)(desc++));
+        winMgrSetParam_inline(w->winIds[i], w);
     }
+    firstDesc = ((WinSelectDescTbl *)lbl_80406e98)[tblIdx].descs;
     w->x = (f32)*(s32 *)(firstDesc + 0xc);
     w->y = (f32)(*(s32 *)(firstDesc + 0x10) - 0x36);
     w->pauseWinId = pausewinEntry(
@@ -561,7 +558,8 @@ void *func_8003bc78(s32 type, s32 extraItem, u32 flags) {
             memset(w->items, 0, 0xc0c);
             w->itemCount = 0;
             for (i = 0; i < 0x100; i++) {
-                if (pouchGetPtr()[0x20c + i] != 0) {
+                u8 *p = pouchGetPtr();
+                if (p[i + 0x20c] != 0) {
                     w->items[w->itemCount].id = (u16)(i + 0x11a);
                     w->items[w->itemCount++].unk4 = -1;
                 }
@@ -573,7 +571,8 @@ void *func_8003bc78(s32 type, s32 extraItem, u32 flags) {
             memset(w->items, 0, 0xc0c);
             w->itemCount = 0;
             for (i = 0; i < 0x100; i++) {
-                if (pouchGetPtr()[0x10c + i] != 0) {
+                u8 *p = pouchGetPtr();
+                if (p[i + 0x10c] != 0) {
                     w->items[w->itemCount].id = (u16)(i + 0x11a);
                     w->items[w->itemCount++].unk4 = -1;
                 }
@@ -645,16 +644,14 @@ void *func_8003bc78(s32 type, s32 extraItem, u32 flags) {
             if (type < 0) {
                 s32 *list = (s32 *)type;
                 s32 n = 0;
-                s32 allocSize;
                 s32 idx;
                 while (list[n++] != -1) {
                 }
                 if (flags & 0x400U) {
                     n /= 2;
                 }
-                allocSize = (n + 1) * 0xc;
-                w->items = (WinSelectItem *)__memAlloc(0, (u32)allocSize);
-                memset(w->items, 0, (u32)allocSize);
+                w->items = (WinSelectItem *)__memAlloc(0, (u32)((n + 1) * 0xc));
+                memset(w->items, 0, (u32)((n + 1) * 0xc));
                 w->itemCount = 0;
                 if (extraItem != 0) {
                     w->items[w->itemCount].id = (u16)extraItem;
@@ -1227,7 +1224,8 @@ void func_8003d2ac(WinMgrEntry* entry) {
                 "cooknavi_00", "cooknavi_01", "cooknavi_02", "cooknavi_03",
                 "cooknavi_04", "cooknavi_05", "cooknavi_06", "cooknavi_07"
             };
-            msg = msgSearch(cookTitles[*(s32*)(sel + 0x4c + *(s32*)(sel + 0x44) * 4) - 0x38]);
+            s32 idx = *(s32*)(sel + 0x4c + *(s32*)(sel + 0x44) * 4) - 0x38;
+            msg = msgSearch(cookTitles[idx]);
             break;
         }
         default:
