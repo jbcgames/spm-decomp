@@ -101,8 +101,8 @@ void func_80181934(s32 cameraId, void * param) {
     Vec3 savedPos;
     MarioWork * mario;
     CamEntry * cam2d;
-    f32 h;
     f32 w;
+    f32 h;
     s32 i;
 
     mario = marioGetPtr();
@@ -126,9 +126,9 @@ void func_80181934(s32 cameraId, void * param) {
         for (i = 0; i < 5; i++) {
             if (mario->animPoseIds[i] != -1) {
                 GXColor c = animPoseGetMaterialEvtColor(mario->animPoseIds[i]);
-                GXColor newCol = { 0, 0, 0, 0 };
                 colors[i] = c;
                 flags[i] = animPoseGetFlagF0(mario->animPoseIds[i]);
+                GXColor newCol = { 0, 0, 0, 0 };
                 newCol.a = (u8)((lbl_805ae0e0->alpha * 80) / 255);
                 animPoseSetMaterialEvtColor(mario->animPoseIds[i], newCol);
                 ((void (*)(s32, s32))animPoseSetFlagF0On)(mario->animPoseIds[i], 0x2000);
@@ -136,12 +136,11 @@ void func_80181934(s32 cameraId, void * param) {
         }
 
         Vec3 * pos = (Vec3 *)(mario->unknown_0x68 + (0x8c - 0x68));
-        f32 angle = *(f32 *)(mario->unknown_0x16c + (0x170 - 0x16c));
         savedPos = *pos;
 
-        pos->x = 3.0f * (f32)cos(0.017453292f * angle);
+        pos->x = 3.0f * (f32)cos(0.017453292f * *(f32 *)(mario->unknown_0x16c + (0x170 - 0x16c)));
         pos->y = -3.0f;
-        pos->z = 3.0f * (f32)sin(0.017453292f * angle);
+        pos->z = 3.0f * (f32)sin(0.017453292f * *(f32 *)(mario->unknown_0x16c + (0x170 - 0x16c)));
         ((void (*)(MarioWork *))func_801289bc)(mario);
         *pos = savedPos;
 
@@ -221,14 +220,13 @@ void func_80181d28(s32 cameraId, void * param) {
         case 20:
             lbl_805ae0e0->speed -= 0.0031415927f;
             if (lbl_805ae0e0->speed < 0.4f) {
-                f32 targetAngle = 0.7853982f * (f32)lbl_805ae0e0->selectedIdx;
                 f32 diff;
-                if (lbl_805ae0e0->angle <= targetAngle) {
-                    diff = (targetAngle + 6.2831855f) - lbl_805ae0e0->angle;
+                if (lbl_805ae0e0->angle >= 0.7853982f * (f32)lbl_805ae0e0->selectedIdx) {
+                    diff = (0.7853982f * (f32)lbl_805ae0e0->selectedIdx + 6.2831855f) - lbl_805ae0e0->angle;
                 } else {
-                    diff = targetAngle - lbl_805ae0e0->angle;
+                    diff = 0.7853982f * (f32)lbl_805ae0e0->selectedIdx - lbl_805ae0e0->angle;
                 }
-                if (diff <= 5.6548667f) {
+                if (diff >= 5.6548667f) {
                     lbl_805ae0e0->dispState++;
                 }
             }
@@ -236,12 +234,11 @@ void func_80181d28(s32 cameraId, void * param) {
             break;
 
         case 21: {
-            f32 targetAngle = 0.7853982f * (f32)lbl_805ae0e0->selectedIdx;
             f32 diff;
-            if (lbl_805ae0e0->angle < targetAngle) {
-                diff = targetAngle - lbl_805ae0e0->angle;
+            if (lbl_805ae0e0->angle < 0.7853982f * (f32)lbl_805ae0e0->selectedIdx) {
+                diff = 0.7853982f * (f32)lbl_805ae0e0->selectedIdx - lbl_805ae0e0->angle;
             } else {
-                diff = (targetAngle + 6.2831855f) - lbl_805ae0e0->angle;
+                diff = (0.7853982f * (f32)lbl_805ae0e0->selectedIdx + 6.2831855f) - lbl_805ae0e0->angle;
             }
             lbl_805ae0e0->angle += diff / 30.0f;
             if (fabs(diff) < 0.01) {
@@ -279,13 +276,13 @@ void func_80181d28(s32 cameraId, void * param) {
             pos.y = 100.0f * (f32)cos(a);
             pos.z = 0.0f;
             if (lbl_805ae0e0->dispState < 30) {
-                iconDispGxAlpha(1.0f, &pos, 0x10, itemDataTable[lbl_80428b48[i].itemId].iconId, (u8)lbl_805ae0e0->iconAlpha);
+                iconDispGxAlpha(1.0f, &pos, 0x10, (u16)itemDataTable[lbl_80428b48[i].itemId].iconId, (u8)lbl_805ae0e0->iconAlpha);
             } else if (lbl_805ae0e0->dispState < 40) {
                 if (i == (8 - lbl_805ae0e0->selectedIdx) % 8) {
                     pos.y = lbl_805ae0e0->selectedY;
-                    iconDispGxAlpha(1.0f, &pos, 0x10, itemDataTable[lbl_80428b48[i].itemId].iconId, 0xFF);
+                    iconDispGxAlpha(1.0f, &pos, 0x10, (u16)itemDataTable[lbl_80428b48[i].itemId].iconId, 0xFF);
                 } else {
-                    iconDispGxAlpha(1.0f, &pos, 0x10, itemDataTable[lbl_80428b48[i].itemId].iconId, (u8)lbl_805ae0e0->iconAlpha);
+                    iconDispGxAlpha(1.0f, &pos, 0x10, (u16)itemDataTable[lbl_80428b48[i].itemId].iconId, (u8)lbl_805ae0e0->iconAlpha);
                 }
             }
             a += 0.7853982f;

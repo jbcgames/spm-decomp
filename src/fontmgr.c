@@ -18,8 +18,15 @@ extern s32 fontEdge_805AE990;
 extern u8 lbl_805ae994;
 extern u8 *pfh_805AE998;
 extern VecLocal lbl_805173a0;
-extern GXColorLocal lbl_8042a368[];
-extern VecLocal lbl_8042a3b8;
+static GXColorLocal lbl_8042a368[4] = {
+    { 0x1e, 0x14, 0x14, 0xff },
+    { 0xdc, 0xdc, 0xdc, 0xff },
+    { 0xb4, 0x78, 0x14, 0xff },
+    { 0x00, 0x00, 0x00, 0xff },
+};
+static s32 lbl_8042a378[8] = { 4, 2, 2, 2, 2, 2, 2, 2 };
+static const char *lbl_8042a398[8] = { "", "", "", "", "", "", "", "" };
+static VecLocal lbl_8042a3b8 = { 1.0f, 1.0f, 1.0f };
 
 extern u16 JUTFont_CodeToGlyph(u16 code);
 extern void GXSetNumTevStages(u8 stages);
@@ -410,7 +417,6 @@ GXColorLocal HSV2RGB(const GXColorLocal *hsv) {
 
 
 extern s32 _ismbblead(s32 c);
-extern s32 lbl_8042a378[];
 
 static inline void fontDrawCodeEdgeXY(u16 code, f32 x, f32 y) {
     if (fontEdge_805AE990 != 0) {
@@ -535,7 +541,6 @@ void JUTFontSetup(void) {
 }
 
 extern const char lbl_80337ab8[];
-extern const char *lbl_8042a398[];
 extern const char *getSpmarioDVDRoot(void);
 extern int sprintf(char *buf, const char *fmt, ...);
 extern void *DVDMgrOpen(const char *path, s32 a, s32 b);
@@ -566,7 +571,6 @@ extern int strcmp(const char *, const char *);
 extern int sscanf(const char *, const char *, ...);
 extern s32 msgIconStr2ID(const char *);
 extern void iconGetWidthHight(u16 *, u16 *, u16);
-extern s32 lbl_8042a378[];
 
 u16 FontGetMessageWidthLine(const char *str, u16 *outLines);
 
@@ -920,7 +924,7 @@ extern void PSMTXTrans(f32 mtx[3][4], f32 x, f32 y, f32 z);
 void FontDrawMessageMtx(const f32 mtx[3][4], const char *str);
 static inline void _FontDrawStart_alpha_rel(u8 alpha) {
     GXColorLocal c = lbl_8042a368[0];
-    VecLocal scale = *(VecLocal *)((u8 *)lbl_8042a368 + 0x50);
+    VecLocal scale = lbl_8042a3b8;
     fontColor_805AE988 = c;
     fontAlpha_805AE98C = alpha;
     lbl_805173a0 = scale;
@@ -945,9 +949,9 @@ void FontDrawMessageMtx(const f32 mtx[3][4], const char *str) {
     u16 iconH;
     u8 *cam = (u8 *)camGetCurPtr();
     f32 zeroF = 0.0f;
+    u16 glyph;
     s32 x = 0;
     s32 y = 0;
-    u16 glyph;
 
     while (*str != '\0') {
         glyph = 0xffff;
@@ -1019,7 +1023,7 @@ void FontDrawMessageMtx(const f32 mtx[3][4], const char *str) {
                 _FontDrawColor_inl(&saved);
             }
             _JUTFont_DrawPos(glyph, 0, 0);
-            x += _kanjiGetWidth_inl(glyph) + ((s32 *)((u8 *)lbl_8042a368 + 0x10))[*(s32 *)((u8 *)gp + 8)];
+            x += _kanjiGetWidth_inl(glyph) + lbl_8042a378[*(s32 *)((u8 *)gp + 8)];
         }
     }
 }
@@ -1050,9 +1054,9 @@ void FontDrawMessage(s32 x, s32 y, const char *str) {
         } else {
             switch (*str) {
                 case '\n':
-                    str++;
-                    y -= 28;
                     curX = x;
+                    y -= 28;
+                    str++;
                     break;
                 case '<':
                     str = msgGetCommand(str + 1, cmd, arg);
@@ -1112,7 +1116,7 @@ void FontDrawMessage(s32 x, s32 y, const char *str) {
                 _FontDrawColor_inl(&saved);
             }
             _JUTFont_DrawPos(glyph, (s16)curX, (s16)y);
-            curX += _kanjiGetWidth_inl(glyph) + ((s32 *)((u8 *)lbl_8042a368 + 0x10))[*(s32 *)((u8 *)gp + 8)];
+            curX += _kanjiGetWidth_inl(glyph) + lbl_8042a378[*(s32 *)((u8 *)gp + 8)];
         }
     }
 }

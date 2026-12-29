@@ -6428,17 +6428,35 @@ typedef struct NpcHitCheck {
     void * userData;
 } NpcHitCheck;
 
+static inline void npc_bde20_setpos0(NpcHitCheck *hc, u8 *npc) {
+    Vec3 s;
+    s.x = *(f32 *)(npc + 0x2a0);
+    s.y = *(f32 *)(npc + 0x2a4) - 2.5f;
+    s.z = *(f32 *)(npc + 0x2a8);
+    hc->pos = s;
+}
+static inline void npc_bde20_setpos_neg(NpcHitCheck *hc, u8 *npc, f32 w) {
+    Vec3 s;
+    s.x = *(f32 *)(npc + 0x2a0) - 0.45f * w;
+    s.y = *(f32 *)(npc + 0x2a4) - 2.5f;
+    s.z = *(f32 *)(npc + 0x2a8);
+    hc->pos = s;
+}
+static inline void npc_bde20_setpos_pos(NpcHitCheck *hc, u8 *npc, f32 w) {
+    Vec3 s;
+    s.x = *(f32 *)(npc + 0x2a0) + 0.45f * w;
+    s.y = *(f32 *)(npc + 0x2a4) - 2.5f;
+    s.z = *(f32 *)(npc + 0x2a8);
+    hc->pos = s;
+}
+
 s32 func_801bde20(u8 * npc) {
     NpcHitCheck hc;
     f32 w = *(f32 *)(npc + 0x3a0) * *(f32 *)(npc + 0xe4);
     {
         Vec3 d = { 0.0f, 1.0f, 0.0f };
-        Vec3 start1;
         hc.dist = 5.0f;
-        start1.x = *(f32 *)(npc + 0x2a0);
-        start1.y = *(f32 *)(npc + 0x2a4) - 2.5f;
-        start1.z = *(f32 *)(npc + 0x2a8);
-        hc.pos = start1;
+        npc_bde20_setpos0(&hc, npc);
         hc.dir = d;
         hc.userData = npc;
         *(void **)(npc + 0x410) = hitCheckVecFilter(&hc, *(void **)(npc + 0x6d0));
@@ -6453,12 +6471,8 @@ s32 func_801bde20(u8 * npc) {
     }
     {
         Vec3 d = { 0.0f, 1.0f, 0.0f };
-        Vec3 start2;
         hc.dist = 5.0f;
-        start2.x = *(f32 *)(npc + 0x2a0) - 0.45f * w;
-        start2.y = *(f32 *)(npc + 0x2a4) - 2.5f;
-        start2.z = *(f32 *)(npc + 0x2a8);
-        hc.pos = start2;
+        npc_bde20_setpos_neg(&hc, npc, w);
         hc.dir = d;
         hc.userData = npc;
         *(void **)(npc + 0x410) = hitCheckVecFilter(&hc, *(void **)(npc + 0x6d0));
@@ -6473,12 +6487,8 @@ s32 func_801bde20(u8 * npc) {
     }
     {
         Vec3 d = { 0.0f, 1.0f, 0.0f };
-        Vec3 start3;
         hc.dist = 5.0f;
-        start3.x = *(f32 *)(npc + 0x2a0) + 0.45f * w;
-        start3.y = *(f32 *)(npc + 0x2a4) - 2.5f;
-        start3.z = *(f32 *)(npc + 0x2a8);
-        hc.pos = start3;
+        npc_bde20_setpos_pos(&hc, npc, w);
         hc.dir = d;
         hc.userData = npc;
         *(void **)(npc + 0x410) = hitCheckVecFilter(&hc, *(void **)(npc + 0x6d0));
@@ -9092,24 +9102,26 @@ typedef struct NpcColor4 {
 } NpcColor4;
 
 NpcEntry *npcEntry(const char *name, const char *animName, s32 instanceId, s32 param4) {
-    u8 *npc = *(u8 **)((u8 *)lbl_805ae188 + 8);
+    u8 *wp = (u8 *)lbl_805ae188;
+    u8 *npc = *(u8 **)(wp + 8);
+    s32 max = *(s32 *)(wp + 4);
     s32 i;
     s32 j;
     u8 *p;
     f32 ang;
 
-    for (i = 0; i < *(s32 *)((u8 *)lbl_805ae188 + 4); i++, npc += 0x748) {
+    for (i = 0; i < max; i++, npc += 0x748) {
         if ((*(u32 *)(npc + 8) & 1U) && strcmp((const char *)(npc + 0x24), name) == 0) {
             break;
         }
     }
 
     if (name != NULL) {
-        if (i < *(s32 *)((u8 *)lbl_805ae188 + 4)) {
+        if (i < *(s32 *)(wp + 4)) {
             __assert2(lbl_80339c04 + 0x30, 0x1ae3, lbl_80339c04 + 0x18d, lbl_80339c04 + 0x19a, name);
         }
     } else {
-        if (i < *(s32 *)((u8 *)lbl_805ae188 + 4)) {
+        if (i < *(s32 *)(wp + 4)) {
             __assert2(lbl_80339c04 + 0x30, 0x1ae5, lbl_80339c04 + 0x18d, lbl_80339c04 + 0x1b3);
         }
     }
@@ -9295,15 +9307,19 @@ NpcEntry *npcEntry(const char *name, const char *animName, s32 instanceId, s32 p
     *(f32 *)(npc + 0x708) = 0.0f;
     *(s32 *)(npc + 0x2ec) = 0;
 
-    ang = func_80053cc8((Vec3 *)(npc + 0x2a0));
-    if (__fabsf(compAngle(ang, 90.0f)) < 45.0f) {
-        *(f32 *)(npc + 0x3c8) = 90.0f;
-    } else if (__fabsf(compAngle(ang, 270.0f)) < 45.0f) {
-        *(f32 *)(npc + 0x3c8) = 270.0f;
-    } else if (__fabsf(compAngle(ang, 180.0f)) < 45.0f) {
-        *(f32 *)(npc + 0x3c8) = 180.0f;
-    } else {
-        *(f32 *)(npc + 0x3c8) = 0.0f;
+    {
+        f32 dir;
+        ang = func_80053cc8((Vec3 *)(npc + 0x2a0));
+        if (__fabsf(compAngle(ang, 90.0f)) < 45.0f) {
+            dir = 90.0f;
+        } else if (__fabsf(compAngle(ang, 270.0f)) < 45.0f) {
+            dir = 270.0f;
+        } else if (__fabsf(compAngle(ang, 180.0f)) < 45.0f) {
+            dir = 180.0f;
+        } else {
+            dir = 0.0f;
+        }
+        *(f32 *)(npc + 0x3c8) = dir;
     }
 
     *(f32 *)(npc + 0x3a0) = 30.0f;
@@ -10427,7 +10443,11 @@ s32 func_801c65e8(s32 arg0, NpcPart * part_arg, s32 atkType, s32 power, s32 flag
         }
     }
 
-    hasStatus = ((u32)flags_arg & 0x000003e0U) ? 1 : 0;
+    if ((u32)flags_arg & 0x000003e0U) {
+        hasStatus = 1;
+    } else {
+        hasStatus = 0;
+    }
 
     if (atkType == 2) {
         *(s32 *)(mp + 0x14a0) = 0;
@@ -13286,6 +13306,7 @@ void *func_801cf16c(u8 *npc, Vec3 *outPos, Vec3 *vel, f32 *outSpd, f32 gravAng) 
     f32 mag;
     f32 rayLen;
     f32 rad;
+    f32 step;
     (void)gravAng;
 
     *outPos = *(Vec3 *)(npc + 0x2a0);
@@ -13402,7 +13423,6 @@ hit_check:
             Vec3 refl;
             Vec3 delta;
             Mtx34 mTr, mRot;
-            f32 vmag, dmag;
 
             nCopy.x = hc.norm.x;
             nCopy.y = hc.norm.y;
@@ -13419,14 +13439,16 @@ hit_check:
             outPos->z = (hc.hitPos.z - (hc.pos.z - *(f32 *)(npc + 0x2a8))) + rad * refl.z;
 
             PSVECSubtract(outPos, &origPos, &delta);
-            vmag = PSVecMag(vel);
-            dmag = PSVecMag(&delta);
-            if (vmag > 0.0f && dmag > vmag) {
-                PSVECNormalize(&delta, &delta);
-                PSVECScale(&delta, &delta, vmag);
-                outPos->x = origPos.x + delta.x;
-                outPos->y = origPos.y + delta.y;
-                outPos->z = origPos.z + delta.z;
+            {
+                f32 vmag = PSVecMag(vel);
+                f32 dmag = PSVecMag(&delta);
+                if (vmag > 0.0f && dmag > vmag) {
+                    PSVECNormalize(&delta, &delta);
+                    PSVECScale(&delta, &delta, vmag);
+                    outPos->x = origPos.x + delta.x;
+                    outPos->y = origPos.y + delta.y;
+                    outPos->z = origPos.z + delta.z;
+                }
             }
             return hit;
         }
@@ -13437,7 +13459,8 @@ hit_check:
         maxY = 0.9f * (*(f32 *)(npc + 0x39c) * *(f32 *)(npc + 0xe8));
         while (1) {
             void *hit2;
-            y2 += 25.0f;
+            step = 25.0f;
+            y2 += step;
             if (y2 > maxY) {
                 break;
             }

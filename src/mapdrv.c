@@ -2074,68 +2074,90 @@ void mapMain(void);
 
 #define MAP_TICKS_TO_MSEC(t) ((s64)(t) / ((*(u32 *)0x800000f8 >> 2) / 1000))
 
+static inline s32 _inlineMapGetTextureIdx(u32 *texNames, const char *name) {
+    s32 i;
+    s32 count = (s32)texNames[0];
+    for (i = 0; i < count; i++) {
+        if (strcmp((const char *)texNames[1 + i], name) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
 void mapBuildTexture(u8 *obj, void *tpl, u32 *texNames) {
+    typedef struct {
+        u8 *name;
+        u8 format;
+        u8 pad5[3];
+        u16 width;
+        u16 height;
+        u32 data;
+    } TexInfo;
+    typedef struct {
+        TexInfo *tex;
+    } TexSampler;
+    typedef struct {
+        u8 pad0[0xb];
+        u8 samplerCount;
+        TexSampler *samplers[8];
+    } TexMat;
+
     s32 i;
     s32 j;
     s32 k;
+    s32 idx;
+    u8 **tplEntry;
+    TexMat *mat;
+    TexSampler *sampler;
 
     for (i = 0; i < *(s32 *)(*(u8 **)(obj + 0xc) + 0x5c); i++) {
-        u8 *mat = *(u8 **)(*(u8 **)(obj + 0xc) + 0x60 + i * 8);
-        for (j = 0; j < mat[0xb]; j++) {
-            u8 *texRef = *(u8 **)(mat + 0xc + j * 4);
-            const char *name = *(const char **)(*(u8 **)texRef);
-            s32 count = (s32)texNames[0];
-            s32 found = -1;
-            for (k = 0; k < count; k++) {
-                if (strcmp((const char *)texNames[1 + k], name) == 0) {
-                    found = k;
+        mat = *(TexMat **)(*(u8 **)(obj + 0xc) + 0x60 + i * 8);
+        for (j = 0; j < mat->samplerCount; j++) {
+            sampler = mat->samplers[j];
+            k = _inlineMapGetTextureIdx(texNames, (const char *)sampler->tex->name);
+            idx = k;
+            if (k == -1) {
+                idx = 0;
+            }
+            tplEntry = (u8 **)TPLGet(tpl, idx);
+            sampler->tex->data = *(u32 *)(tplEntry[0] + 8);
+            sampler->tex->width = *(u16 *)(tplEntry[0] + 2);
+            sampler->tex->height = *(u16 *)(tplEntry[0] + 0);
+            switch (*(u32 *)(tplEntry[0] + 4)) {
+                case 4:
+                    sampler->tex->format = 0;
                     break;
-                }
-            }
-            if (found == -1) {
-                found = 0;
-            }
-            {
-                u8 **tplEntry = (u8 **)TPLGet(tpl, found);
-                u8 *texData = *(u8 **)texRef;
-                *(u32 *)(texData + 0xc) = *(u32 *)(tplEntry[0] + 8);
-                *(u16 *)(texData + 8) = *(u16 *)(tplEntry[0] + 2);
-                *(u16 *)(texData + 0xa) = *(u16 *)(tplEntry[0] + 0);
-                switch (*(u32 *)(tplEntry[0] + 4)) {
-                    case 4:
-                        texData[4] = 0;
-                        break;
-                    case 5:
-                        texData[4] = 1;
-                        break;
-                    case 6:
-                        texData[4] = 2;
-                        break;
-                    case 0xe:
-                        texData[4] = 3;
-                        break;
-                    case 0:
-                        texData[4] = 4;
-                        break;
-                    case 1:
-                        texData[4] = 5;
-                        break;
-                    case 2:
-                        texData[4] = 6;
-                        break;
-                    case 3:
-                        texData[4] = 7;
-                        break;
-                    case 8:
-                        texData[4] = 8;
-                        break;
-                    case 9:
-                        texData[4] = 9;
-                        break;
-                    case 0xa:
-                        texData[4] = 10;
-                        break;
-                }
+                case 5:
+                    sampler->tex->format = 1;
+                    break;
+                case 6:
+                    sampler->tex->format = 2;
+                    break;
+                case 0xe:
+                    sampler->tex->format = 3;
+                    break;
+                case 0:
+                    sampler->tex->format = 4;
+                    break;
+                case 1:
+                    sampler->tex->format = 5;
+                    break;
+                case 2:
+                    sampler->tex->format = 6;
+                    break;
+                case 3:
+                    sampler->tex->format = 7;
+                    break;
+                case 8:
+                    sampler->tex->format = 8;
+                    break;
+                case 9:
+                    sampler->tex->format = 9;
+                    break;
+                case 0xa:
+                    sampler->tex->format = 10;
+                    break;
             }
         }
     }
@@ -2243,9 +2265,20 @@ void mapPlayAnimationLv(const char *name, s32 mode, s32 level) {
 #pragma dont_inline on
 void mapCalcAnimMatrix(f32 dst[3][4], const f32 baseMtx[3][4], u8 *anmObj, u8 *track) {
     f32 frame = *(f32 *)(anmObj + 0x10);
-    s32 numKeys;
+    f32 vals[21];
+    f32 mTrans[3][4];
+    f32 mScale[3][4];
+    f32 mRotX[3][4];
+    f32 mRotY[3][4];
+    f32 mRotZ[3][4];
+    f32 mAcc[3][4];
+    f32 tx, ty, tz, rx, ry, sx, sy, sz, rz;
+    f32 cur;
+    s32 ch;
     s32 i;
-    f32 vals[9];
+    s32 numKeys;
+    u8 *k0;
+    u8 *k1;
 
     if (*(u16 *)anmObj & 8) {
         s32 n = *(s32 *)(track + 0x58);
@@ -2254,85 +2287,77 @@ void mapCalcAnimMatrix(f32 dst[3][4], const f32 baseMtx[3][4], u8 *anmObj, u8 *t
 
     numKeys = *(s32 *)(track + 0x58);
     for (i = 1; i < numKeys; i++) {
-        u8 *k0 = track + 0x5c + (i - 1) * 0x1a8;
-        u8 *k1 = track + 0x5c + i * 0x1a8;
-        if (frame <= *(f32 *)k1 || i == numKeys - 1) {
-            s32 ch;
-            f32 tx, ty, tz;
-            f32 rx, ry, rz;
-            f32 sx, sy, sz;
-            f32 mTrans[3][4];
-            f32 mScale[3][4];
-            f32 mRotX[3][4];
-            f32 mRotY[3][4];
-            f32 mRotZ[3][4];
-            f32 mAcc[3][4];
-
-            if (frame > *(f32 *)k1) {
-                frame = *(f32 *)k1;
-            }
-
-            for (ch = 0; ch < 9; ch++) {
-                u8 *c0 = k0 + ch * 0x14;
-                u8 *c1 = k1 + ch * 0x14;
-                if (*(s32 *)(c0 + 0x14) != 0) {
-                    vals[ch] = *(f32 *)(c0 + 4);
-                } else {
-                    f32 dt = *(f32 *)k1 - *(f32 *)k0;
-                    f32 t = (frame - *(f32 *)k0) / (dt == 0.0f ? 1e-8f : dt);
-                    f32 t2 = t * t;
-                    f32 t3 = t2 * t;
-                    f32 h00 = 1.0f + (2.0f * t3 - 3.0f * t2);
-                    f32 h01 = -2.0f * t3 + 3.0f * t2;
-                    f32 h10 = t + (t3 - 2.0f * t2);
-                    f32 h11 = t3 - t2;
-                    vals[ch] = *(f32 *)(c0 + 4) * h00 + *(f32 *)(c1 + 4) * h01 + *(f32 *)(c0 + 0xc) * (dt * h10) + *(f32 *)(c1 + 8) * (dt * h11);
-                }
-            }
-
-            sx = vals[6] / *(f32 *)(track + 0x1c);
-            sy = vals[7] / *(f32 *)(track + 0x20);
-            sz = vals[8] / *(f32 *)(track + 0x24);
-            tx = vals[0] - *(f32 *)(track + 4);
-            ty = vals[1] - *(f32 *)(track + 8);
-            tz = vals[2] - *(f32 *)(track + 0xc);
-            rx = vals[3] - *(f32 *)(track + 0x10);
-            ry = vals[4] - *(f32 *)(track + 0x14);
-            rz = vals[5] - *(f32 *)(track + 0x18);
-
-            if (tx != 0.0f || ty != 0.0f || tz != 0.0f) {
-                PSMTXTrans(mTrans, tx, ty, tz);
-            }
-            if (rx != 0.0f) {
-                PSMTXRotRad(mRotX, 'x', 0.017453292f * rx);
-            }
-            if (ry != 0.0f) {
-                PSMTXRotRad(mRotY, 'y', 0.017453292f * ry);
-            }
-            if (rz != 0.0f) {
-                PSMTXRotRad(mRotZ, 'z', 0.017453292f * rz);
-            }
-            PSMTXScale(mScale, sx, sy, sz);
-            PSMTXIdentity(mAcc);
-
-            if (tx != 0.0f || ty != 0.0f || tz != 0.0f) {
-                PSMTXConcat(mAcc, mTrans, mAcc);
-            }
-            if (rz != 0.0f) {
-                PSMTXConcat(mAcc, mRotZ, mAcc);
-            }
-            if (ry != 0.0f) {
-                PSMTXConcat(mAcc, mRotY, mAcc);
-            }
-            if (rx != 0.0f) {
-                PSMTXConcat(mAcc, mRotX, mAcc);
-            }
-            if (sx != 0.0f || sy != 0.0f || sz != 0.0f) {
-                PSMTXConcat(mAcc, mScale, mAcc);
-            }
-            PSMTXConcat(baseMtx, mAcc, dst);
-            break;
+        k1 = track + 0x5c + i * 0x1a8;
+        k0 = track + 0x5c + (i - 1) * 0x1a8;
+        if (frame <= *(f32 *)k1) {
+            cur = frame;
+        } else if (i == numKeys - 1) {
+            cur = *(f32 *)k1;
+        } else {
+            continue;
         }
+
+        for (ch = 0; ch < 9; ch++) {
+            u8 *c0 = k0 + ch * 0x14;
+            u8 *c1 = k1 + ch * 0x14;
+            if (*(s32 *)(c0 + 0x14) != 0) {
+                vals[ch] = *(f32 *)(c0 + 4);
+            } else {
+                f32 s = cur - *(f32 *)k0;
+                f32 dt = *(f32 *)k1 - *(f32 *)k0;
+                f32 m1 = *(f32 *)(c1 + 8);
+                f32 p1 = *(f32 *)(c1 + 4);
+                f32 m0 = *(f32 *)(c0 + 0xc);
+                f32 p0 = *(f32 *)(c0 + 4);
+                f32 t = s / (!dt ? 1e-8f : dt);
+                f32 t2 = t * t;
+                f32 t3 = t2 * t;
+                vals[ch] = p0 * (2.0f * t3 - 3.0f * t2 + 1.0f) + m0 * (dt * (t3 - 2.0f * t2 + t)) + p1 * (-2.0f * t3 + 3.0f * t2) + m1 * (dt * (t3 - t2));
+            }
+        }
+
+        tx = vals[0] - *(f32 *)(track + 4);
+        ty = vals[1] - *(f32 *)(track + 8);
+        tz = vals[2] - *(f32 *)(track + 0xc);
+        rx = vals[3] - *(f32 *)(track + 0x10);
+        ry = vals[4] - *(f32 *)(track + 0x14);
+        rz = vals[5] - *(f32 *)(track + 0x18);
+        sx = vals[6] / *(f32 *)(track + 0x1c);
+        sy = vals[7] / *(f32 *)(track + 0x20);
+        sz = vals[8] / *(f32 *)(track + 0x24);
+
+        if (tx != 0.0f || ty != 0.0f || tz != 0.0f) {
+            PSMTXTrans(mTrans, tx, ty, tz);
+        }
+        if (rx != 0.0f) {
+            PSMTXRotRad(mRotX, 'x', 0.017453292f * rx);
+        }
+        if (ry != 0.0f) {
+            PSMTXRotRad(mRotY, 'y', 0.017453292f * ry);
+        }
+        if (rz != 0.0f) {
+            PSMTXRotRad(mRotZ, 'z', 0.017453292f * rz);
+        }
+        PSMTXScale(mScale, sx, sy, sz);
+        PSMTXIdentity(mAcc);
+
+        if (tx != 0.0f || ty != 0.0f || tz != 0.0f) {
+            PSMTXConcat(mAcc, mTrans, mAcc);
+        }
+        if (rz != 0.0f) {
+            PSMTXConcat(mAcc, mRotZ, mAcc);
+        }
+        if (ry != 0.0f) {
+            PSMTXConcat(mAcc, mRotY, mAcc);
+        }
+        if (rx != 0.0f) {
+            PSMTXConcat(mAcc, mRotX, mAcc);
+        }
+        if (sx != 0.0f || sy != 0.0f || sz != 0.0f) {
+            PSMTXConcat(mAcc, mScale, mAcc);
+        }
+        PSMTXConcat(baseMtx, mAcc, dst);
+        return;
     }
 }
 #pragma dont_inline off
@@ -2569,44 +2594,53 @@ u8 *mapSearchDmdJointSub2(u8 *joint, const char *name, const char *prefix) {
     return NULL;
 }
 
-void mapEntryAnimation(s32 idx) {
-    u8 *wp = (u8 *)&lbl_805adff0->works[lbl_805adff0->activeIdx];
-    u8 *entry = wp + idx * 0x1a4;
-    u32 num = *(u32 *)(entry + 0x5c);
+static inline void *_inlineGetArchivePublicAddress(u8 *entries, s32 idx, const char *name) {
     u32 i;
-    u8 *animTable = NULL;
-    s32 count;
+    u32 num = *(u32 *)(entries + idx * 0x1a4 + 0x5c);
+    for (i = 0; i < num; i++) {
+        u8 *header = entries + idx * 0x1a4;
+        u8 *inf = *(u8 **)(header + 0x78) + i * 8;
+        const char *str = *(const char **)(header + 0x80) + *(u32 *)(inf + 4);
+        if (strcmp(str, name) == 0) {
+            return *(u8 **)(entries + idx * 0x1a4 + 0x70) + *(u32 *)(*(u8 **)(entries + idx * 0x1a4 + 0x78) + i * 8);
+        }
+    }
+    return NULL;
+}
+
+void mapEntryAnimation(s32 idx) {
+    typedef struct {
+        u8 pad0[0x190];
+        s32 numAnims;
+        u8 *animData;
+        u8 pad198[0xc];
+    } MeaEntry;
+    MeaEntry *entries = (MeaEntry *)((u8 *)&lbl_805adff0->works[lbl_805adff0->activeIdx]);
+    u32 *animTable;
     u32 allocSize;
     u8 *anim;
     s32 a;
 
-    for (i = 0; i < num; i++) {
-        u8 *inf = *(u8 **)(entry + 0x78) + i * 8;
-        const char *str = *(const char **)(entry + 0x80) + *(u32 *)(inf + 4);
-        if (strcmp(str, lbl_80328e0c + 0xc8) == 0) {
-            animTable = *(u8 **)(entry + 0x70) + *(u32 *)(*(u8 **)(entry + 0x78) + i * 8);
-            break;
-        }
-    }
+    const char *animName = lbl_80328e0c + 0xc8;
+    animTable = (u32 *)_inlineGetArchivePublicAddress((u8 *)entries, idx, animName);
     if (animTable == NULL) {
         return;
     }
-    count = *(s32 *)animTable;
-    *(s32 *)(entry + 0x190) = count;
-    if (count == 0) {
+    entries[idx].numAnims = (s32)animTable[0];
+    if (entries[idx].numAnims == 0) {
         return;
     }
-    allocSize = ((u32)(count * 0x28) + 0x1fU) & ~0x1fU;
-    *(void **)(entry + 0x194) = __memAlloc(1, allocSize);
-    memset(*(void **)(entry + 0x194), 0, allocSize);
+    allocSize = ((u32)(entries[idx].numAnims * 0x28) + 0x1fU) & ~0x1fU;
+    entries[idx].animData = (u8 *)__memAlloc(1, allocSize);
+    memset(entries[idx].animData, 0, allocSize);
 
-    anim = *(u8 **)(entry + 0x194);
-    for (a = 0; a < *(s32 *)(entry + 0x190); a++, anim += 0x28) {
+    anim = entries[idx].animData;
+    for (a = 0; a < entries[idx].numAnims; a++, anim += 0x28) {
         u8 *data;
         u8 *jointTbl;
         u8 *matTbl;
         *(u16 *)anim = 0;
-        data = *(u8 **)(animTable + 4 + a * 4);
+        data = (u8 *)animTable[1 + a];
         *(u8 **)(anim + 0x18) = data;
         *(void **)(anim + 0x1c) = NULL;
         *(void **)(anim + 0x20) = NULL;
@@ -2648,79 +2682,96 @@ void mapEntryAnimation(s32 idx) {
 }
 
 void makeDisplayList(s32 idx) {
-    u8 *wp = (u8 *)&lbl_805adff0->works[lbl_805adff0->activeIdx];
-    u8 *tmpBuf = (u8 *)__memAlloc(1, 0x10000);
-    u8 *entry = wp + idx * 0x1a4;
-    u32 totalSize = 0;
-    u8 *curPtr;
+    typedef struct {
+        u8 pad0[0x180];
+        s32 numJoints;
+        u8 *objects;
+        u8 pad188[0x10];
+        u32 dispListSize;
+        u8 *dispListBuf;
+        u8 pad1a0[4];
+    } MdlEntry;
+    typedef struct {
+        u32 flags;
+        u8 pad4[0x8];
+        u8 *joints;
+        u8 pad10[0xf0];
+        u8 *displayList[8];
+        u32 displayListSize[8];
+        u8 pad140[4];
+    } MdlObj;
+
+    MdlEntry *e;
+    MdlEntry *entries = (MdlEntry *)((u8 *)&lbl_805adff0->works[lbl_805adff0->activeIdx]);
+    u8 *tmpBuf;
+    s32 i;
+    s32 j;
     s32 pass;
+    u32 totalSize;
+    u8 *curPtr;
+    MdlObj *obj;
+    u8 *drawMode;
+    s32 k;
+    void *mat;
 
+    tmpBuf = (u8 *)__memAlloc(1, 0x10000);
+    e = &entries[idx];
     __mapdrv_make_dl = 1;
+    totalSize = 0;
     for (pass = 0; pass < 2; pass++) {
-        u8 *obj = *(u8 **)(entry + 0x184);
-        s32 i;
-        *(u32 *)(obj + 0x100) = 0;
-        *(u32 *)(obj + 0x120) = 0;
-        *(u32 *)(obj + 0x104) = 0;
-        *(u32 *)(obj + 0x124) = 0;
-        *(u32 *)(obj + 0x108) = 0;
-        *(u32 *)(obj + 0x128) = 0;
-        *(u32 *)(obj + 0x10c) = 0;
-        *(u32 *)(obj + 0x12c) = 0;
-        *(u32 *)(obj + 0x110) = 0;
-        *(u32 *)(obj + 0x130) = 0;
-        *(u32 *)(obj + 0x114) = 0;
-        *(u32 *)(obj + 0x134) = 0;
-        *(u32 *)(obj + 0x118) = 0;
-        *(u32 *)(obj + 0x138) = 0;
-        *(u32 *)(obj + 0x11c) = 0;
-        *(u32 *)(obj + 0x13c) = 0;
-
-        for (i = 0; i < *(s32 *)(entry + 0x180); i++, obj += 0x144) {
-            u8 *joint = *(u8 **)(obj + 0xc);
+        obj = (MdlObj *)e->objects;
+        for (k = 0; k < 8; k++) {
+            obj->displayList[k] = NULL;
+            obj->displayListSize[k] = 0;
+        }
+        for (i = 0; i < entries[idx].numJoints; i++, obj++) {
+            u8 *joint = obj->joints;
             s32 meshNum = *(s32 *)(joint + 0x5c);
-            if (meshNum >= 1 && meshNum <= 8) {
-                u8 *drawMode = *(u8 **)(joint + 0x58);
-                if (!(*(u8 *)(drawMode + 2) & 8U) && *(s32 *)(drawMode + 4) == 0) {
-                    if (!shadowGetCharShadowProjection() || !(*(u32 *)obj & 4U)) {
-                        s32 j;
-                        for (j = 0; j < *(s32 *)(*(u8 **)(obj + 0xc) + 0x5c); j++) {
-                            void *mat = *(void **)(*(u8 **)(obj + 0xc) + 0x60 + j * 8);
-                            u32 dlSize;
-                            memset(tmpBuf, 0, 0x10000);
-                            DCInvalidateRange(tmpBuf, 0x10000);
-                            GXBeginDisplayList(tmpBuf, 0x10000);
-                            mapSetMaterial(obj, mat);
-                            GXSetCullMode(lbl_80328d28[*(u8 *)(*(u8 **)(*(u8 **)(obj + 0xc) + 0x58) + 1)]);
-                            dlSize = GXEndDisplayList();
-                            *(u32 *)(obj + 0x120 + j * 4) = dlSize;
-                            if (dlSize == 0) {
-                                __assert2(lbl_80328e0c, 0x414, lbl_80328e0c + 0x37, lbl_80328e0c + 0x46);
-                            }
-                            if (pass == 0) {
-                                totalSize += *(u32 *)(obj + 0x120 + j * 4);
-                            } else {
-                                *(u8 **)(obj + 0x100 + j * 4) = curPtr;
-                                curPtr += *(u32 *)(obj + 0x120 + j * 4);
-                                if ((u32)(curPtr - *(u8 **)(entry + 0x19c)) > *(u32 *)(entry + 0x198)) {
-                                    __assert2(lbl_80328e0c, 0x41d, lbl_80328e0c + 0x5d, lbl_80328e0c + 0xbb,
-                                        (u32)(curPtr - *(u8 **)(entry + 0x19c)), *(u32 *)(entry + 0x198));
-                                }
-                                memcpy(*(void **)(obj + 0x100 + j * 4), tmpBuf, *(u32 *)(obj + 0x120 + j * 4));
-                                DCFlushRange(*(void **)(obj + 0x100 + j * 4), *(u32 *)(obj + 0x120 + j * 4));
-                            }
-                        }
+            if (meshNum < 1 || meshNum > 8) {
+                continue;
+            }
+            drawMode = *(u8 **)(joint + 0x58);
+            if (*(u8 *)(drawMode + 2) & 8U) {
+                continue;
+            }
+            if (*(s32 *)(drawMode + 4) != 0) {
+                continue;
+            }
+            if (shadowGetCharShadowProjection() && (obj->flags & 4U)) {
+                continue;
+            }
+            for (j = 0; j < *(s32 *)(obj->joints + 0x5c); j++) {
+                mat = *(void **)(obj->joints + 0x60 + j * 8);
+                memset(tmpBuf, 0, 0x10000);
+                DCInvalidateRange(tmpBuf, 0x10000);
+                GXBeginDisplayList(tmpBuf, 0x10000);
+                mapSetMaterial(obj, mat);
+                GXSetCullMode(lbl_80328d28[*(u8 *)(*(u8 **)(obj->joints + 0x58) + 1)]);
+                obj->displayListSize[j] = GXEndDisplayList();
+                if (obj->displayListSize[j] == 0) {
+                    __assert2(lbl_80328e0c, 0x414, lbl_80328e0c + 0x37, lbl_80328e0c + 0x46);
+                }
+                if (pass == 0) {
+                    totalSize += obj->displayListSize[j];
+                } else {
+                    obj->displayList[j] = curPtr;
+                    curPtr += obj->displayListSize[j];
+                    if ((u32)(curPtr - e->dispListBuf) > e->dispListSize) {
+                        __assert2(lbl_80328e0c, 0x41d, lbl_80328e0c + 0x5d, lbl_80328e0c + 0xbb,
+                            (u32)(curPtr - e->dispListBuf), e->dispListSize);
                     }
+                    memcpy(obj->displayList[j], tmpBuf, obj->displayListSize[j]);
+                    DCFlushRange(obj->displayList[j], obj->displayListSize[j]);
                 }
             }
         }
         if (pass == 0) {
-            *(u32 *)(entry + 0x198) = totalSize;
-            if (totalSize != 0) {
-                *(void **)(entry + 0x19c) = __memAlloc(1, totalSize);
-                curPtr = *(u8 **)(entry + 0x19c);
+            e->dispListSize = totalSize;
+            if (e->dispListSize != 0) {
+                e->dispListBuf = (u8 *)__memAlloc(1, e->dispListSize);
+                curPtr = e->dispListBuf;
             } else {
-                *(void **)(wp + idx * 0x1a4 + 0x19c) = NULL;
+                entries[idx].dispListBuf = NULL;
                 break;
             }
         }
@@ -4022,10 +4073,12 @@ u8 *_mapEnt(u8 *joint, u8 *parent, const void *mtx, s32 isSub) {
     f32 mtxRZ[3][4];
     Vec3 v1;
     Vec3 v2;
+    struct _Sub { u8 pad[0x180]; s32 count; u8 *obj; u8 pad2[0x1c]; };
+    struct _Grp { struct _Sub sub[2]; u8 pad[4]; };
     u8 *w = (u8 *)lbl_805adff0;
-    u8 *sub = w + *(s32 *)(w + 0x698) * 0x34c + isSub * 0x1a4;
-    s32 count = *(s32 *)(sub + 0x180);
-    u8 *obj = *(u8 **)(sub + 0x184);
+    struct _Grp *g = ((struct _Grp *)w) + *(s32 *)(w + 0x698);
+    s32 count = g->sub[isSub].count;
+    u8 *obj = g->sub[isSub].obj;
     s32 i;
 
     for (i = 0; i < count; i++, obj += 0x144) {
@@ -4613,124 +4666,102 @@ extern void GXSetChanAmbColor(s32 chan, MapColor col);
 extern void PSMTXMultVecSR(const f32 m[3][4], const void *src, void *dst);
 
 static const u32 s_lightMasks[8] = { 1, 2, 4, 8, 16, 32, 64, 128 };
-static const f32 s_lightDirInit[3] = { 0.0f, 0.0f, 1.0f };
-
 void mapSetMaterialLight(u32 flags, void *pos);
 void mapSetMaterialLight(u32 flags, void *pos) {
-    u8 lightObj[0x40];
-    u8 *lights[8];
-    f32 rotZ[3][4];
-    f32 rotY[3][4];
-    f32 rotX[3][4];
-    f32 tmpVec[3];
-    f32 dir[3];
     MapColor matCol = { 0xff, 0xff, 0xff, 0xff };
     MapColor ambCol = { 0x00, 0x00, 0x00, 0xff };
-    MapColor finalAmb;
-    s32 numLights = 0;
-    s32 diffFn = 2;
-    u32 mask = 0;
+    s32 numLights;
+    u32 mask;
+    u32 paper;
+    s32 diffFn;
     s32 i;
+    u8 *lt;
+    u8 lightObj[0x40];
+    f32 rotX[3][4];
+    f32 rotY[3][4];
+    f32 rotZ[3][4];
+    u8 *lights[8];
+    MapColor finalAmb;
+    f32 tmpVec[3];
 
-    if (flags & 1U) {
+    numLights = 0;
+    diffFn = 2;
+    paper = flags & 1U;
+    if (paper) {
         lights[0] = lightGetPaper();
         numLights = 1;
-        if ((flags & 2U) && lightCheckCharaLight() && numLights < 8) {
-            numLights += lightGetNearObj(pos, (void **)&lights[numLights], 8 - numLights, 0x80);
-        }
+    }
+    if ((flags & 2U) && lightCheckCharaLight() && numLights < 8) {
+        numLights += lightGetNearObj(pos, (void **)&lights[numLights], 8 - numLights, 0x80);
     }
     if (flags & 1U) {
         if (numLights == 1) {
-            u8 *p = (u8 *)lbl_805adff0;
-            ambCol.r = *(u8 *)(p + 0x6a8);
-            ambCol.g = *(u8 *)(p + 0x6a9);
-            ambCol.b = *(u8 *)(p + 0x6aa);
-            ambCol.a = *(u8 *)(p + 0x6ab);
+            if (paper) {
+                u8 *p = (u8 *)lbl_805adff0;
+                ambCol = *(MapColor *)(p + 0x6a8);
+            } else {
+                MapColor c = { 0x00, 0x00, 0x00, 0xff };
+                ambCol = c;
+            }
         } else {
-            MapColor c = { 0x00, 0x00, 0x00, 0xff };
-            ambCol = c;
+            numLights = lightGetNearObj(pos, (void **)lights, 8, 0x80);
         }
-    } else {
-        numLights = lightGetNearObj(pos, (void **)lights, 8, 0x80);
     }
 
+    mask = 0;
     for (i = 0; i < numLights; i++) {
-        u8 *lt = lights[i];
-        u16 lflags;
-        dir[0] = s_lightDirInit[0];
-        dir[1] = s_lightDirInit[1];
-        dir[2] = s_lightDirInit[2];
-        lflags = *(u16 *)lt;
-        if (lflags & 0x1000U) {
-            MapColor col;
+        Vec3 dir = { 0.0f, 0.0f, 1.0f };
+        lt = lights[i];
+        if (*(u16 *)lt & 0x1000U) {
             PSMTXMultVec((const f32 (*)[4])(camGetCurPtr() + 0x54), lt + 0x24, tmpVec);
             GXInitLightPos(lightObj, tmpVec[0], tmpVec[1], tmpVec[2]);
-            col.r = *(u8 *)(lights[i] + 0x48);
-            col.g = *(u8 *)(lights[i] + 0x49);
-            col.b = *(u8 *)(lights[i] + 0x4a);
-            col.a = *(u8 *)(lights[i] + 0x4b);
-            GXInitLightColor(lightObj, col);
+            GXInitLightColor(lightObj, *(MapColor *)(lights[i] + 0x48));
             if (*(u16 *)lights[i] & 0x40U) {
                 GXInitLightAttn(lightObj, *(f32 *)(lights[i] + 0x50), 0.0f, 0.0f, 1.0f, 0.0f, 0.0f);
             } else {
                 GXInitLightAttn(lightObj, *(f32 *)(lights[i] + 0x50), 0.0f, 0.0f,
                                 *(f32 *)(lights[i] + 0x54), *(f32 *)(lights[i] + 0x58), *(f32 *)(lights[i] + 0x5c));
+                diffFn = 1;
             }
-            diffFn = 1;
             GXLoadLightObjImm(lightObj, s_lightMasks[i]);
-        } else if (lflags & 0x2000U) {
-            MapColor col;
+        } else if (*(u16 *)lt & 0x2000U) {
             PSMTXRotRad(rotX, 'x', 0.01745329238474369f * *(f32 *)(lt + 0x30));
             PSMTXRotRad(rotY, 'y', 0.01745329238474369f * *(f32 *)(lights[i] + 0x34));
             PSMTXRotRad(rotZ, 'z', 0.01745329238474369f * *(f32 *)(lights[i] + 0x38));
             PSMTXConcat(rotZ, rotY, rotY);
             PSMTXConcat(rotY, rotX, rotX);
-            PSMTXMultVec(rotX, dir, dir);
-            PSVECScale((const Vec3 *)dir, (Vec3 *)dir, -1048576.0f);
-            PSVECAdd((const Vec3 *)(lights[i] + 0x24), (const Vec3 *)dir, (Vec3 *)tmpVec);
+            PSMTXMultVec(rotX, &dir, &dir);
+            PSVECScale(&dir, &dir, -1048576.0f);
+            PSVECAdd((const Vec3 *)(lights[i] + 0x24), &dir, (Vec3 *)tmpVec);
             PSMTXMultVec((const f32 (*)[4])(camGetCurPtr() + 0x54), tmpVec, tmpVec);
             GXInitLightPos(lightObj, tmpVec[0], tmpVec[1], tmpVec[2]);
-            col.r = *(u8 *)(lights[i] + 0x48);
-            col.g = *(u8 *)(lights[i] + 0x49);
-            col.b = *(u8 *)(lights[i] + 0x4a);
-            col.a = *(u8 *)(lights[i] + 0x4b);
-            GXInitLightColor(lightObj, col);
+            GXInitLightColor(lightObj, *(MapColor *)(lights[i] + 0x48));
             GXLoadLightObjImm(lightObj, s_lightMasks[i]);
-        } else if (lflags & 0x4000U) {
-            MapColor col;
+        } else if (*(u16 *)lt & 0x4000U) {
             PSMTXMultVec((const f32 (*)[4])(camGetCurPtr() + 0x54), lt + 0x24, tmpVec);
             PSMTXRotRad(rotX, 'x', 0.01745329238474369f * *(f32 *)(lights[i] + 0x30));
             PSMTXRotRad(rotY, 'y', 0.01745329238474369f * *(f32 *)(lights[i] + 0x34));
             PSMTXRotRad(rotZ, 'z', 0.01745329238474369f * *(f32 *)(lights[i] + 0x38));
             PSMTXConcat(rotZ, rotY, rotY);
             PSMTXConcat(rotY, rotX, rotX);
-            PSMTXMultVec(rotX, dir, dir);
-            PSMTXMultVecSR((const f32 (*)[4])(camGetCurPtr() + 0x54), dir, dir);
+            PSMTXMultVec(rotX, &dir, &dir);
+            PSMTXMultVecSR((const f32 (*)[4])(camGetCurPtr() + 0x54), &dir, &dir);
             GXInitLightPos(lightObj, tmpVec[0], tmpVec[1], tmpVec[2]);
-            GXInitLightDir(lightObj, dir[0], dir[1], dir[2]);
-            GXInitLightSpot(lightObj, *(f32 *)(lights[i] + 0x4c) * 0.5f, 4);
+            GXInitLightDir(lightObj, dir.x, dir.y, dir.z);
+            GXInitLightSpot(lightObj, *(f32 *)(lights[i] + 0x4c) / 2.0f, 4);
             GXInitLightDistAttn(lightObj, 1000.0f, 0.5f, 0);
-            col.r = *(u8 *)(lights[i] + 0x48);
-            col.g = *(u8 *)(lights[i] + 0x49);
-            col.b = *(u8 *)(lights[i] + 0x4a);
-            col.a = *(u8 *)(lights[i] + 0x4b);
-            GXInitLightColor(lightObj, col);
+            GXInitLightColor(lightObj, *(MapColor *)(lights[i] + 0x48));
             GXLoadLightObjImm(lightObj, s_lightMasks[i]);
             diffFn = 1;
         }
         mask |= s_lightMasks[i];
     }
 
-    {
-        u8 *ca = lightGetCharaAmbient();
-        if (ca != NULL) {
-            finalAmb.r = *(u8 *)(ca + 0x48);
-            finalAmb.g = *(u8 *)(ca + 0x49);
-            finalAmb.b = *(u8 *)(ca + 0x4a);
-            finalAmb.a = *(u8 *)(ca + 0x4b);
-        } else {
-            finalAmb = ambCol;
-        }
+    lt = lightGetCharaAmbient();
+    if (lt != NULL) {
+        finalAmb = *(MapColor *)(lt + 0x48);
+    } else {
+        finalAmb = ambCol;
     }
 
     GXSetFog(0, 0.0f, 0.0f, 0.0f, 0.0f, matCol);
@@ -4738,10 +4769,10 @@ void mapSetMaterialLight(u32 flags, void *pos) {
     GXSetChanAmbColor(4, finalAmb);
     if (flags & 4U) {
         GXSetChanMatColor(4, matCol);
-        GXSetChanCtrl(0, numLights != 0, 0, 0, mask, 2, diffFn);
+        GXSetChanCtrl(0, numLights > 0, 0, 0, mask, 2, diffFn);
         GXSetChanCtrl(2, 0, 0, 0, 0, 2, 2);
     } else {
-        GXSetChanCtrl(0, numLights != 0, 0, 1, mask, 2, diffFn);
+        GXSetChanCtrl(0, numLights > 0, 0, 1, mask, 2, diffFn);
         GXSetChanCtrl(2, 0, 0, 1, 0, 2, 2);
     }
 }
@@ -4765,13 +4796,16 @@ void mapSetMaterial(void *obj_, void *mat_) {
     f32 tmpVec[3];
     MapColor finalAmb;
     MapColor ambCol = { 0x00, 0x00, 0x00, 0xff };
-    s32 texStage = 0;
-    s32 diffFn = 2;
+    s32 texStage;
+    s32 diffFn;
     s32 numLights;
-    u32 mask = 0;
+    u32 mask;
     s32 i;
 
+    texStage = 0;
+    diffFn = 2;
     numLights = mapSetLight(obj, (void **)lights);
+    mask = 0;
 
     for (i = 0; i < numLights; i++) {
         u8 *lt;
@@ -4780,20 +4814,14 @@ void mapSetMaterial(void *obj_, void *mat_) {
         lt = lights[i];
         lflags = *(u16 *)lt;
         if (lflags & 0x1000U) {
-            MapColor col;
             PSMTXMultVec((const f32 (*)[4])(camGetCurPtr() + 0x54), lt + 0x24, tmpVec);
             GXInitLightPos(lightObj, tmpVec[0], tmpVec[1], tmpVec[2]);
-            col.r = *(u8 *)(lights[i] + 0x48);
-            col.g = *(u8 *)(lights[i] + 0x49);
-            col.b = *(u8 *)(lights[i] + 0x4a);
-            col.a = *(u8 *)(lights[i] + 0x4b);
-            GXInitLightColor(lightObj, col);
+            GXInitLightColor(lightObj, *(MapColor *)(lights[i] + 0x48));
             GXInitLightAttn(lightObj, *(f32 *)(lights[i] + 0x50), 0.0f, 0.0f,
                             *(f32 *)(lights[i] + 0x54), *(f32 *)(lights[i] + 0x58), *(f32 *)(lights[i] + 0x5c));
             GXLoadLightObjImm(lightObj, s_lightMasks[i]);
             diffFn = 1;
         } else if (lflags & 0x2000U) {
-            MapColor col;
             PSMTXRotRad(rotX, 'x', 0.01745329238474369f * *(f32 *)(lt + 0x30));
             PSMTXRotRad(rotY, 'y', 0.01745329238474369f * *(f32 *)(lights[i] + 0x34));
             PSMTXRotRad(rotZ, 'z', 0.01745329238474369f * *(f32 *)(lights[i] + 0x38));
@@ -4804,15 +4832,10 @@ void mapSetMaterial(void *obj_, void *mat_) {
             PSVECAdd((const Vec3 *)(lights[i] + 0x24), &dir, (Vec3 *)tmpVec);
             PSMTXMultVec((const f32 (*)[4])(camGetCurPtr() + 0x54), tmpVec, tmpVec);
             GXInitLightPos(lightObj, tmpVec[0], tmpVec[1], tmpVec[2]);
-            col.r = *(u8 *)(lights[i] + 0x48);
-            col.g = *(u8 *)(lights[i] + 0x49);
-            col.b = *(u8 *)(lights[i] + 0x4a);
-            col.a = *(u8 *)(lights[i] + 0x4b);
-            GXInitLightColor(lightObj, col);
+            GXInitLightColor(lightObj, *(MapColor *)(lights[i] + 0x48));
             GXInitLightAttn(lightObj, *(f32 *)(lights[i] + 0x50), 0.0f, 0.0f, 0.0f, 0.0f, 1.0f);
             GXLoadLightObjImm(lightObj, s_lightMasks[i]);
         } else if (lflags & 0x4000U) {
-            MapColor col;
             PSMTXMultVec((const f32 (*)[4])(camGetCurPtr() + 0x54), lt + 0x24, tmpVec);
             PSMTXRotRad(rotX, 'x', 0.01745329238474369f * *(f32 *)(lights[i] + 0x30));
             PSMTXRotRad(rotY, 'y', 0.01745329238474369f * *(f32 *)(lights[i] + 0x34));
@@ -4823,13 +4846,9 @@ void mapSetMaterial(void *obj_, void *mat_) {
             PSMTXMultVecSR((const f32 (*)[4])(camGetCurPtr() + 0x54), &dir, &dir);
             GXInitLightPos(lightObj, tmpVec[0], tmpVec[1], tmpVec[2]);
             GXInitLightDir(lightObj, dir.x, dir.y, dir.z);
-            GXInitLightSpot(lightObj, *(f32 *)(lights[i] + 0x4c) * 0.5f, 4);
+            GXInitLightSpot(lightObj, *(f32 *)(lights[i] + 0x4c) / 2.0f, 4);
             GXInitLightDistAttn(lightObj, 1000.0f, 0.5f, 0);
-            col.r = *(u8 *)(lights[i] + 0x48);
-            col.g = *(u8 *)(lights[i] + 0x49);
-            col.b = *(u8 *)(lights[i] + 0x4a);
-            col.a = *(u8 *)(lights[i] + 0x4b);
-            GXInitLightColor(lightObj, col);
+            GXInitLightColor(lightObj, *(MapColor *)(lights[i] + 0x48));
             GXLoadLightObjImm(lightObj, s_lightMasks[i]);
             diffFn = 1;
         }
@@ -4839,10 +4858,7 @@ void mapSetMaterial(void *obj_, void *mat_) {
     {
         u8 *amb = lightGetAmbient();
         if (amb != NULL) {
-            finalAmb.r = *(u8 *)(amb + 0x48);
-            finalAmb.g = *(u8 *)(amb + 0x49);
-            finalAmb.b = *(u8 *)(amb + 0x4a);
-            finalAmb.a = *(u8 *)(amb + 0x4b);
+            finalAmb = *(MapColor *)(amb + 0x48);
         } else {
             finalAmb = ambCol;
         }
@@ -4850,14 +4866,7 @@ void mapSetMaterial(void *obj_, void *mat_) {
 
     GXSetNumChans(1);
     GXSetChanAmbColor(4, finalAmb);
-    {
-        MapColor mc;
-        mc.r = mat[4];
-        mc.g = mat[5];
-        mc.b = mat[6];
-        mc.a = mat[7];
-        GXSetChanMatColor(4, mc);
-    }
+    GXSetChanMatColor(4, *(MapColor *)(mat + 4));
 
     switch (mat[8]) {
     case 0:
@@ -4872,7 +4881,7 @@ void mapSetMaterial(void *obj_, void *mat_) {
 
     for (i = (s32)mat[0xb] - 1; i >= 0; i--) {
         u8 *wp = (u8 *)lbl_805adff0;
-        u8 *texBind = *(u8 **)(mat + 0xc + i * 4);
+        u8 *texBind = *(u8 **)((mat + i * 4) + 0xc);
         const char *texName = **(const char ***)texBind;
         u8 *mapEntry = wp + *(s32 *)(wp + 0x698) * 0x34c + *(s16 *)(obj + 0xea) * 0x1a4;
         u8 *texTbl = *(u8 **)(mapEntry + 0xa4);
@@ -4881,13 +4890,17 @@ void mapSetMaterial(void *obj_, void *mat_) {
         u8 **tplDesc;
         u8 *texHdr;
 
-        for (k = 0; k < cnt; k++) {
-            if (strcmp(*(const char **)(texTbl + 4 + k * 4), texName) == 0) {
-                break;
+        {
+            u8 *p = texTbl;
+            for (k = 0; k < cnt; k++, p += 4) {
+                if (strcmp(*(const char **)(p + 4), texName) != 0) {
+                    continue;
+                }
+                goto _found_tex;
             }
-        }
-        if (k >= cnt) {
             k = -1;
+        _found_tex:
+            ;
         }
 
         tplDesc = (u8 **)TPLGet(*(void **)(mapEntry + 0x9c), k);
@@ -4902,9 +4915,7 @@ void mapSetMaterial(void *obj_, void *mat_) {
                             *(f32 *)(texHdr + 0x1c), 0, texHdr[0x20], 0);
         } else {
             s32 maxLod = (s32)texHdr[0x22] - 2;
-            if (maxLod < 0) {
-                maxLod = 0;
-            }
+            maxLod = maxLod < 0 ? 0 : maxLod;
             GXInitTexObjLOD(texObj, 5, 1, (f32)texHdr[0x21], (f32)maxLod,
                             *(f32 *)(texHdr + 0x1c), 1, 1, 0);
         }

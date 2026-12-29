@@ -1437,13 +1437,15 @@ s32 animSetMaterial_ChangeTexture(s32 count, void *idxTblV, void *texOffTblV, vo
     for (i = 0; i < count; i++) {
         u32 rev = (u32)(count - i - 1);
         s32 idx = idxTbl[rev];
+        s32 base = texOffTbl[idx * 2];
         s32 frameExt = texIdxTbl[idx * 0x18];
-        s32 texIdx = texOffTbl[idx * 2] + frameExt;
+        s32 texIdx = base + frameExt;
         if (texIdx < 0 || texIdx >= maxTex) {
             texIdx = 0;
             printf(lbl_80326828 + 0x4ba, frameExt);
         }
-        if (*(s32 *)(texInfoTbl + texIdx * 0x40 + 8) == matchVal) {
+        s32 val = *(s32 *)(texInfoTbl + texIdx * 0x40 + 8);
+        if (val == matchVal) {
             if (tpl != NULL) {
                 GXLoadTexObj(((const void *(*)(void *, void *))smartTexObj)(tpl, tplIdxV), i);
                 if (mtx != NULL) {

@@ -637,8 +637,8 @@ s32 loadMain(void)
             break;
     }
 
-    lbl_805ae0d0->curX += (lbl_805ae0d0->targetX - lbl_805ae0d0->curX) * 0.25f;
-    lbl_805ae0d0->curY += (lbl_805ae0d0->targetY - lbl_805ae0d0->curY) * 0.25f;
+    lbl_805ae0d0->curX += (lbl_805ae0d0->targetX - lbl_805ae0d0->curX) / 4.0f;
+    lbl_805ae0d0->curY += (lbl_805ae0d0->targetY - lbl_805ae0d0->curY) / 4.0f;
     dispEntry(5, 4, func_8017e880, NULL, 1000.0f);
     return 0;
 }

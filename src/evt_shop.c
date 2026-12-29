@@ -798,16 +798,19 @@ s32 evt_shop_init_flopside_cards(u8 *evt, s32 isFirstCall);
 
 s32 evt_shop_init_flopside_cards(u8 *evt, s32 isFirstCall) {
     u16 pool[256];
+    s32 i, j, poolCount, totalWeight, numCards, ch, story, cnt, outCnt;
     u8 *pouch = pouchGetPtr();
     s32 *args = *(s32 **)(evt + 0x14);
     (void)isFirstCall;
 
     if (evtGetValue(evt, -0x07bfa46d) == 0) {
-        s32 i, j, numCards, story, ch, totalWeight, poolCount, cnt, outCnt;
-        for (i = 0; i < 0x100; i++) {
-            if (pouch[0x20c + i] != 0) {
-                if (((ShopItemData *)itemDataTable)[0x11a + i].reqKnown == 0 || !pouchCheckCardKnown(i + 0x11a)) {
-                    pouch[0x20c + i] = 0;
+        {
+            ShopItemData *tbl = (ShopItemData *)itemDataTable;
+            for (i = 0; i < 0x100; i++, tbl++) {
+                if (pouch[0x20c + i] != 0) {
+                    if (tbl[0x11a].reqKnown == 0 || !pouchCheckCardKnown(i + 0x11a)) {
+                        pouch[0x20c + i] = 0;
+                    }
                 }
             }
         }
@@ -906,8 +909,8 @@ s32 evt_shop_init_flopside_cards(u8 *evt, s32 isFirstCall) {
                     break;
                 }
             }
-            if (pouch[pool[j] + 0xf2] == 0) {
-                pouch[pool[j] + 0xf2]++;
+            if ((pool[j] + pouch)[0xf2] == 0) {
+                (pool[j] + pouch)[0xf2]++;
             }
         }
         cnt = 0;
@@ -1876,8 +1879,9 @@ s32 func_8010d674(u8 *evt, s32 isFirstCall) {
     char msgName[0x80];
     s32 cand[32];
     char tag[0x20];
+    s32 i;
     const char *msg;
-    s32 i, j, n;
+    s32 j, n;
 
     memset(wk, 0, 0x10c);
     wk->count = 0;
@@ -1952,15 +1956,10 @@ s32 func_8010d674(u8 *evt, s32 isFirstCall) {
         wk->oldId = -1;
     }
 
-    {
-        const char *s;
-        evtSetValue(evt, args[0], wk->newId);
-        s = (wk->newId != -1) ? wk->msg[wk->newId] : NULL;
-        evtSetValue(evt, args[1], (s32)s);
-        evtSetValue(evt, args[2], wk->oldId);
-        s = (wk->oldId != -1) ? wk->msg[wk->oldId] : NULL;
-        evtSetValue(evt, args[3], (s32)s);
-    }
+    evtSetValue(evt, args[0], wk->newId);
+    evtSetValue(evt, args[1], (s32)((wk->newId != -1) ? wk->msg[wk->newId] : NULL));
+    evtSetValue(evt, args[2], wk->oldId);
+    evtSetValue(evt, args[3], (s32)((wk->oldId != -1) ? wk->msg[wk->oldId] : NULL));
     __memFree(1, wk);
     return 2;
 }
@@ -1973,8 +1972,9 @@ s32 func_8010dc04(u8 *evt, s32 isFirstCall) {
     char msgName[0x80];
     s32 cand[32];
     char tag[0x20];
+    s32 i;
     const char *msg;
-    s32 i, j, n;
+    s32 j, n;
 
     memset(wk, 0, 0x10c);
     wk->count = 0;
@@ -2049,15 +2049,10 @@ s32 func_8010dc04(u8 *evt, s32 isFirstCall) {
         wk->oldId = -1;
     }
 
-    {
-        const char *s;
-        evtSetValue(evt, args[0], wk->newId);
-        s = (wk->newId != -1) ? wk->msg[wk->newId] : NULL;
-        evtSetValue(evt, args[1], (s32)s);
-        evtSetValue(evt, args[2], wk->oldId);
-        s = (wk->oldId != -1) ? wk->msg[wk->oldId] : NULL;
-        evtSetValue(evt, args[3], (s32)s);
-    }
+    evtSetValue(evt, args[0], wk->newId);
+    evtSetValue(evt, args[1], (s32)((wk->newId != -1) ? wk->msg[wk->newId] : NULL));
+    evtSetValue(evt, args[2], wk->oldId);
+    evtSetValue(evt, args[3], (s32)((wk->oldId != -1) ? wk->msg[wk->oldId] : NULL));
     __memFree(1, wk);
     return 2;
 }

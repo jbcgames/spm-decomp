@@ -1,9 +1,9 @@
 # spm-decomp
 
 [![decomp.fun](https://img.shields.io/endpoint?url=https://decomp.fun/v1/badge/jbcgames/spm-decomp.json)](https://decomp.fun/jbcgames/spm-decomp/)
-![EU1 Code](https://img.shields.io/badge/EU1_Code-28.24%25-brightgreen)
-![EU1 Functions](https://img.shields.io/badge/EU1_Functions-33.44%25-green)
-![EU1 Fuzzy](https://img.shields.io/badge/EU1_Fuzzy-43.87%25-blue)
+![EU1 Code](https://img.shields.io/badge/EU1_Code-28.71%25-brightgreen)
+![EU1 Functions](https://img.shields.io/badge/EU1_Functions-33.73%25-green)
+![EU1 Fuzzy](https://img.shields.io/badge/EU1_Fuzzy-43.97%25-blue)
 ![EU1 Data](https://img.shields.io/badge/EU1_Data-3.39%25-orange)
 [![Discord Badge]][discord]
 
@@ -16,11 +16,11 @@ Matching decompilation of **Super Paper Mario** (Wii), focused on **PAL Revision
 
 | Metric | Progress |
 | :--- | :--- |
-| **Matched Code** | `1,002,448 / 3,550,036 B` (**28.24%**) |
-| **Matched Functions** | `3,416 / 10,216` (**33.44%**) |
+| **Matched Code** | `1,019,124 / 3,550,036 B` (**28.71%**) |
+| **Matched Functions** | `3,446 / 10,216` (**33.73%**) |
 | **Complete Units** | `75 / 2,123` (`261,968 B`) |
-| **Matched Data** | `157,069 / 4,636,761 B` (**3.39%**) |
-| **Fuzzy Match** | **43.87%** |
+| **Matched Data** | `157,005 / 4,636,761 B` (**3.39%**) |
+| **Fuzzy Match** | **43.97%** |
 
 See also https://github.com/SeekyCt/spm-docs for additional documentation.
 
@@ -80,8 +80,8 @@ In its current state, the repo isn't really ready for direct editing, but functi
 
 ## EU1 Progress Treemap
 
-- **Exact code (100%):** `1,002,448 / 3,550,036 B` (**28.24%**)
-- **Matched functions:** `3,416 / 10,216` (**33.44%**)
-- **Fuzzy match:** **43.87%**
+- **Exact code (100%):** `1,019,124 / 3,550,036 B` (**28.71%**)
+- **Matched functions:** `3,446 / 10,216` (**33.73%**)
+- **Fuzzy match:** **43.97%**
 
 ![EU1 Progress Treemap](docs/eu1_progress_treemap.png)

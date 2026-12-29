@@ -31,7 +31,7 @@ void func_8007dd50(void);
 void itemReInit(void);
 void func_80077c48(void);
 void func_80077c90(void);
-s32 itemCheckForType(s32 id);
+s32 itemCheckForId(s32 id);
 f32 func_8007d868(u8 *item);
 void itemInit(void);
 void func_80077724(s32 camId, u8 *item);
@@ -80,7 +80,7 @@ void func_80077c90(void) {
     }
 }
 
-s32 itemCheckForType(s32 id) {
+s32 itemCheckForId(s32 id) {
     s32 i;
     u8 *wp = lbl_805adfe0;
     s32 n = *(s32 *)wp;

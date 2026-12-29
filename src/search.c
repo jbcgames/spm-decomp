@@ -392,12 +392,13 @@ s32 func_8024386c(void) {
 }
 
 void func_802438ac(void) {
+    SearchMapEntry * entry = lbl_8034ca60;
     u32 i;
     s32 j;
-    for (i = 0; i < 0x17a; i++) {
-        if (strcmp(lbl_8034ca60[i].mapName, (const char *)(gp + 0x44)) == 0 && lbl_8034ca60[i].type == 1) {
+    for (i = 0; i < 0x17a; i++, entry++) {
+        if (strcmp(entry->mapName, (const char *)(gp + 0x44)) == 0 && entry->type == 1) {
             for (j = 1; j < 3; j++) {
-                const char * name = lbl_8034ca60[i].hitNames[j - 1];
+                const char * name = entry->hitNames[j - 1];
                 if (name != NULL) {
                     hitGrpFlagOn(0, name, 4);
                 }
@@ -609,22 +610,21 @@ extern void animPoseSetDispCallBack2(s32 id, void *cb, void *param);
 void func_80243cac(f32 x, f32 y);
 
 void func_80243cac(f32 x, f32 y) {
-    u8 *wp = (u8 *)lbl_805ae1c0;
-    u8 *entry = *(u8 **)(wp + 0x24);
     s32 i;
+    u8 *entry = *(u8 **)((u8 *)lbl_805ae1c0 + 0x24);
+    f32 baseAngle;
+    f32 angle;
+    f32 speed;
+    s32 poseId;
 
     for (i = 0; i < 16; i++, entry += 0x24) {
-        f32 baseAngle;
-        f32 angle;
-        f32 speed;
-        s32 poseId;
 
         *(f32 *)(entry + 8) = x;
         *(f32 *)(entry + 0xc) = y;
         if (*((u8 *)lbl_805ae1c0 + 0x30) != 0) {
             baseAngle = (4.0f * (0.04f * (f32)*(u32 *)((u8 *)gp + 0x14))) / 3.0f;
         } else {
-            baseAngle = ((3.0f * (0.04f * (f32)*(u32 *)((u8 *)gp + 0x14))) * 0.25f) * 0.5f;
+            baseAngle = ((3.0f * (0.04f * (f32)*(u32 *)((u8 *)gp + 0x14))) / 4.0f) / 2.0f;
         }
         angle = 0.39269909f * (f32)i + baseAngle;
         speed = 20.0f + frand(10.0f);

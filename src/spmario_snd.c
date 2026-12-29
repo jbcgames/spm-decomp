@@ -1042,10 +1042,11 @@ typedef void (*SndVtableFloatFn)(void *, f32);
 
 s32 spsndBGMOn_f_d(u32 flags, const char * name, s32 fadeTime) {
     u16 ctrlFlags = sWork.flags;
-    u32 opt;
-    u32 ch;
-    s32 i;
+    u8 * tbl;
     u8 * bgm;
+    u32 opt;
+    s32 i;
+    u32 ch;
 
     if (!(ctrlFlags & 8)) {
         return 0;
@@ -1054,15 +1055,15 @@ s32 spsndBGMOn_f_d(u32 flags, const char * name, s32 fadeTime) {
         return 0;
     }
 
-    opt = (u32)flags & 0xf0U;
     ch = (u32)flags & 0x0fU;
+    opt = (u32)flags & 0xf0U;
     if (name == NULL) {
         ((u32 *)((u8 *)&sWork + 0x34))[ch] = 0;
         ((u32 *)((u8 *)&sWork + 0x28))[ch] = 0;
         return 0;
     }
 
-    u8 * tbl = (u8 *)lbl_805aea18;
+    tbl = (u8 *)lbl_805aea18;
     for (i = 0; i < 0x96; i++, tbl += 0xc) {
         if (*(const char **)tbl == NULL) {
             tbl = NULL;
@@ -1198,19 +1199,19 @@ extern void func_80305c34(void *player, const char *group, void *heap, s32 flag)
 extern const char lbl_80344238[];
 s32 func_802380b8(void);
 s32 func_802380b8(void) {
-    u32 sz1, sz2, s3, s4;
-    void *p4, *p3;
+    u32 s3, s4, sz;
+    void *p, *p3;
 
     func_802fbf10(sArc, (const char *)(lbl_80344238 + 0x10a));
-    sz1 = *(u32 *)(sArc + 0x124);
-    func_802fc1f8(sArc, __memAlloc(6, sz1), sz1);
-    sz2 = *(u32 *)(sArc + 0x11c);
-    func_802fc280(sArc, __memAlloc(6, sz2), sz2);
+    sz = *(u32 *)(sArc + 0x124);
+    func_802fc1f8(sArc, __memAlloc(6, sz), sz);
+    sz = *(u32 *)(sArc + 0x11c);
+    func_802fc280(sArc, __memAlloc(6, sz), sz);
     s3 = func_803045bc(sPlayer, sArc);
     s4 = func_803046ec(sPlayer, sArc);
-    p4 = __memAlloc(6, s4);
+    p = __memAlloc(6, s4);
     p3 = __memAlloc(6, s3);
-    func_803044e4(sPlayer, sArc, p3, s3, p4, s4);
+    func_803044e4(sPlayer, sArc, p3, s3, p, s4);
     func_8030613c(sHeap, __memAlloc(6, 0xea6000), 0xea6000);
     func_80305c34(sPlayer, (const char *)(lbl_80344238 + 0x124), sHeap, 0);
     sWork.flags |= 0x1008;
@@ -1736,9 +1737,9 @@ s8 func_802388f4(u8 *ch) {
 SndVolPan func_80238b04(u8 *ch) {
     u8 *mp = (u8 *)marioGetPtr();
     u8 *cam = (u8 *)camGetPtr(5);
-    Vec3 pos;
-    Vec3 p1;
     Vec3 p2;
+    Vec3 p1;
+    Vec3 pos;
     f32 yaw;
     s32 vol, pan, surr;
 
@@ -1783,10 +1784,10 @@ SndVolPan func_80238b04(u8 *ch) {
             }
         }
 
-        mid.x = p1.x + (p2.x - p1.x) * 0.5f;
         mid.y = p1.y + (p2.y - p1.y) * 0.5f;
+        mid.x = p1.x + (p2.x - p1.x) * 0.5f;
         mid.z = p1.z + (p2.z - p1.z) * 0.5f;
-        d = (f32)sqrt((f32)((p1.x - p2.x) * (p1.x - p2.x) + (p1.y - p2.y) * (p1.y - p2.y) + (p1.z - p2.z) * (p1.z - p2.z)));
+        d = (f32)sqrt((f32)((p1.y - p2.y) * (p1.y - p2.y) + (p1.x - p2.x) * (p1.x - p2.x) + (p1.z - p2.z) * (p1.z - p2.z)));
         if (d < 660.0f) {
             d = 660.0f;
         }
@@ -1817,7 +1818,7 @@ SndVolPan func_80238b04(u8 *ch) {
 
         vol = func_802388f4(ch);
         if (!camCheck3d(5) && useWide != 0) {
-            dist = (f32)sqrt((f32)((pos.x - mid.x) * (pos.x - mid.x) + (pos.y - mid.y) * (pos.y - mid.y) + (pos.z - mid.z) * (pos.z - mid.z))) - 350.0f;
+            dist = (f32)sqrt((f32)((pos.y - mid.y) * (pos.y - mid.y) + (pos.x - mid.x) * (pos.x - mid.x) + (pos.z - mid.z) * (pos.z - mid.z))) - 350.0f;
             if (dist < 0.0f && dist > -350.0f) {
                 dist = 0.0f;
             }
@@ -1825,7 +1826,7 @@ SndVolPan func_80238b04(u8 *ch) {
                 dist += 350.0f;
             }
         } else {
-            dist = (f32)sqrt((f32)((pos.x - mid.x) * (pos.x - mid.x) + (pos.y - mid.y) * (pos.y - mid.y) + (pos.z - mid.z) * (pos.z - mid.z))) - 150.0f;
+            dist = (f32)sqrt((f32)((pos.y - mid.y) * (pos.y - mid.y) + (pos.x - mid.x) * (pos.x - mid.x) + (pos.z - mid.z) * (pos.z - mid.z))) - 150.0f;
             if (dist < 0.0f && dist > -150.0f) {
                 dist = 0.0f;
             }

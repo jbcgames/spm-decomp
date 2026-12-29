@@ -1085,38 +1085,38 @@ s32 func_800e2b78(EvtEntry * entry, bool firstRun)
             s32 scriptNum = wp->dokanDescs[i].scriptNumber;
             if (scriptNum == 0)
             {
-                dist = 0.0f;
-                hit = hitCheckFilter(pos.x, 100.0f + pos.y, pos.z, 0.0f, -1.0f, 0.0f, NULL, &hitX, &hitY, &hitZ, &dist, &nx, &ny, &nz);
+                dist = 1000.0f;
+                hit = hitCheckFilter(pos.x, 50.0f + pos.y, pos.z, 0.0f, -1.0f, 0.0f, NULL, &hitX, &hitY, &hitZ, &dist, &nx, &ny, &nz);
             }
             else if (scriptNum == 1)
             {
-                dist = 0.0f;
-                hit = hitCheckFilter(pos.x, pos.y - 100.0f, pos.z, 0.0f, 1.0f, 0.0f, NULL, &hitX, &hitY, &hitZ, &dist, &nx, &ny, &nz);
+                dist = 1000.0f;
+                hit = hitCheckFilter(pos.x, pos.y - 50.0f, pos.z, 0.0f, 1.0f, 0.0f, NULL, &hitX, &hitY, &hitZ, &dist, &nx, &ny, &nz);
                 if (hit != 0)
                     hitY -= 5.0f + func_801318f8();
             }
             else if (scriptNum == 2)
             {
-                dist = 0.0f;
-                hit = hitCheckFilter(100.0f + pos.x, pos.y, pos.z, -1.0f, 0.0f, 0.0f, NULL, &hitX, &hitY, &hitZ, &dist, &nx, &ny, &nz);
+                dist = 1000.0f;
+                hit = hitCheckFilter(50.0f + pos.x, pos.y, pos.z, -1.0f, 0.0f, 0.0f, NULL, &hitX, &hitY, &hitZ, &dist, &nx, &ny, &nz);
                 if (hit != 0)
-                    hitX += func_801317a0() * 0.5f;
+                    hitX += func_801317a0() / 2.0f;
             }
             else if (scriptNum == 3)
             {
                 if (wp->dokanDescs[i].flags & 0x800)
                 {
-                    dist = 0.0f;
-                    hit = hitCheckFilter(100.0f + pos.x, pos.y, pos.z, -1.0f, 0.0f, 0.0f, NULL, &hitX, &hitY, &hitZ, &dist, &nx, &ny, &nz);
+                    dist = 1000.0f;
+                    hit = hitCheckFilter(50.0f + pos.x, pos.y, pos.z, -1.0f, 0.0f, 0.0f, NULL, &hitX, &hitY, &hitZ, &dist, &nx, &ny, &nz);
                     if (hit != 0)
-                        hitX += func_801317a0() * 0.5f;
+                        hitX += func_801317a0() / 2.0f;
                 }
                 else
                 {
-                    dist = 0.0f;
-                    hit = hitCheckFilter(pos.x - 100.0f, pos.y, pos.z, 1.0f, 0.0f, 0.0f, NULL, &hitX, &hitY, &hitZ, &dist, &nx, &ny, &nz);
+                    dist = 1000.0f;
+                    hit = hitCheckFilter(pos.x - 50.0f, pos.y, pos.z, 1.0f, 0.0f, 0.0f, NULL, &hitX, &hitY, &hitZ, &dist, &nx, &ny, &nz);
                     if (hit != 0)
-                        hitX -= func_801317a0() * 0.5f;
+                        hitX -= func_801317a0() / 2.0f;
                 }
             }
             if (hit != 0)
@@ -1144,10 +1144,12 @@ s32 func_800e2b78(EvtEntry * entry, bool firstRun)
                 if (strcmp(wp->dokanDescs[i].name, desc->destDoorName) == 0)
                     break;
             }
+            DokanDesc * dest;
             if (i < wp->dokanDescNum)
-                evtSetValue(entry, args[2], (s32)&wp->dokanDescs[i]);
+                dest = &wp->dokanDescs[i];
             else
-                evtSetValue(entry, args[2], 0);
+                dest = NULL;
+            evtSetValue(entry, args[2], (s32)dest);
             break;
         }
         case 7:
@@ -1816,6 +1818,7 @@ s32 func_800e47a8(EvtEntry * entry, bool firstRun)
     const char * name = (const char *)evtGetValue(entry, args[0]);
     MarioWork * mp = marioGetPtr();
     Vec3 pos, nrm, dir;
+    f32 hitX, hitY, hitZ, dist, nx, ny, nz;
     if (mp->trigFlags & 0x10000000)
     {
         mp->trigFlags &= ~0x10000000;
@@ -1911,6 +1914,7 @@ s32 func_800e47a8(EvtEntry * entry, bool firstRun)
                 pos.z += 25.0f * nrm.z;
         }
 
+        dist = 1000.0f;
         if (wp->mapDoorDescs[i].flags & 0x10)
         {
             Vec3 d = {0.0f, 1.0f, 0.0f};
@@ -1932,9 +1936,8 @@ s32 func_800e47a8(EvtEntry * entry, bool firstRun)
             dir = d;
         }
 
-        f32 hitX, hitY, hitZ, dist = 0.0f, nx, ny, nz;
         s32 hit = hitCheckFilter(pos.x, 1.0f + pos.y, pos.z, dir.x, dir.y, dir.z, NULL, &hitX, &hitY, &hitZ, &dist, &nx, &ny, &nz);
-        if (wp->mapDoorDescs[i].flags & 2)
+        if (wp->mapDoorDescs[i].flags & 3)
         {
             Vec3 p1, p2;
             hit = 0;
@@ -1963,7 +1966,7 @@ s32 func_800e47a8(EvtEntry * entry, bool firstRun)
             Vec3 pL, pR;
             ((void (*)(const char *, Vec3 *))mapObjGetPos)(wp->mapDoorDescs[i].name_l, &pL);
             ((void (*)(const char *, Vec3 *))mapObjGetPos)(wp->mapDoorDescs[i].name_r, &pR);
-            ((void (*)(f32, f32, f32))func_80066558)((pL.x + pR.x) * 0.5f, (pL.y + pR.y) * 0.5f, (pL.z + pR.z) * 0.5f);
+            ((void (*)(f32, f32, f32))func_80066558)((pL.x + pR.x) / 2.0f, (pL.y + pR.y) / 2.0f, (pL.z + pR.z) / 2.0f);
         }
         else
         {
@@ -2003,43 +2006,42 @@ s32 func_800e47a8(EvtEntry * entry, bool firstRun)
             Vec3 d = {0.0f, -1.0f, 0.0f};
             dir = d;
         }
-        f32 hitX, hitY, hitZ, dist, nx, ny, nz;
         s32 hit = 0;
         s32 scriptNum = wp->dokanDescs[i].scriptNumber;
         if (scriptNum == 0)
         {
-            dist = 0.0f;
-            hit = hitCheckFilter(pos.x, 100.0f + pos.y, pos.z, 0.0f, -dir.y, 0.0f, NULL, &hitX, &hitY, &hitZ, &dist, &nx, &ny, &nz);
+            dist = 1000.0f;
+            hit = hitCheckFilter(pos.x, pos.y - 50.0f * dir.y, pos.z, 0.0f, dir.y, 0.0f, NULL, &hitX, &hitY, &hitZ, &dist, &nx, &ny, &nz);
         }
         else if (scriptNum == 1)
         {
-            dist = 0.0f;
-            hit = hitCheckFilter(pos.x, 100.0f * dir.y + pos.y, pos.z, 0.0f, -dir.y, 0.0f, NULL, &hitX, &hitY, &hitZ, &dist, &nx, &ny, &nz);
+            dist = 1000.0f;
+            hit = hitCheckFilter(pos.x, 50.0f * dir.y + pos.y, pos.z, 0.0f, -dir.y, 0.0f, NULL, &hitX, &hitY, &hitZ, &dist, &nx, &ny, &nz);
             if (hit != 0)
                 hitY += dir.y * (5.0f + func_801318f8());
         }
         else if (scriptNum == 2)
         {
-            dist = 0.0f;
-            hit = hitCheckFilter(100.0f + pos.x, pos.y, pos.z, -1.0f, 0.0f, 0.0f, NULL, &hitX, &hitY, &hitZ, &dist, &nx, &ny, &nz);
+            dist = 1000.0f;
+            hit = hitCheckFilter(50.0f + pos.x, pos.y, pos.z, -1.0f, 0.0f, 0.0f, NULL, &hitX, &hitY, &hitZ, &dist, &nx, &ny, &nz);
             if (hit != 0)
-                hitX += func_801317a0() * 0.5f;
+                hitX += func_801317a0() / 2.0f;
         }
         else if (scriptNum == 3)
         {
             if (dflags & 0x800)
             {
-                dist = 0.0f;
-                hit = hitCheckFilter(100.0f + pos.x, pos.y, pos.z, -1.0f, 0.0f, 0.0f, NULL, &hitX, &hitY, &hitZ, &dist, &nx, &ny, &nz);
+                dist = 1000.0f;
+                hit = hitCheckFilter(50.0f + pos.x, pos.y, pos.z, -1.0f, 0.0f, 0.0f, NULL, &hitX, &hitY, &hitZ, &dist, &nx, &ny, &nz);
                 if (hit != 0)
-                    hitX += func_801317a0() * 0.5f;
+                    hitX += func_801317a0() / 2.0f;
             }
             else
             {
-                dist = 0.0f;
-                hit = hitCheckFilter(pos.x - 100.0f, pos.y, pos.z, 1.0f, 0.0f, 0.0f, NULL, &hitX, &hitY, &hitZ, &dist, &nx, &ny, &nz);
+                dist = 1000.0f;
+                hit = hitCheckFilter(pos.x - 50.0f, pos.y, pos.z, 1.0f, 0.0f, 0.0f, NULL, &hitX, &hitY, &hitZ, &dist, &nx, &ny, &nz);
                 if (hit != 0)
-                    hitX -= func_801317a0() * 0.5f;
+                    hitX -= func_801317a0() / 2.0f;
             }
         }
         if (hit != 0)
@@ -2080,7 +2082,7 @@ s32 func_800e47a8(EvtEntry * entry, bool firstRun)
                 pos.z += 25.0f;
             else
                 pos.z = 0.0f;
-            f32 hitX, hitY, hitZ, dist = 0.0f, nx, ny, nz;
+            dist = 1000.0f;
             if (hitCheckFilter(pos.x, 25.0f + pos.y, pos.z, 0.0f, -1.0f, 0.0f, NULL, &hitX, &hitY, &hitZ, &dist, &nx, &ny, &nz))
             {
                 evtSetValue(entry, args[1], 3);
@@ -2103,7 +2105,7 @@ s32 func_800e47a8(EvtEntry * entry, bool firstRun)
 
     ((void (*)(const char *, Vec3 *))mapObjGetPos)(name, &pos);
     pos.z = 0.0f;
-    f32 hitX, hitY, hitZ, dist = 0.0f, nx, ny, nz;
+    dist = 1000.0f;
     if (hitCheckFilter(pos.x, 25.0f + pos.y, 0.0f, 0.0f, -1.0f, 0.0f, NULL, &hitX, &hitY, &hitZ, &dist, &nx, &ny, &nz))
     {
         evtSetValue(entry, args[1], 3);

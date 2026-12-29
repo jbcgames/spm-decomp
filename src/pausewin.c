@@ -432,9 +432,10 @@ void pluswinChapterLevelPreviewDisp(u8 *entry) {
 }
 
 s32 func_8018c7dc(s32 id, s32 groupIdx) {
+    s32 _id = id;
     u32 i;
     for (i = 0; i < 7; i++) {
-        if (groupIdx == animPoseGetGroupIdx(id, lbl_80429e18[i])) {
+        if (groupIdx == animPoseGetGroupIdx(_id, lbl_80429e18[i])) {
             return 1;
         }
     }
@@ -442,8 +443,10 @@ s32 func_8018c7dc(s32 id, s32 groupIdx) {
 }
 
 s32 func_8018c85c(s32 id, s32 groupIdx) {
-    for (u32 i = 0; i < 11; i++) {
-        if (animPoseGetGroupIdx(id, lbl_80429e34[i]) == groupIdx) {
+    s32 _id = id;
+    u32 i;
+    for (i = 0; i < 11; i++) {
+        if (groupIdx == animPoseGetGroupIdx(_id, lbl_80429e34[i])) {
             return 1;
         }
     }
@@ -451,8 +454,10 @@ s32 func_8018c85c(s32 id, s32 groupIdx) {
 }
 
 s32 func_8018c8dc(s32 id, s32 groupIdx) {
-    for (u32 i = 0; i < 7; i++) {
-        if (animPoseGetGroupIdx(id, lbl_80429e60[i]) == groupIdx) {
+    s32 _id = id;
+    u32 i;
+    for (i = 0; i < 7; i++) {
+        if (groupIdx == animPoseGetGroupIdx(_id, lbl_80429e60[i])) {
             return 1;
         }
     }
@@ -460,8 +465,10 @@ s32 func_8018c8dc(s32 id, s32 groupIdx) {
 }
 
 s32 func_8018c95c(s32 id, s32 groupIdx) {
-    for (u32 i = 0; i < 3; i++) {
-        if (animPoseGetGroupIdx(id, lbl_80429e7c[i]) == groupIdx) {
+    s32 _id = id;
+    u32 i;
+    for (i = 0; i < 3; i++) {
+        if (groupIdx == animPoseGetGroupIdx(_id, lbl_80429e7c[i])) {
             return 1;
         }
     }
@@ -791,7 +798,7 @@ void pluswinBgDispSub(u8 *win, s32 texId, f32 xOff, f32 yOff);
 void pluswinBgDispSub(u8 *win, s32 texId, f32 xOff, f32 yOff) {
     u8 texObj[0x20];
     u8 *cam = camGetCurPtr();
-    f32 hw, hh, nhw, nhh, w, h;
+    f32 w, h;
     s32 i, j;
 
     TPLGetGXTexObjFromPalette(*(void **)(*(u8 **)(*(u8 **)(lbl_805ae930 + 8) + 0xa4)), texObj, (u32)texId);
@@ -803,11 +810,6 @@ void pluswinBgDispSub(u8 *win, s32 texId, f32 xOff, f32 yOff) {
     GXSetNumTexGens(1);
     GXSetTexCoordGen2(0, 1, 4, 0x3c, 0, 0x7d);
 
-    hw = w / 2.0f;
-    nhw = -w / 2.0f;
-    nhh = -h / 2.0f;
-    hh = h / 2.0f;
-
     for (i = 0; i < 5; i++) {
         for (j = 0; j < 5; j++) {
             f32 mtx[3][4];
@@ -818,13 +820,13 @@ void pluswinBgDispSub(u8 *win, s32 texId, f32 xOff, f32 yOff) {
             GXLoadPosMtxImm(mtx, 0);
             GXSetCurrentMtx(0);
             GXBegin(0x80, 0, 4);
-            pwGXPos3f32(nhw, nhh, 0.0f);
+            pwGXPos3f32(-w / 2.0f, -h / 2.0f, 0.0f);
             pwGXTex2f32(0.0f, 1.0f);
-            pwGXPos3f32(hw, nhh, 0.0f);
+            pwGXPos3f32(w / 2.0f, -h / 2.0f, 0.0f);
             pwGXTex2f32(1.0f, 1.0f);
-            pwGXPos3f32(hw, hh, 0.0f);
+            pwGXPos3f32(w / 2.0f, h / 2.0f, 0.0f);
             pwGXTex2f32(1.0f, 0.0f);
-            pwGXPos3f32(nhw, hh, 0.0f);
+            pwGXPos3f32(-w / 2.0f, h / 2.0f, 0.0f);
             pwGXTex2f32(0.0f, 0.0f);
         }
     }
@@ -2276,11 +2278,10 @@ void pluswinCardsWinOpen(void) {
     }
     for (i = 0; i < 255; i++) {
         for (j = i + 1; j < 256; j++) {
-            s32 tmp = (*(s32 **)(lbl_805ae0f0 + 0x18c))[j];
-            s32 cur = (*(s32 **)(lbl_805ae0f0 + 0x18c))[i];
-            if (*(u16 *)((u8 *)itemDataTable + cur * 0x2c + 0x2a) > *(u16 *)((u8 *)itemDataTable + tmp * 0x2c + 0x2a)) {
-                (*(s32 **)(lbl_805ae0f0 + 0x18c))[i] = tmp;
-                (*(s32 **)(lbl_805ae0f0 + 0x18c))[j] = cur;
+            if (*(u16 *)((u8 *)itemDataTable + (*(s32 **)(lbl_805ae0f0 + 0x18c))[i] * 0x2c + 0x2a) > *(u16 *)((u8 *)itemDataTable + (*(s32 **)(lbl_805ae0f0 + 0x18c))[j] * 0x2c + 0x2a)) {
+                s32 tmp = (*(s32 **)(lbl_805ae0f0 + 0x18c))[i];
+                (*(s32 **)(lbl_805ae0f0 + 0x18c))[i] = (*(s32 **)(lbl_805ae0f0 + 0x18c))[j];
+                (*(s32 **)(lbl_805ae0f0 + 0x18c))[j] = tmp;
             }
         }
     }
@@ -2450,11 +2451,10 @@ void pluswinRecipesWinOpen(void) {
     }
     for (i = 0; i < 95; i++) {
         for (j = i + 1; j < 96; j++) {
-            s32 tmp = (*(s32 **)(lbl_805ae0f0 + 0x18c))[j];
-            s32 cur = (*(s32 **)(lbl_805ae0f0 + 0x18c))[i];
-            if (*(u16 *)((u8 *)itemDataTable + cur * 0x2c + 0x2a) > *(u16 *)((u8 *)itemDataTable + tmp * 0x2c + 0x2a)) {
-                (*(s32 **)(lbl_805ae0f0 + 0x18c))[i] = tmp;
-                (*(s32 **)(lbl_805ae0f0 + 0x18c))[j] = cur;
+            if (*(u16 *)((u8 *)itemDataTable + (*(s32 **)(lbl_805ae0f0 + 0x18c))[i] * 0x2c + 0x2a) > *(u16 *)((u8 *)itemDataTable + (*(s32 **)(lbl_805ae0f0 + 0x18c))[j] * 0x2c + 0x2a)) {
+                s32 tmp = (*(s32 **)(lbl_805ae0f0 + 0x18c))[i];
+                (*(s32 **)(lbl_805ae0f0 + 0x18c))[i] = (*(s32 **)(lbl_805ae0f0 + 0x18c))[j];
+                (*(s32 **)(lbl_805ae0f0 + 0x18c))[j] = tmp;
             }
         }
     }
@@ -4348,9 +4348,9 @@ extern "C" void func_80192d78(u8 *entry) {
         C_MTXOrtho(orthoMtx, top, -top, -right, right, 1.0f, 100.0f);
         PSMTXMultVec(lookMtx, &pos, &pos);
         PSMTX44MultVec(orthoMtx, &pos, &pos);
+        pos.x = pos.x * 152.0f;
         pos.y = pos.y * 120.0f;
         pos.y = pos.y + 30.0f;
-        pos.x = pos.x * 152.0f;
         pos.z = 0.0f;
         PSMTXTrans(mtx, pos.x, pos.y, pos.z);
         iconDispGxCol(mtx, 0x40, 0x147, *(PwColor *)&col);
@@ -4829,10 +4829,10 @@ void pluswinCardBgDisp(u8 *entry) {
         extern const u8 lbl_805b3990;
         extern const u8 lbl_805b3991;
         extern const u8 lbl_805b3992;
+        col.a = (u8)*(u32 *)(entry + 0x34);
         col.r = lbl_805b3990;
         col.g = lbl_805b3991;
         col.b = lbl_805b3992;
-        col.a = (u8)*(u32 *)(entry + 0x34);
     }
     rowStep = 26.0f;
     pouch = (u8 *)pouchGetPtr();

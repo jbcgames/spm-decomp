@@ -353,9 +353,9 @@ void func_80117fec(u8 *mp) {
             func_8006ad9c(frm, lbl_80426438[*(s8 *)(mp + 0x38)][1], &p2);
             PSVECAdd(&p1, &p2, &mid);
             PSVECScale(&mid, &mid, 0.5f);
-            eye.x = dir.x * dist + mid.x;
-            eye.y = dir.y * dist + mid.y;
-            eye.z = dir.z * dist + mid.z;
+            eye.x = dist * dir.x + mid.x;
+            eye.y = dist * dir.y + mid.y;
+            eye.z = dist * dir.z + mid.z;
             ((void (*)(s32, Vec3Ms, Vec3Ms, s32, s32))func_80057da0)(*(s32 *)(mp + 0x120), eye, mid, 0, 11);
             *(f32 *)(func_80068254(frm) + 0xe8) = 2.5f;
             if (*(s8 *)(mp + 0x38) == 2) {
@@ -448,11 +448,9 @@ void func_80117fec(u8 *mp) {
         }
         case 6: {
             if (*(s32 *)(mp + 0x36c) < 30 && camCheck3d(*(s32 *)(mp + 0x120)) != 0) {
-                f32 v;
                 (*(s32 *)(mp + 0x36c))++;
-                v = (f32)intplGetValue(11, *(s32 *)(mp + 0x36c), 30, reviseAngle(*(f32 *)(mp + 0x184)), reviseAngle(270.0f));
-                *(f32 *)(mp + 0x370) = v;
-                *(f32 *)(func_80068254(frm) + 0xf0) = v;
+                *(f32 *)(mp + 0x370) = (f32)intplGetValue(11, *(s32 *)(mp + 0x36c), 30, reviseAngle(*(f32 *)(mp + 0x184)), reviseAngle(270.0f));
+                *(f32 *)(func_80068254(frm) + 0xf0) = *(f32 *)(mp + 0x370);
             } else {
                 *(f32 *)(mp + 0x3e8) = 600.0f;
                 func_8012244c(1);

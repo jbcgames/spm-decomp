@@ -74,11 +74,14 @@ void func_80173888(void) {
     s32 flag = 0;
     {
         u8 *mp2 = marioGetPtr();
-        JabaraVec z3 = {0.0f, 0.0f, 0.0f};
-        JabaraVec z2 = {0.0f, 0.0f, 0.0f};
-        JabaraVec z1 = {0.0f, 0.0f, 0.0f};
+        JabaraVec z3;
+        JabaraVec z2;
+        JabaraVec z1;
+        *(u32 *)&z1.x = 0; *(u32 *)&z1.y = 0; *(u32 *)&z1.z = 0;
         *(JabaraVec *)(mp2 + 0xa4) = z1;
+        *(u32 *)&z2.x = 0; *(u32 *)&z2.y = 0; *(u32 *)&z2.z = 0;
         *(JabaraVec *)(mp2 + 0x8c) = z2;
+        *(u32 *)&z3.x = 0; *(u32 *)&z3.y = 0; *(u32 *)&z3.z = 0;
         *(JabaraVec *)(mp2 + 0xb0) = z3;
         *(f32 *)(mp2 + 0x194) = func_80131ad4();
         *(f32 *)(mp2 + 0x198) = func_80131c24();

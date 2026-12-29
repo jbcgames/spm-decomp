@@ -188,35 +188,35 @@ s32 evt_msg_print_insert(u8 *evt, s32 isFirstCall) {
     char buf[0xa00];
     s32 *args = *(s32 **)(evt + 0x14);
     s32 nExtra = (args[-2] >> 16) - 5;
-    s32 flags = evtGetValue(evt, args[0]);
-    const char *msg = (const char *)evtGetValue(evt, args[1]);
-    s32 *p = args + 2;
-    s32 a2 = evtGetValue(evt, p[0]);
-    s32 a3 = evtGetValue(evt, p[1]);
+    s32 flags = evtGetValue(evt, *args++);
+    const char *msg = (const char *)evtGetValue(evt, *args++);
+    s32 a2 = evtGetValue(evt, *args++);
+    s32 a3 = evtGetValue(evt, *args++);
     s32 i;
-    p += 2;
     for (i = 0; i < nExtra; i++) {
-        vals[i] = evtGetValue(evt, *p++);
+        vals[i] = evtGetValue(evt, *args++);
     }
     if (isFirstCall != 0) {
+        const char *m;
         if (flags & 1) {
+            m = msg;
         } else {
-            msg = msgSearch(msg);
+            m = msgSearch(msg);
         }
         switch (nExtra) {
         case 0:
             break;
         case 1:
-            sprintf(buf, msg, vals[0]);
+            sprintf(buf, m, vals[0]);
             break;
         case 2:
-            sprintf(buf, msg, vals[0], vals[1]);
+            sprintf(buf, m, vals[0], vals[1]);
             break;
         case 3:
-            sprintf(buf, msg, vals[0], vals[1], vals[2]);
+            sprintf(buf, m, vals[0], vals[1], vals[2]);
             break;
         case 4:
-            sprintf(buf, msg, vals[0], vals[1], vals[2], vals[3]);
+            sprintf(buf, m, vals[0], vals[1], vals[2], vals[3]);
             break;
         }
     }
@@ -517,25 +517,26 @@ extern char *strlwr(char *s);
 extern void __assert2(const char *file, s32 line, const char *expr, const char *fmt, ...);
 extern const char *lbl_8041b798[];
 
+static const char * const art0[6] = { "Ein ", "Eine ", "Ein ", "Die ", "Die ", "Die " };
+static const char * const art1[6] = { "ein ", "eine ", "ein ", "die ", "die ", "die " };
+static const char * const art2[6] = { "Einen ", "Eine ", "Ein ", "Die ", "Die ", "Die " };
+static const char * const art3[6] = { "einen ", "eine ", "ein ", "die ", "die ", "die " };
+static const char * const art4[6] = { "Un ", "Une ", "Les ", "Des ", "Du ", "De la " };
+static const char * const art5[6] = { "un ", "une ", "les ", "des ", "du ", "de la " };
+static const char * const art6[6] = { "Un ", "Una ", "", "", "Unos ", "Unas " };
+static const char * const art7[6] = { "un ", "una ", "", "", "unos ", "unas " };
+
 void evtMsgFmtStr(char *str, const char *item) {
     char outBuf[0xa00];
     char lowerBuf[0x100];
+    s32 len;
     char *p;
-    static const char * const art0[6] = { "Ein ", "Eine ", "Ein ", "Die ", "Die ", "Die " };
-    static const char * const art1[6] = { "ein ", "eine ", "ein ", "die ", "die ", "die " };
-    static const char * const art2[6] = { "Einen ", "Eine ", "Ein ", "Die ", "Die ", "Die " };
-    static const char * const art3[6] = { "einen ", "eine ", "ein ", "die ", "die ", "die " };
-    static const char * const art4[6] = { "Un ", "Une ", "Les ", "Des ", "Du ", "De la " };
-    static const char * const art5[6] = { "un ", "une ", "les ", "des ", "du ", "de la " };
-    static const char * const art6[6] = { "Un ", "Una ", "", "", "Unos ", "Unas " };
-    static const char * const art7[6] = { "un ", "una ", "", "", "unos ", "unas " };
+    const char *art;
 
     switch (*(s32 *)(gp + 8)) {
         case 1:
         case 2:
         case 7: {
-            s32 len;
-            const char *art;
             switch (item[0]) {
                 case 'A':
                 case 'E':
@@ -553,43 +554,37 @@ void evtMsgFmtStr(char *str, const char *item) {
                     art = lbl_80330b38 + 0x85;
                     break;
             }
-            char *p1 = strstr(str, lbl_80330b38 + 0x88);
-            if (p1 != NULL) {
-                len = (s32)(strlen(str) - strlen(p1));
+            p = strstr(str, lbl_80330b38 + 0x88);
+            if (p != NULL) {
+                len = (s32)(strlen(str) - strlen(p));
                 strncpy(outBuf, str, (u32)len);
                 outBuf[len] = 0;
                 strcat(outBuf, art);
-                strcat(outBuf, p1 + 4);
+                strcat(outBuf, p + 4);
                 strcpy(str, outBuf);
-                char *p2 = strstr(str, lbl_80330b38 + 0x8d);
-                if (p2 != NULL) {
-                    len = (s32)(strlen(str) - strlen(p2));
+                p = strstr(str, lbl_80330b38 + 0x8d);
+                if (p != NULL) {
+                    len = (s32)(strlen(str) - strlen(p));
                     strncpy(outBuf, str, (u32)len);
                     outBuf[len] = 0;
                     strcat(outBuf, item);
-                    strcat(outBuf, p2 + 6);
+                    strcat(outBuf, p + 6);
                 }
+            } else if ((p = strstr(str, lbl_80330b38 + 0x94)) != NULL) {
+                len = (s32)(strlen(str) - strlen(p));
+                strncpy(outBuf, str, (u32)len);
+                outBuf[len] = 0;
+                strcat(outBuf, art);
+                strcat(outBuf, item);
+                strcat(outBuf, p + 9);
+            } else if ((p = strstr(str, lbl_80330b38 + 0x8d)) != NULL) {
+                len = (s32)(strlen(str) - strlen(p));
+                strncpy(outBuf, str, (u32)len);
+                outBuf[len] = 0;
+                strcat(outBuf, item);
+                strcat(outBuf, p + 6);
             } else {
-                char *p3 = strstr(str, lbl_80330b38 + 0x94);
-                if (p3 != NULL) {
-                    len = (s32)(strlen(str) - strlen(p3));
-                    strncpy(outBuf, str, (u32)len);
-                    outBuf[len] = 0;
-                    strcat(outBuf, art);
-                    strcat(outBuf, item);
-                    strcat(outBuf, p3 + 9);
-            } else {
-                    char *p4 = strstr(str, lbl_80330b38 + 0x8d);
-                    if (p4 != NULL) {
-                        len = (s32)(strlen(str) - strlen(p4));
-                        strncpy(outBuf, str, (u32)len);
-                        outBuf[len] = 0;
-                        strcat(outBuf, item);
-                        strcat(outBuf, p4 + 6);
-                    } else {
-                        strcpy(outBuf, str);
-                    }
-                }
+                strcpy(outBuf, str);
             }
             break;
         }
@@ -611,7 +606,7 @@ void evtMsgFmtStr(char *str, const char *item) {
             }
             p = strstr(str, lbl_80330b38 + 0xc5);
             if (p != NULL) {
-                s32 len = (s32)(strlen(str) - strlen(p));
+                len = (s32)(strlen(str) - strlen(p));
                 strncpy(outBuf, str, (u32)len);
                 outBuf[len] = 0;
                 strcat(outBuf, art2[gender]);
@@ -619,42 +614,42 @@ void evtMsgFmtStr(char *str, const char *item) {
                 strcpy(str, outBuf);
                 p = strstr(str, lbl_80330b38 + 0x8d);
                 if (p != NULL) {
-                    s32 len = (s32)(strlen(str) - strlen(p));
+                    len = (s32)(strlen(str) - strlen(p));
                     strncpy(outBuf, str, (u32)len);
                     outBuf[len] = 0;
                     strcat(outBuf, item);
                     strcat(outBuf, p + 6);
                 }
             } else if ((p = strstr(str, lbl_80330b38 + 0xcd)) != NULL) {
-                s32 len = (s32)(strlen(str) - strlen(p));
+                len = (s32)(strlen(str) - strlen(p));
                 strncpy(outBuf, str, (u32)len);
                 outBuf[len] = 0;
                 strcat(outBuf, art0[gender]);
                 strcat(outBuf, item);
                 strcat(outBuf, p + 10);
             } else if ((p = strstr(str, lbl_80330b38 + 0xd8)) != NULL) {
-                s32 len = (s32)(strlen(str) - strlen(p));
+                len = (s32)(strlen(str) - strlen(p));
                 strncpy(outBuf, str, (u32)len);
                 outBuf[len] = 0;
                 strcat(outBuf, art1[gender]);
                 strcat(outBuf, item);
                 strcat(outBuf, p + 10);
             } else if ((p = strstr(str, lbl_80330b38 + 0xe3)) != NULL) {
-                s32 len = (s32)(strlen(str) - strlen(p));
+                len = (s32)(strlen(str) - strlen(p));
                 strncpy(outBuf, str, (u32)len);
                 outBuf[len] = 0;
                 strcat(outBuf, art2[gender]);
                 strcat(outBuf, item);
                 strcat(outBuf, p + 12);
             } else if ((p = strstr(str, lbl_80330b38 + 0xf0)) != NULL) {
-                s32 len = (s32)(strlen(str) - strlen(p));
+                len = (s32)(strlen(str) - strlen(p));
                 strncpy(outBuf, str, (u32)len);
                 outBuf[len] = 0;
                 strcat(outBuf, art3[gender]);
                 strcat(outBuf, item);
                 strcat(outBuf, p + 12);
             } else if ((p = strstr(str, lbl_80330b38 + 0x8d)) != NULL) {
-                s32 len = (s32)(strlen(str) - strlen(p));
+                len = (s32)(strlen(str) - strlen(p));
                 strncpy(outBuf, str, (u32)len);
                 outBuf[len] = 0;
                 strcat(outBuf, item);
@@ -682,7 +677,7 @@ void evtMsgFmtStr(char *str, const char *item) {
             }
             p = strstr(str, lbl_80330b38 + 0x11d);
             if (p != NULL) {
-                s32 len = (s32)(strlen(str) - strlen(p));
+                len = (s32)(strlen(str) - strlen(p));
                 strncpy(outBuf, str, (u32)len);
                 outBuf[len] = 0;
                 strcat(outBuf, art5[gender]);
@@ -690,28 +685,28 @@ void evtMsgFmtStr(char *str, const char *item) {
                 strcpy(str, outBuf);
                 p = strstr(str, lbl_80330b38 + 0x8d);
                 if (p != NULL) {
-                    s32 len = (s32)(strlen(str) - strlen(p));
+                    len = (s32)(strlen(str) - strlen(p));
                     strncpy(outBuf, str, (u32)len);
                     outBuf[len] = 0;
                     strcat(outBuf, item);
                     strcat(outBuf, p + 6);
                 }
             } else if ((p = strstr(str, lbl_80330b38 + 0x122)) != NULL) {
-                s32 len = (s32)(strlen(str) - strlen(p));
+                len = (s32)(strlen(str) - strlen(p));
                 strncpy(outBuf, str, (u32)len);
                 outBuf[len] = 0;
                 strcat(outBuf, art4[gender]);
                 strcat(outBuf, item);
                 strcat(outBuf, p + 9);
             } else if ((p = strstr(str, lbl_80330b38 + 0x12c)) != NULL) {
-                s32 len = (s32)(strlen(str) - strlen(p));
+                len = (s32)(strlen(str) - strlen(p));
                 strncpy(outBuf, str, (u32)len);
                 outBuf[len] = 0;
                 strcat(outBuf, art5[gender]);
                 strcat(outBuf, item);
                 strcat(outBuf, p + 9);
             } else if ((p = strstr(str, lbl_80330b38 + 0x8d)) != NULL) {
-                s32 len = (s32)(strlen(str) - strlen(p));
+                len = (s32)(strlen(str) - strlen(p));
                 strncpy(outBuf, str, (u32)len);
                 outBuf[len] = 0;
                 strcat(outBuf, item);
@@ -755,7 +750,7 @@ void evtMsgFmtStr(char *str, const char *item) {
             }
             p = strstr(str, lbl_80330b38 + 0x11d);
             if (p != NULL) {
-                s32 len = (s32)(strlen(str) - strlen(p));
+                len = (s32)(strlen(str) - strlen(p));
                 strncpy(outBuf, str, (u32)len);
                 outBuf[len] = 0;
                 strcat(outBuf, art7[gender]);
@@ -763,54 +758,54 @@ void evtMsgFmtStr(char *str, const char *item) {
                 strcpy(str, outBuf);
                 p = strstr(str, lbl_80330b38 + 0x8d);
                 if (p != NULL) {
-                    s32 len = (s32)(strlen(str) - strlen(p));
+                    len = (s32)(strlen(str) - strlen(p));
                     strncpy(outBuf, str, (u32)len);
                     outBuf[len] = 0;
                     strcat(outBuf, item);
                     strcat(outBuf, p + 6);
                 } else if ((p = strstr(str, lbl_80330b38 + 0x16f)) != NULL) {
-                    s32 len = (s32)(strlen(str) - strlen(p));
+                    len = (s32)(strlen(str) - strlen(p));
                     strncpy(outBuf, str, (u32)len);
                     outBuf[len] = 0;
                     strcat(outBuf, lowerBuf);
                     strcat(outBuf, p + 6);
                 }
             } else if ((p = strstr(str, lbl_80330b38 + 0x122)) != NULL) {
-                s32 len = (s32)(strlen(str) - strlen(p));
+                len = (s32)(strlen(str) - strlen(p));
                 strncpy(outBuf, str, (u32)len);
                 outBuf[len] = 0;
                 strcat(outBuf, art6[gender]);
                 strcat(outBuf, item);
                 strcat(outBuf, p + 9);
             } else if ((p = strstr(str, lbl_80330b38 + 0x176)) != NULL) {
-                s32 len = (s32)(strlen(str) - strlen(p));
+                len = (s32)(strlen(str) - strlen(p));
                 strncpy(outBuf, str, (u32)len);
                 outBuf[len] = 0;
                 strcat(outBuf, art6[gender]);
                 strcat(outBuf, lowerBuf);
                 strcat(outBuf, p + 9);
             } else if ((p = strstr(str, lbl_80330b38 + 0x12c)) != NULL) {
-                s32 len = (s32)(strlen(str) - strlen(p));
+                len = (s32)(strlen(str) - strlen(p));
                 strncpy(outBuf, str, (u32)len);
                 outBuf[len] = 0;
                 strcat(outBuf, art7[gender]);
                 strcat(outBuf, item);
                 strcat(outBuf, p + 9);
             } else if ((p = strstr(str, lbl_80330b38 + 0x12c)) != NULL) {
-                s32 len = (s32)(strlen(str) - strlen(p));
+                len = (s32)(strlen(str) - strlen(p));
                 strncpy(outBuf, str, (u32)len);
                 outBuf[len] = 0;
                 strcat(outBuf, art7[gender]);
                 strcat(outBuf, lowerBuf);
                 strcat(outBuf, p + 9);
             } else if ((p = strstr(str, lbl_80330b38 + 0x8d)) != NULL) {
-                s32 len = (s32)(strlen(str) - strlen(p));
+                len = (s32)(strlen(str) - strlen(p));
                 strncpy(outBuf, str, (u32)len);
                 outBuf[len] = 0;
                 strcat(outBuf, item);
                 strcat(outBuf, p + 6);
             } else if ((p = strstr(str, lbl_80330b38 + 0x16f)) != NULL) {
-                s32 len = (s32)(strlen(str) - strlen(p));
+                len = (s32)(strlen(str) - strlen(p));
                 strncpy(outBuf, str, (u32)len);
                 outBuf[len] = 0;
                 strcat(outBuf, lowerBuf);
@@ -824,7 +819,7 @@ void evtMsgFmtStr(char *str, const char *item) {
         case 6: {
             p = strstr(str, lbl_80330b38 + 0x8d);
             if (p != NULL) {
-                s32 len = (s32)(strlen(str) - strlen(p));
+                len = (s32)(strlen(str) - strlen(p));
                 strncpy(outBuf, str, (u32)len);
                 outBuf[len] = 0;
                 strcat(outBuf, item);
@@ -876,6 +871,9 @@ s32 _evt_msg_print(u8 *evt, s32 isFirstCall, s32 a, s32 b, s32 c, s32 d) {
         u8 *win;
         u8 *npc;
         u32 posMode;
+        f32 sp[3];
+        f32 msp[3];
+        f32 ipos[3];
 
         if (!(flags & 1U)) {
             text = msgSearch(msg);
@@ -951,7 +949,6 @@ s32 _evt_msg_print(u8 *evt, s32 isFirstCall, s32 a, s32 b, s32 c, s32 d) {
             strcpy(**(char ***)(win + 0x28) + 0xf204, "__mario__");
         } else if (item != NULL) {
             if (posMode == 0U) {
-                f32 ipos[3];
                 ipos[0] = *(f32 *)(item + 0x14);
                 ipos[1] = *(f32 *)(item + 0x18);
                 ipos[2] = *(f32 *)(item + 0x1c);
@@ -991,7 +988,6 @@ s32 _evt_msg_print(u8 *evt, s32 isFirstCall, s32 a, s32 b, s32 c, s32 d) {
             case 4:
                 if (npc != NULL || guide != NULL || fairy != NULL || tmr != NULL || mario != NULL || item != NULL) {
                     u8 *mp = (u8 *)marioGetPtr();
-                    f32 sp[3];
                     if ((*(u32 *)(evt + 0x178) & 0x1effffffU) == 4U) {
                         PSVECAdd(win + 0x30, evt + 0x17c, win + 0x30);
                     }
@@ -1003,12 +999,13 @@ s32 _evt_msg_print(u8 *evt, s32 isFirstCall, s32 a, s32 b, s32 c, s32 d) {
                         if (__fabsf(sp[0]) >= 300.0f * ((f32)*(u16 *)((u8 *)gp + 0x1a) * *(f32 *)(cam + 0x18c) / 608.0f)) {
                             *(s16 *)(win + 0x2c) = 2;
                         } else {
-                            f32 msp[3];
+                            {
                             getScreenPoint(mp + 0x5c, msp);
                             if (sp[0] < msp[0]) {
                                 *(s16 *)(win + 0x2c) = 3;
                             } else {
                                 *(s16 *)(win + 0x2c) = 7;
+                            }
                             }
                         }
                     }

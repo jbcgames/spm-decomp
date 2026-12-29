@@ -707,9 +707,6 @@ void func_801163c8(void) {
     f32 mult;
     f32 s, c;
     SwimSwimVec v;
-    SwimSwimVec d;
-    SwimSwimVec cur;
-    SwimSwimVec add;
     *(u32 *)(mp + 4) &= ~0x20U;
     {
         u8 *m2 = (u8 *)marioGetPtr();
@@ -755,6 +752,7 @@ void func_801163c8(void) {
             }
             dz = 0.0f;
         } else {
+            SwimSwimVec d;
             if (*(s8 *)(mp + 0x316) != 0 || *(s8 *)(mp + 0x317) != 0) {
                 sincosf(*(f32 *)(mp + 0x374), &s, &c);
                 d.x = s;
@@ -802,6 +800,8 @@ void func_801163c8(void) {
                 *(f32 *)(mp + 0x1358) = dy;
                 *(f32 *)(mp + 0x135c) = dz;
             } else {
+                SwimSwimVec cur;
+                SwimSwimVec add;
                 cur.x = *(f32 *)(mp + 0x1354) * *(f32 *)(mp + 0x148);
                 cur.y = *(f32 *)(mp + 0x1358) * *(f32 *)(mp + 0x148);
                 cur.z = *(f32 *)(mp + 0x135c) * *(f32 *)(mp + 0x148);

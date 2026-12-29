@@ -20,7 +20,7 @@ void func_80199c9c(void);
 void func_80199cb0(void);
 void hudGetPos(f32 *x, f32 *y);
 void func_8019be84(void);
-void hudDepleteFlipTimeCell(s32 idx);
+void hudTurnOffFlipTimeBox(s32 idx);
 void hudStartCountdown(s32 a, s32 b);
 void hudHide(void);
 void hudUnhideAlt(void);
@@ -30,7 +30,7 @@ void hudLoadStats(void);
 s32 func_80199cf8(void);
 void hudUnhide(void);
 void hudInit(void);
-void hudRestoreFlipTimeCells(void);
+void func_8019af88(void);
 void hudReInit(void);
 
 void func_8019bea8(f32 val) {
@@ -64,7 +64,7 @@ void func_8019be84(void) {
     *(u16 *)(lbl_805ae100 + 0x72) = 0;
 }
 
-void hudDepleteFlipTimeCell(s32 idx) {
+void hudTurnOffFlipTimeBox(s32 idx) {
     lbl_805ae100[idx * 0x18 + 0x88] = 1;
     *(s32 *)(lbl_805ae100 + idx * 0x18 + 0x8c) = 0;
 }
@@ -165,7 +165,7 @@ void hudInit(void) {
     *(s32 *)(lbl_805ae100 + 0x18c) = -1;
 }
 
-void hudRestoreFlipTimeCells(void) {
+void func_8019af88(void) {
     s32 i;
     for (i = 0; i < 10; i++) {
         *(s32 *)(lbl_805ae100 + i * 0x18 + 0x84) = 3;

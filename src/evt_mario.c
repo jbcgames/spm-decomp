@@ -104,7 +104,7 @@ void __assert2(const char * file, s32 line, const char * cond, const char * msg,
 // Prototypes for all functions in this TU
 s32 evt_mario_flag0_onoff(EvtEntry * entry, bool firstRun);
 s32 evt_mario_flag4_onoff(EvtEntry * entry, bool firstRun);
-s32 evt_mario_disp_flag_onoff(EvtEntry * entry, bool firstRun);
+s32 evt_mario_flag8_onoff(EvtEntry * entry, bool firstRun);
 s32 func_800ef53c(EvtEntry * entry, bool firstRun);
 s32 evt_mario_cont_onoff(EvtEntry * entry, bool firstRun);
 s32 evt_mario_key_on(EvtEntry * entry, bool firstRun);
@@ -137,7 +137,7 @@ s32 func_800f0304(EvtEntry * entry, bool firstRun);
 s32 func_800f046c(EvtEntry * entry, bool firstRun);
 s32 func_800f05b0(EvtEntry * entry, bool firstRun);
 s32 func_800f0c28(f32 scale);
-s32 evt_mario_wait_grounded(EvtEntry * entry, bool firstRun);
+s32 func_800f1684(EvtEntry * entry, bool firstRun);
 s32 func_800f1778(EvtEntry * entry, bool firstRun);
 s32 func_800f1810(EvtEntry * entry, bool firstRun);
 s32 func_800f1858(EvtEntry * entry, bool firstRun);
@@ -241,7 +241,7 @@ s32 evt_mario_flag4_onoff(EvtEntry * entry, bool firstRun) { (void)entry; (void)
     return EVT_RET_CONTINUE;
 }
 
-s32 evt_mario_disp_flag_onoff(EvtEntry * entry, bool firstRun) { (void)entry; (void)firstRun;
+s32 evt_mario_flag8_onoff(EvtEntry * entry, bool firstRun) { (void)entry; (void)firstRun;
     EvtScriptCode * args = entry->pCurData;
     s32 onOff = evtGetValue(entry, args[0]);
     u32 mask = (u32)evtGetValue(entry, args[1]);
@@ -748,7 +748,7 @@ s32 func_800f0c28(f32 scale) {
     return 0;
 }
 
-s32 evt_mario_wait_grounded(EvtEntry * entry, bool firstRun) { (void)entry; (void)firstRun;
+s32 func_800f1684(EvtEntry * entry, bool firstRun) { (void)entry; (void)firstRun;
     u8 * mp = (u8 *)marioGetPtr();
     if (firstRun) {
         entry->tempS[0] = 0;

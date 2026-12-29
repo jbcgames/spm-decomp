@@ -8,7 +8,7 @@ extern u8 *lbl_805ae7e4;
 extern u16 lbl_805ae7e0;
 extern void PSMTXScale(void *m, f32 sx, f32 sy, f32 sz);
 extern void PSMTXConcat(void *a, void *b, void *ab);
-extern void func_8005f1a8(void *a, s16 b, s16 c, void *mtx, s32 d, s32 e, f32 f);
+extern void func_8005f1a8(u8 *a, s16 b, s16 c, void *mtx, s32 d, s32 e, f32 f);
 
 extern void func_8004caec(void *a, u32 b, u32 c, s32 d);
 
@@ -339,20 +339,20 @@ u32 func_8006002c(u8 *dat, s32 baseIdx, s32 nodeIdx, s32 val);
 
 s32 func_8005fc64(const char *name1, const char *name2) {
     u8 *wp = lbl_805ae7e4;
-    u32 i;
     u8 *dat = *(u8 **)(*(u8 **)(*(u8 **)(wp + 0x10) + 0xa4) + 0);
     u32 count = (*(u32 *)(dat + 4) - *(u32 *)dat) / 0x2cU;
+    u32 i;
     for (i = 0; i < count; i++) {
         u8 *d = *(u8 **)(*(u8 **)(*(u8 **)(wp + 0x10) + 0xa4) + 0);
         u8 *entry = *(u8 **)d + i * 0x2c;
         const char *ename = (i == 0) ? (const char *)(entry + 4) : (const char *)entry;
         if (strcmp(ename, name1) == 0) {
+            u32 j;
             u32 subCount = *(u32 *)(entry + 0x24);
             if (name2 == NULL) {
                 return (s32)((i << 16) | 0xffffU);
             }
             {
-                u32 j;
                 for (j = 0; j < subCount; j++) {
                     u8 *sub = *(u8 **)(d + 4) + (*(u32 *)(*(u8 **)d + i * 0x2c + 0x20) + j) * 0x14;
                     if (strcmp((const char *)sub, name2) == 0) {
@@ -722,11 +722,10 @@ extern void PSMTXRotRad(void *m, char axis, f32 rad);
 extern void func_8005c47c(u8 *dat, s16 meshIdx, void *mtx, s32 vis, s32 flipFlag, f32 time);
 
 #pragma dont_inline on
-void func_8005f1a8(void *datPtr, s16 baseIdx, s16 nodeIdx, void *mtx, s32 vis, s32 flipFlag, f32 time) {
-    u8 *dat = (u8 *)datPtr;
+void func_8005f1a8(u8 *dat, s16 baseIdx, s16 nodeIdx, void *mtx, s32 vis, s32 flipFlag, f32 time) {
+    s32 visOut;
     u8 *node = *(u8 **)(dat + 0x24) + (baseIdx + nodeIdx) * 0x14;
     f32 outMtx[12];
-    s32 visOut;
 
     if (vis == 0) {
         return;
@@ -744,6 +743,7 @@ void func_8005f1a8(void *datPtr, s16 baseIdx, s16 nodeIdx, void *mtx, s32 vis, s
         f32 *scl = (f32 *)(*(u8 **)(dat + 0x30) + *(s16 *)(node + 0xc) * 0xc);
         u8 *ch = *(u8 **)(dat + 0x28) + *(s16 *)(node + 0x10) * 8;
 
+        trs[9] = (f32)*(u8 *)(node + 0xe);
         trs[0] = pos[0];
         trs[1] = pos[1];
         trs[2] = pos[2];
@@ -753,7 +753,6 @@ void func_8005f1a8(void *datPtr, s16 baseIdx, s16 nodeIdx, void *mtx, s32 vis, s
         trs[6] = scl[0];
         trs[7] = scl[1];
         trs[8] = scl[2];
-        trs[9] = (f32)*(u8 *)(node + 0xe);
 
         for (i = 0; i < *(s16 *)(node + 0x12); i++, ch += 8) {
             u8 *track = *(u8 **)(dat + 8) + *(u32 *)(ch + 4);

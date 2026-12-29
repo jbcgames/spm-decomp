@@ -705,7 +705,7 @@ static f32 fairyScaleX(f32 v) {
     if (*(u32 *)mp & 0x02000000U) {
         v = 0.4f * v;
     }
-    if (*(u16 *)(mp + 0x2c) != 0x27 && (*(u32 *)(mp + 4) & 0x00004000U)) {
+    if (*(u16 *)(mp + 0x2c) == 0x27 || (*(u32 *)(mp + 4) & 0x00004000U)) {
         v *= *(f32 *)(mp + 0xbc);
     }
     return v;
@@ -716,7 +716,7 @@ static f32 fairyScaleY(f32 v) {
     if (*(u32 *)mp & 0x02000000U) {
         v = 0.4f * v;
     }
-    if (*(u16 *)(mp + 0x2c) != 0x27 && (*(u32 *)(mp + 4) & 0x00004000U)) {
+    if (*(u16 *)(mp + 0x2c) == 0x27 || (*(u32 *)(mp + 4) & 0x00004000U)) {
         v *= *(f32 *)(mp + 0xc0);
     }
     return v;
@@ -750,8 +750,8 @@ void func_8011ceb4(FairyEntry * curArg, FairyEntry * prevArg) {
             dx = 15.0f + (40.0f + lbl_80426550[*(s8 *)(mp2 + 0x38)]);
         } else {
             dx = 40.0f;
-            dx += func_80121f40();
         }
+        dx += func_80121f40();
     }
     dx = fairyScaleX(dx);
 
@@ -837,8 +837,8 @@ f32 func_8011d440(void);
 
 f32 func_8011d440(void) {
     s32 total = *(s32 *)((u8 *)&lbl_80510030 + 0x348) + *(s32 *)((u8 *)&lbl_80510030 + 0x34c);
-    f32 h;
     f32 step;
+    f32 h;
     u8 *mp;
 
     if (total == 0) {
@@ -889,7 +889,7 @@ void fairyIdEnterRunMode(s32 id, s32 mode) {
     if (((mode >= 0 && mode < 7) ? 1 : 0) == 0) {
         __assert(lbl_803334a8 + 0x1c, 0x5f7, lbl_803334a8 + 0x24);
     }
-    if (mode != wp->entries[id].runMode) {
+    if (wp->entries[id].runMode != mode) {
         if (wp->entries[id].runMode != 4 && wp->entries[id].runMode != 3) {
             wp->entries[id].prevRunMode = wp->entries[id].runMode;
         }
@@ -1460,8 +1460,8 @@ void func_8011bc08(FairyEntry * fpArg, FairyEntry * guideArg) {
     u8 * mp = (u8 *)marioGetPtr();
     u8 * gw = (u8 *)guideGetWork();
     f32 f31_spd;
-    f32 f29_spd;
     f32 f30_spd;
+    f32 f29_spd;
     f32 f28_spd;
     Vec3 step;
     Vec3 fposG, targetG, marioG, gwG, g2G;
@@ -1522,7 +1522,7 @@ void func_8011bc08(FairyEntry * fpArg, FairyEntry * guideArg) {
         } else if (dist < 250.0f) {
             spd = f31_spd;
         } else if (dist < 350.0f) {
-            spd = f31_spd + ((dist - 250.0f) * (f28_spd - f31_spd)) / 100.0f;
+            spd = f31_spd + ((f28_spd - f31_spd) * (dist - 250.0f)) / 100.0f;
         } else {
             spd = f28_spd;
         }
@@ -1535,7 +1535,7 @@ void func_8011bc08(FairyEntry * fpArg, FairyEntry * guideArg) {
     } else if (dist < 250.0f) {
         spd = f31_spd;
     } else if (dist < 350.0f) {
-        spd = f31_spd + ((dist - 250.0f) * (f28_spd - f31_spd)) / 100.0f;
+        spd = f31_spd + ((f28_spd - f31_spd) * (dist - 250.0f)) / 100.0f;
     } else {
         spd = f28_spd;
     }

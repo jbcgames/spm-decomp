@@ -962,17 +962,15 @@ void func_80150c1c(void) {
     if (*(s8 *)(mp + 0x316) == 0 && *(s8 *)(mp + 0x317) == 0) {
         *(f32 *)(mp + 0x328) = 0.0f;
     } else {
-        s32 sy = *(s8 *)(mp + 0x317);
+        f32 ax, ay, mag, norm;
         s32 sx = *(s8 *)(mp + 0x316);
-        f32 ay, ax;
+        s32 sy = *(s8 *)(mp + 0x317);
         ax = (f32)(sx < 0 ? -sx : sx);
         ay = (f32)(sy < 0 ? -sy : sy);
-        {
-            f32 mag = (f32)sqrt((f32)(sx * sx + sy * sy));
-            f32 norm = mag / (f32)sqrt(ax * ax + ay * ay);
-            *(f32 *)(mp + 0x328) = norm;
-            *(f32 *)(mp + 0x328) = (f32)(s32)(100.0f * norm + 0.5f) / 100.0f;
-        }
+        mag = (f32)sqrt((f32)(*(s8 *)(mp + 0x316) * *(s8 *)(mp + 0x316) + *(s8 *)(mp + 0x317) * *(s8 *)(mp + 0x317)));
+        norm = mag / (f32)sqrt(ax * ax + ay * ay);
+        *(f32 *)(mp + 0x328) = norm;
+        *(f32 *)(mp + 0x328) = (f32)(s32)(100.0f * norm + 0.5f) / 100.0f;
     }
 }
 
@@ -1479,8 +1477,8 @@ void func_80153188(void) {
         if (*(u8 *)entry != 0) {
             if (spmarioGetSystemLevel() <= *(u32 *)(entry + 4)) {
                 (*(void (**)(void))(entry + 0x30))();
-                (*(void (**)(void))(entry + 0x34))();
             }
+            (*(void (**)(void))(entry + 0x34))();
             {
                 u8 *p = *(u8 **)(entry + 0xc);
                 u8 *q = *(u8 **)(entry + 0x2c);
@@ -1571,59 +1569,45 @@ void func_80153978(s32 ch, s32 mode, s32 * outX, s32 * outY, s32 * outW, s32 * o
 void func_80152cac(s32 unused, u8 * work) {
     u8 * entry = *(u8 **)(work + 0x40);
     u8 * texObj = *(u8 **)(work + 0x14);
-    s32 i;
-    s32 vtxIdx;
-    s32 dlOff;
-    s32 lenIdx;
+    s32 i = 0;
+    s32 vtxIdx = 0;
+    s32 dlOff = 0;
+    s32 lenIdx = 0;
 
     (void)unused;
     lbl_805ae7b0 = 0;
-    vtxIdx = 0;
-    dlOff = 0;
-    lenIdx = 0;
-    for (i = 0; i < *(s32 *)(work + 0x10); i++, entry += 0xc, texObj += 0x34) {
+    for (; i < *(s32 *)(work + 0x10); i++, entry += 0xc, texObj += 0x34) {
         s32 x0, y0, x1, y1;
-        f32 * vtx;
         s32 vi;
 
         animPoseDisp_MakeExtTexture(*(s32 *)(entry + 0), *(s32 *)(entry + 4), texObj + 4, texObj, &x0, &y0, &x1, &y1, *(f32 *)(entry + 8), 4.0f);
         vi = vtxIdx;
-        vtx = *(f32 **)(work + 0x1c);
-        vtx[vi] = 0.5f * (f32)x0;
-        vi++;
-        *(f32 **)(work + 0x1c) = vtx;
-        (*(f32 **)(work + 0x1c))[vi] = 0.5f * (f32)(-y0);
-        vi++;
-        (*(f32 **)(work + 0x1c))[vi] = 0.0f;
-        vi++;
-        (*(f32 **)(work + 0x1c))[vi] = 0.5f * (f32)x1;
-        vi++;
-        (*(f32 **)(work + 0x1c))[vi] = 0.5f * (f32)(-y0);
-        vi++;
-        (*(f32 **)(work + 0x1c))[vi] = 0.0f;
-        vi++;
-        (*(f32 **)(work + 0x1c))[vi] = 0.5f * (f32)x1;
-        vi++;
-        (*(f32 **)(work + 0x1c))[vi] = 0.5f * (f32)(-y1);
-        vi++;
-        (*(f32 **)(work + 0x1c))[vi] = 0.0f;
-        vi++;
-        (*(f32 **)(work + 0x1c))[vi] = 0.5f * (f32)x0;
-        vi++;
-        (*(f32 **)(work + 0x1c))[vi] = 0.5f * (f32)(-y1);
-        vi++;
-        (*(f32 **)(work + 0x1c))[vi] = 0.0f;
+        (*(f32 **)(work + 0x1c))[vi++] = 0.5f * (f32)x0;
+        (*(f32 **)(work + 0x1c))[vi++] = 0.5f * (f32)(-y0);
+        (*(f32 **)(work + 0x1c))[vi++] = 0.0f;
+        (*(f32 **)(work + 0x1c))[vi++] = 0.5f * (f32)x1;
+        (*(f32 **)(work + 0x1c))[vi++] = 0.5f * (f32)(-y0);
+        (*(f32 **)(work + 0x1c))[vi++] = 0.0f;
+        (*(f32 **)(work + 0x1c))[vi++] = 0.5f * (f32)x1;
+        (*(f32 **)(work + 0x1c))[vi++] = 0.5f * (f32)(-y1);
+        (*(f32 **)(work + 0x1c))[vi++] = 0.0f;
+        (*(f32 **)(work + 0x1c))[vi++] = 0.5f * (f32)x0;
+        (*(f32 **)(work + 0x1c))[vi++] = 0.5f * (f32)(-y1);
+        (*(f32 **)(work + 0x1c))[vi++] = 0.0f;
 
         GXBeginDisplayList(*(u8 **)(work + 0x24) + dlOff, 0x80);
         GXBegin(0x80, 0, 4);
-        *(volatile u16 *)0xcc008000 = (u16)(lenIdx);
-        *(volatile u16 *)0xcc008000 = 0;
-        *(volatile u16 *)0xcc008000 = (u16)(lenIdx + 1);
-        *(volatile u16 *)0xcc008000 = 1;
-        *(volatile u16 *)0xcc008000 = (u16)(lenIdx + 2);
-        *(volatile u16 *)0xcc008000 = 2;
-        *(volatile u16 *)0xcc008000 = (u16)(lenIdx + 3);
-        *(volatile u16 *)0xcc008000 = 3;
+        {
+            s32 li = lenIdx;
+            *(volatile u16 *)0xcc008000 = (u16)(li++);
+            *(volatile u16 *)0xcc008000 = 0;
+            *(volatile u16 *)0xcc008000 = (u16)(li++);
+            *(volatile u16 *)0xcc008000 = 1;
+            *(volatile u16 *)0xcc008000 = (u16)(li++);
+            *(volatile u16 *)0xcc008000 = 2;
+            *(volatile u16 *)0xcc008000 = (u16)(li++);
+            *(volatile u16 *)0xcc008000 = 3;
+        }
         (*(u32 **)(work + 0x28))[i] = GXEndDisplayList();
         if ((*(u32 **)(work + 0x28))[i] >= 0x80U) {
             __assert(lbl_80334be0 + 4, 0x9ee, lbl_80334be0 + 0x55);

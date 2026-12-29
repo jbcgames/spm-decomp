@@ -15,6 +15,7 @@
 #define GXGetTexObjHeight _hdr_GXGetTexObjHeight
 #define GXSetProjectionv _hdr_GXSetProjectionv
 #define GXGetProjectionv _hdr_GXGetProjectionv
+#include <wii/cx.h>
 #include <wii/mtx.h>
 #include <wii/gx.h>
 #undef PSMTXConcat
@@ -106,9 +107,6 @@ void func_80199b5c(void);
 s32 func_80199cf8(void);
 void func_80193860(s32);
 void func_80193874(s32);
-u32 CXGetUncompressedSize(const void * src);
-void CXUncompressLZ(const void * src, void * dst);
-u32 CXGetCompressionHeader(const void * src, u32 * outSize);
 s32 func_800b99f4(s32, s32);
 s32 func_800b9a90(s32);
 void func_800b9ab8(s32, s32);
@@ -1192,14 +1190,15 @@ s32 func_800d5acc(EvtEntry * entry, bool firstRun)
     if (item1 == 0x56 || item2 == 0x56)
     {
         s32 total = 0;
-        s32 i;
-        for (i = 0; lbl_8040e44c[i].item != -1; i++)
+        s32 i = 0;
+        while (lbl_8040e44c[i].item != -1)
         {
             total += lbl_8040e44c[i].weight;
+            i++;
         }
         s32 r = irand(total - 1);
-        s32 sum = lbl_8040e44c[0].weight;
         i = 0;
+        s32 sum = lbl_8040e44c[0].weight;
         while (sum <= r)
         {
             i++;
@@ -1209,11 +1208,10 @@ s32 func_800d5acc(EvtEntry * entry, bool firstRun)
         return EVT_RET_CONTINUE;
     }
 
-    u32 size;
-    CXGetCompressionHeader(cookingText, &size);
-    SmartAllocation * alloc = smartAlloc(size, 1);
+    CXParsedHeader header = CXGetCompressionHeader(cookingText);
+    SmartAllocation * alloc = smartAlloc(header.decompSize, 1);
     CXUncompressLZ(cookingText, alloc->data);
-    parseInit((const char *) alloc->data, size);
+    parseInit((const char *) alloc->data, header.decompSize);
 
     if (type == 0)
     {
@@ -1243,17 +1241,17 @@ s32 func_800d5acc(EvtEntry * entry, bool firstRun)
             s32 item = itemTypeNameToId(name);
             SPM_ASSERT_(3309, item >= ITEM_ID_USE_START && item < ITEM_ID_USE_MAX, "そんなアイテムはありません [%s][%d]", name, item);
             parseTagGet1("<item2>", 0, name);
-            s32 item2 = itemTypeNameToId(name);
-            SPM_ASSERT_(3313, item2 >= ITEM_ID_USE_START && item2 < ITEM_ID_USE_MAX, "そんなアイテムはありません [%s][%d]", name, item2);
+            s32 itemB = itemTypeNameToId(name);
+            SPM_ASSERT_(3313, itemB >= ITEM_ID_USE_START && itemB < ITEM_ID_USE_MAX, "そんなアイテムはありません [%s][%d]", name, itemB);
             parseTagGet1("<cook>", 0, name);
             s32 cook = itemTypeNameToId(name);
             SPM_ASSERT_(3317, cook >= ITEM_ID_USE_START && cook < ITEM_ID_USE_MAX, "そんなアイテムはありません [%s][%d]", name, cook);
-            if (item == item1 && item2 == item2)
+            if (item == item1 && itemB == item2)
             {
                 result = cook;
                 break;
             }
-            if (item2 == item1 && item == item2)
+            if (itemB == item1 && item == item2)
             {
                 result = cook;
                 break;

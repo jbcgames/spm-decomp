@@ -4889,8 +4889,8 @@ s32 evt_npc_walk_to(EvtEntry *entry, bool isFirstCall) {
     if (flags & 8U) {
         Vec3 pos = *(Vec3 *)(npc + 0x2a0);
         HitCheckVecParam param;
-        f32 zero = 0.0f;
         if (*(u32 *)(npc + 8) & 0x2000U) {
+            f32 zero = 0.0f;
             f32 s = (f32)sin(0.017453292f * *(f32 *)(npc + 0x3b4));
             f32 c;
             func_801c38a4(npc);
@@ -4913,6 +4913,7 @@ s32 evt_npc_walk_to(EvtEntry *entry, bool isFirstCall) {
                 return isFirstCall ? 1 : 2;
             }
         } else {
+            f32 zero = 0.0f;
             f32 s = (f32)sin(0.017453292f * *(f32 *)(npc + 0x3b4));
             f32 c;
             func_801c38a4(npc);
@@ -6728,6 +6729,7 @@ s32 func_801017b8(EvtEntry * evt, s32 isFirstCall) {
 s32 func_8010ac50(EvtEntry * evt, s32 isFirstCall) {
     s32 * args = evt->pCurData;
     u8 * npc = (u8 *)evtNpcNameToPtr_NoAssert(evt, (const char *)evtGetValue(evt, args[0]));
+    f32 dist;
     f32 dx = evtGetFloat(evt, args[1]);
     f32 dz = evtGetFloat(evt, args[2]);
     f32 timeSec = (f32)evtGetValue(evt, args[3]) / 1000.0f;
@@ -6743,7 +6745,6 @@ s32 func_8010ac50(EvtEntry * evt, s32 isFirstCall) {
     ((void (*)(void *, char, f32))PSMTXRotRad)(mtx, 'z', 0.01745329238474369f * *(f32 *)(npc + 0x618));
 
     if (isFirstCall != 0) {
-        f32 dist;
         *(s32 *)(npc + 0x42c) = 0;
         *(s32 *)(npc + 0x428) = 0;
         *(f32 *)(npc + 0x440) = 0.0f;
@@ -6804,14 +6805,15 @@ s32 func_8010ac50(EvtEntry * evt, s32 isFirstCall) {
         f32 probe[3];
         u8 check[0x48];
         if (*(u32 *)(npc + 8) & 0x2000U) {
+            f32 zero = 0.0f;
             f32 s = (f32)sin((f64)(0.01745329238474369f * *(f32 *)(npc + 0x3b4)));
             f32 c;
             func_801c38a4(npc);
-            probe[0] = (*(f32 *)(npc + 0x3b8) * *(f32 *)(npc + 0x444) - 0.0f) * s;
+            probe[0] = (*(f32 *)(npc + 0x3b8) * *(f32 *)(npc + 0x444) - zero) * s;
             c = (f32)cos((f64)(0.01745329238474369f * *(f32 *)(npc + 0x3b4)));
             func_801c38c4(npc);
             probe[1] = -5.0f;
-            probe[2] = (*(f32 *)(npc + 0x3b8) * *(f32 *)(npc + 0x444) - 0.0f) * -c;
+            probe[2] = (*(f32 *)(npc + 0x3b8) * *(f32 *)(npc + 0x444) - zero) * -c;
             ((void (*)(const void *, const void *, void *))PSMTXMultVecSR)(mtx, probe, probe);
             ((void (*)(const void *, const void *, void *))PSVECAdd)(probe, npc + 0x2a0, probe);
             {
@@ -6833,14 +6835,15 @@ s32 func_8010ac50(EvtEntry * evt, s32 isFirstCall) {
                 }
             }
         } else {
+            f32 zero = 0.0f;
             f32 s = (f32)sin((f64)(0.01745329238474369f * *(f32 *)(npc + 0x3b4)));
             f32 c;
             func_801c38a4(npc);
-            probe[0] = (*(f32 *)(npc + 0x3b8) * *(f32 *)(npc + 0x444) - 0.0f) * s;
+            probe[0] = (*(f32 *)(npc + 0x3b8) * *(f32 *)(npc + 0x444) - zero) * s;
             c = (f32)cos((f64)(0.01745329238474369f * *(f32 *)(npc + 0x3b4)));
             func_801c38c4(npc);
             probe[1] = 5.0f;
-            probe[2] = (*(f32 *)(npc + 0x3b8) * *(f32 *)(npc + 0x444) - 0.0f) * -c;
+            probe[2] = (*(f32 *)(npc + 0x3b8) * *(f32 *)(npc + 0x444) - zero) * -c;
             ((void (*)(const void *, const void *, void *))PSMTXMultVecSR)(mtx, probe, probe);
             ((void (*)(const void *, const void *, void *))PSVECAdd)(probe, npc + 0x2a0, probe);
             {
@@ -6908,7 +6911,7 @@ s32 func_8010ac50(EvtEntry * evt, s32 isFirstCall) {
         ((void (*)(const void *, const void *, void *))PSVECSubtract)(npc + 0x488, npc + 0x2a0, vec);
         rem = ((f32 (*)(const void *, const void *))PSVECDistance)(&zero, vec);
         thresh = (20.0f * *(f32 *)(npc + 0x3b8)) / 1000.0f;
-        if (*(f32 *)(npc + 0x494) != 0.0f) {
+        if (0.0f != *(f32 *)(npc + 0x494)) {
             if (*(f32 *)(npc + 0x494) <= *(f32 *)(npc + 0x440)) {
                 *(f32 *)(npc + 0x3b8) = 0.0f;
                 func_801caab4(npc, npc + 0x5ac);
@@ -6932,8 +6935,8 @@ s32 func_8010ac50(EvtEntry * evt, s32 isFirstCall) {
         *(f32 *)(npc + 0x3b4) = angleABf(0.0f, 0.0f, vec[0], vec[2]);
     }
     vec[0] = *(f32 *)(npc + 0x444) * (*(f32 *)(npc + 0x3b8) * (f32)sin((f64)(0.01745329238474369f * *(f32 *)(npc + 0x3b4))));
-    vec[1] = 0.0f;
     vec[2] = *(f32 *)(npc + 0x444) * (*(f32 *)(npc + 0x3b8) * -(f32)cos((f64)(0.01745329238474369f * *(f32 *)(npc + 0x3b4))));
+    vec[1] = 0.0f;
     ((void (*)(const void *, const void *, void *))PSMTXMultVecSR)(mtx, vec, vec);
     ((void (*)(const void *, const void *, void *))PSVECAdd)(npc + 0x3f0, vec, npc + 0x3f0);
     return 0;
