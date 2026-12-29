@@ -1997,8 +1997,8 @@ s32 func_801072f8(EvtEntry * entry, bool firstRun)
 s32 evt_npc_get_coin_drop_count(EvtEntry * entry, bool firstRun)
 {
     EvtVar * args = entry->pCurData;
-    const char * name = (const char *)evtGetValue(entry, args[0]);
-    EvtVar outVar = args[1];
+    const char * name = (const char *)evtGetValue(entry, *args++);
+    EvtVar outVar = *args++;
     u8 * npc = evtNpcNameToPtr(entry, name);
     s32 count;
     u8 * tmpl;
@@ -2627,21 +2627,22 @@ s32 func_80108b8c(EvtEntry * entry, bool firstRun)
 
 s32 func_80108bd4(EvtEntry * entry, bool firstRun)
 {
-    s32 arg1;
     EvtVar * args = entry->pCurData;
     const char * name = (const char *)evtGetValue(entry, args[0]);
-    arg1 = args[1];
+    s32 arg1 = args[1];
+    u8 * npc;
+    u8 * wp;
+    s32 i;
 
     (void)firstRun;
     if (strcmp(name, lbl_80330f4c + 0x1f7) != 0) {
-        u8 * npc = evtNpcNameToPtr(entry, name);
+        npc = evtNpcNameToPtr(entry, name);
         if (npc != NULL) {
             func_801cc0a0(npc, arg1);
         }
     } else {
-        u8 * wp = npcGetWorkPtr();
-        u8 * npc = *(u8 **)(wp + 8);
-        s32 i;
+        wp = npcGetWorkPtr();
+        npc = *(u8 **)(wp + 8);
         for (i = 0; i < *(s32 *)(wp + 4); i++, npc += 0x748) {
             u32 f8 = *(u32 *)(npc + 8);
             if ((f8 & 1) && !(f8 & 0x40000000u) && *(s32 *)(npc + 0x2f8) != 7 && *(s32 *)(npc + 0x2f8) != 6) {
@@ -4478,7 +4479,7 @@ s32 func_801053b4(EvtEntry *evt, s32 isFirstCall) {
         case 10: id2 = *(s16 *)(tribe + 0xe); break;
         case 11: id2 = *(s16 *)(tribe + 0x10); break;
         case 12: id2 = *(s16 *)(tribe + 0x12); break;
-        case 13: goto done_1053b4;
+        case 13: break;
         case 14: id2 = *(s32 *)(tribe + 4); break;
         case 39: id2 = *(s32 *)(tribe + 0x54); break;
         case 33:
@@ -5691,16 +5692,16 @@ s32 func_80101f48(EvtEntry * entry, bool firstRun) {
 
 s32 func_80100df8(EvtEntry * entry, bool firstRun) {
     EvtVar * args = entry->pCurData;
-    const char * name = (const char *)evtGetValue(entry, args[0]);
-    s32 partId = evtGetValue(entry, args[1]);
-    f32 tx = evtGetFloat(entry, args[2]);
-    f32 ty = evtGetFloat(entry, args[3]);
-    f32 tz = evtGetFloat(entry, args[4]);
-    f32 timeSec = (f32)evtGetValue(entry, args[5]) / 1000.0f;
-    f32 speed = evtGetFloat(entry, args[6]);
-    f32 height = evtGetFloat(entry, args[7]);
-    s32 mode = evtGetValue(entry, args[8]);
-    u32 flags = (u32)args[9];
+    const char * name = (const char *)evtGetValue(entry, *args++);
+    s32 partId = evtGetValue(entry, *args++);
+    f32 tx = evtGetFloat(entry, *args++);
+    f32 ty = evtGetFloat(entry, *args++);
+    f32 tz = evtGetFloat(entry, *args++);
+    f32 timeSec = (f32)evtGetValue(entry, *args++) / 1000.0f;
+    f32 speed = evtGetFloat(entry, *args++);
+    f32 height = evtGetFloat(entry, *args++);
+    s32 mode = evtGetValue(entry, *args++);
+    u32 flags = (u32)*args++;
     u8 * part = npcGetPartById(evtNpcNameToPtr(entry, name), partId);
     f32 peakH = height;
     Vec3 diff;
@@ -5752,12 +5753,12 @@ s32 func_80100df8(EvtEntry * entry, bool firstRun) {
                         }
                         {
                             f32 halfT = 0.5f * t;
-                            f32 v0 = -(t * ((-686.0f * *(f32 *)(part + 0x358)) * t)) / t;
-                            f32 h;
-                            *(f32 *)(part + 0x350) = v0;
-                            h = v0 * halfT + halfT * ((-686.0f * *(f32 *)(part + 0x358)) * halfT);
-                            if (h != 0.0f) {
-                                *(f32 *)(part + 0x354) = peakH / h;
+                            *(f32 *)(part + 0x350) = -((-686.0f * *(f32 *)(part + 0x358)) * t * t) / t;
+                            {
+                                f32 h = *(f32 *)(part + 0x350) * halfT + ((-686.0f * *(f32 *)(part + 0x358)) * halfT * halfT);
+                                if (h != 0.0f) {
+                                    *(f32 *)(part + 0x354) = peakH / h;
+                                }
                             }
                         }
                     }
@@ -5767,12 +5768,12 @@ s32 func_80100df8(EvtEntry * entry, bool firstRun) {
                         *(f32 *)(part + 0x350) = height;
                     } else {
                         f32 halfT = 0.5f * timeSec;
-                        f32 v0 = -(timeSec * ((-686.0f * *(f32 *)(part + 0x358)) * timeSec)) / timeSec;
-                        f32 h;
-                        *(f32 *)(part + 0x350) = v0;
-                        h = v0 * halfT + halfT * ((-686.0f * *(f32 *)(part + 0x358)) * halfT);
-                        if (h != 0.0f) {
-                            *(f32 *)(part + 0x354) = peakH / h;
+                        *(f32 *)(part + 0x350) = -((-686.0f * *(f32 *)(part + 0x358)) * timeSec * timeSec) / timeSec;
+                        {
+                            f32 h = *(f32 *)(part + 0x350) * halfT + ((-686.0f * *(f32 *)(part + 0x358)) * halfT * halfT);
+                            if (h != 0.0f) {
+                                *(f32 *)(part + 0x354) = peakH / h;
+                            }
                         }
                     }
                     break;
@@ -5787,7 +5788,9 @@ s32 func_80100df8(EvtEntry * entry, bool firstRun) {
             switch (mode) {
                 case 0:
                     if (*(f32 *)(part + 0x324) > 0.1) {
-                        if (timeSec <= 0.0f) {
+                        if (timeSec > 0.0f) {
+                            timeSec = timeSec;
+                        } else {
                             timeSec = dist / *(f32 *)(part + 0x324);
                         }
                         if (timeSec > 0.0f) {
@@ -6071,6 +6074,7 @@ s32 evt_npc_glide_to(EvtEntry * evt, s32 isFirstCall) {
             }
             timeSec = dist / speed;
         } else if (speed <= 0.0f) {
+            timeSec = timeSec;
         } else {
             if (dist == 0.0f) {
                 return 1;
@@ -6080,7 +6084,7 @@ s32 evt_npc_glide_to(EvtEntry * evt, s32 isFirstCall) {
             ((void (*)(const void *, const void *, void *))PSVECAdd)((const Vec3 *)(npc + 0x47c), (const Vec3 *)diff, (Vec3 *)(npc + 0x488));
         }
         *(f32 *)(npc + 0x494) = timeSec;
-        if (*(f32 *)(npc + 0x494) == 0.0f) {
+        if (0.0f == *(f32 *)(npc + 0x494)) {
             __assert2(lbl_80330f4c + 0x37, 0xb50, lbl_80330f4c + 0x5b, lbl_80330f4c + 0x6a);
         }
         *(f32 *)(npc + 0x3b8) = 0.0f;
@@ -6167,9 +6171,10 @@ s32 evt_npc_glide_to(EvtEntry * evt, s32 isFirstCall) {
         {
             f32 ddx = *(f32 *)(npc + 0x488) - *(f32 *)(npc + 0x47c);
             f32 ddz = *(f32 *)(npc + 0x490) - *(f32 *)(npc + 0x484);
-            f32 ddy = *(f32 *)(npc + 0x48c) - *(f32 *)(npc + 0x480);
+            f32 ddy;
             *(f32 *)(npc + 0x3f0) += ddx * dp;
             *(f32 *)(npc + 0x3f8) += ddz * dp;
+            ddy = *(f32 *)(npc + 0x48c) - *(f32 *)(npc + 0x480);
             if (*(f32 *)(npc + 0x3b8) <= 0.0f) {
                 *(f32 *)(npc + 0x3f4) += ddy * dp;
         } else {
@@ -6264,13 +6269,13 @@ s32 func_8010b550(EvtEntry * evt, s32 isFirstCall) {
                             t = 1.0f;
                         }
                         {
-                            f32 v0 = -(t * ((-686.0f * *(f32 *)(npc + 0x470)) * t)) / t;
                             f32 halfT = 0.5f * t;
-                            f32 h;
-                            *(f32 *)(npc + 0x3bc) = v0;
-                            h = v0 * halfT + halfT * ((-686.0f * *(f32 *)(npc + 0x470)) * halfT);
-                            if (h != 0.0f) {
-                                *(f32 *)(npc + 0x498) = peakH / h;
+                            *(f32 *)(npc + 0x3bc) = -((-686.0f * *(f32 *)(npc + 0x470)) * t * t) / t;
+                            {
+                                f32 h = *(f32 *)(npc + 0x3bc) * halfT + ((-686.0f * *(f32 *)(npc + 0x470)) * halfT * halfT);
+                                if (h != 0.0f) {
+                                    *(f32 *)(npc + 0x498) = peakH / h;
+                                }
                             }
                         }
                     }
@@ -6279,13 +6284,13 @@ s32 func_8010b550(EvtEntry * evt, s32 isFirstCall) {
                     if (timeSec == 0.0f) {
                         *(f32 *)(npc + 0x3bc) = height;
                     } else {
-                        f32 v0 = -(timeSec * ((-686.0f * *(f32 *)(npc + 0x470)) * timeSec)) / timeSec;
                         f32 halfT = 0.5f * timeSec;
-                        f32 h;
-                        *(f32 *)(npc + 0x3bc) = v0;
-                        h = v0 * halfT + halfT * ((-686.0f * *(f32 *)(npc + 0x470)) * halfT);
-                        if (h != 0.0f) {
-                            *(f32 *)(npc + 0x498) = peakH / h;
+                        *(f32 *)(npc + 0x3bc) = -((-686.0f * *(f32 *)(npc + 0x470)) * timeSec * timeSec) / timeSec;
+                        {
+                            f32 h = *(f32 *)(npc + 0x3bc) * halfT + ((-686.0f * *(f32 *)(npc + 0x470)) * halfT * halfT);
+                            if (h != 0.0f) {
+                                *(f32 *)(npc + 0x498) = peakH / h;
+                            }
                         }
                     }
                     break;
@@ -6300,7 +6305,9 @@ s32 func_8010b550(EvtEntry * evt, s32 isFirstCall) {
             switch (mode) {
                 case 0:
                     if (*(f32 *)(npc + 0x3b8) > 0.1) {
-                        if (timeSec <= 0.0f) {
+                        if (timeSec > 0.0f) {
+                            timeSec = timeSec;
+                        } else {
                             timeSec = dist / *(f32 *)(npc + 0x3b8);
                         }
                         if (timeSec > 0.0f) {
@@ -6341,8 +6348,8 @@ s32 func_8010b550(EvtEntry * evt, s32 isFirstCall) {
         if (!(*(u32 *)(npc + 0x10) & 0x10000000U) && *(s32 *)(npc + 0x58c) == 0 && *(s32 *)(npc + 0x590) == 0) {
             *(s32 *)((u8 *)evt + 0x78) = 0;
         }
-        if (func_80176a10() == 0 && *(f32 *)(marioGetPtr() + 0x48) == 0.0f) {
-            if ((*(u32 *)(npc + 0x10) & 0x10000000U) ||
+        if (func_80176a10() == 0) {
+            if ((*(f32 *)(marioGetPtr() + 0x48) == 0.0f && (*(u32 *)(npc + 0x10) & 0x10000000U)) ||
                 (*(s32 *)(npc + 0x58c) != 0 && *(s32 *)((u8 *)evt + 0x78) == 0) ||
                 (*(s32 *)(npc + 0x590) != 0 && *(s32 *)((u8 *)evt + 0x78) == 0)) {
                 *(f32 *)(npc + 0x3b4) = reviseAngle(180.0f + *(f32 *)(npc + 0x3b4));
@@ -6385,16 +6392,16 @@ s32 func_8010ac50(EvtEntry * evt, s32 isFirstCall);
 
 s32 func_801006fc(EvtEntry * evt, s32 isFirstCall) {
     s32 * args = evt->pCurData;
-    const char * name = (const char *)evtGetValue(evt, args[0]);
-    f32 x = evtGetFloat(evt, args[1]);
-    f32 y = evtGetFloat(evt, args[2]);
-    f32 z = evtGetFloat(evt, args[3]);
-    f32 timeSec = (f32)evtGetValue(evt, args[4]) / 1000.0f;
-    f32 speed = evtGetFloat(evt, args[5]);
-    f32 height = evtGetFloat(evt, args[6]);
-    s32 mode = evtGetValue(evt, args[7]);
-    u32 flags = (u32)args[8];
-    u8 flagByte = (u8)evtGetValue(evt, args[9]);
+    const char * name = (const char *)evtGetValue(evt, *args++);
+    f32 x = evtGetFloat(evt, *args++);
+    f32 y = evtGetFloat(evt, *args++);
+    f32 z = evtGetFloat(evt, *args++);
+    f32 timeSec = (f32)evtGetValue(evt, *args++) / 1000.0f;
+    f32 speed = evtGetFloat(evt, *args++);
+    f32 height = evtGetFloat(evt, *args++);
+    s32 mode = evtGetValue(evt, *args++);
+    u32 flags = (u32)*args++;
+    u8 flagByte = (u8)evtGetValue(evt, *args++);
     u8 * npc = (u8 *)evtNpcNameToPtr_NoAssert(evt, name);
     f32 peakH = height;
 
@@ -6428,7 +6435,7 @@ s32 func_801006fc(EvtEntry * evt, s32 isFirstCall) {
         *(f32 *)(npc + 0x498) = 1.0f;
         yDiff = *(f32 *)(npc + 0x48c) - *(f32 *)(npc + 0x480);
 
-        if (height != 0.0f) {
+        if (height) {
             if (yDiff > 0.0f) {
                 peakH = height + yDiff;
             }
@@ -6452,13 +6459,13 @@ s32 func_801006fc(EvtEntry * evt, s32 isFirstCall) {
                             t = 1.0f;
                         }
                         {
-                            f32 v0 = -(t * ((-686.0f * *(f32 *)(npc + 0x470)) * t)) / t;
                             f32 halfT = 0.5f * t;
-                            f32 h;
-                            *(f32 *)(npc + 0x3bc) = v0;
-                            h = v0 * halfT + halfT * ((-686.0f * *(f32 *)(npc + 0x470)) * halfT);
-                            if (h != 0.0f) {
-                                *(f32 *)(npc + 0x498) = peakH / h;
+                            *(f32 *)(npc + 0x3bc) = -((-686.0f * *(f32 *)(npc + 0x470)) * t * t) / t;
+                            {
+                                f32 h = *(f32 *)(npc + 0x3bc) * halfT + ((-686.0f * *(f32 *)(npc + 0x470)) * halfT * halfT);
+                                if (h != 0.0f) {
+                                    *(f32 *)(npc + 0x498) = peakH / h;
+                                }
                             }
                         }
                     }
@@ -6467,13 +6474,13 @@ s32 func_801006fc(EvtEntry * evt, s32 isFirstCall) {
                     if (timeSec == 0.0f) {
                         *(f32 *)(npc + 0x3bc) = height;
                     } else {
-                        f32 v0 = -(timeSec * ((-686.0f * *(f32 *)(npc + 0x470)) * timeSec)) / timeSec;
                         f32 halfT = 0.5f * timeSec;
-                        f32 h;
-                        *(f32 *)(npc + 0x3bc) = v0;
-                        h = v0 * halfT + halfT * ((-686.0f * *(f32 *)(npc + 0x470)) * halfT);
-                        if (h != 0.0f) {
-                            *(f32 *)(npc + 0x498) = peakH / h;
+                        *(f32 *)(npc + 0x3bc) = -((-686.0f * *(f32 *)(npc + 0x470)) * timeSec * timeSec) / timeSec;
+                        {
+                            f32 h = *(f32 *)(npc + 0x3bc) * halfT + ((-686.0f * *(f32 *)(npc + 0x470)) * halfT * halfT);
+                            if (h != 0.0f) {
+                                *(f32 *)(npc + 0x498) = peakH / h;
+                            }
                         }
                     }
                     break;
@@ -6488,8 +6495,10 @@ s32 func_801006fc(EvtEntry * evt, s32 isFirstCall) {
             switch (mode) {
                 case 0:
                     if (*(f32 *)(npc + 0x3b8) > 0.1) {
-                        f32 t = timeSec;
-                        if (t <= 0.0f) {
+                        f32 t;
+                        if (timeSec > 0.0f) {
+                            t = timeSec;
+                        } else {
                             t = dist / *(f32 *)(npc + 0x3b8);
                         }
                         if (t > 0.0f) {
@@ -6533,8 +6542,8 @@ s32 func_801006fc(EvtEntry * evt, s32 isFirstCall) {
         if (!(*(u32 *)(npc + 0x10) & 0x10000000U) && *(s32 *)(npc + 0x58c) == 0 && *(s32 *)(npc + 0x590) == 0) {
             *(s32 *)((u8 *)evt + 0x78) = 0;
         }
-        if (func_80176a10() == 0 && *(f32 *)(marioGetPtr() + 0x48) == 0.0f) {
-            if ((*(u32 *)(npc + 0x10) & 0x10000000U) ||
+        if (func_80176a10() == 0) {
+            if ((*(f32 *)(marioGetPtr() + 0x48) == 0.0f && (*(u32 *)(npc + 0x10) & 0x10000000U)) ||
                 (*(s32 *)(npc + 0x58c) != 0 && *(s32 *)((u8 *)evt + 0x78) == 0) ||
                 (*(s32 *)(npc + 0x590) != 0 && *(s32 *)((u8 *)evt + 0x78) == 0)) {
                 *(f32 *)(npc + 0x3b4) = reviseAngle(180.0f + *(f32 *)(npc + 0x3b4));
@@ -6695,10 +6704,8 @@ s32 func_801017b8(EvtEntry * evt, s32 isFirstCall) {
         *(f32 *)(npc + 0x3b8) = speed;
         {
             f32 move[3];
-            {
-                move[0] = (*(f32 *)(npc + 0x3b8) * (f32)sin((f64)(0.01745329238474369f * *(f32 *)(npc + 0x3b4)))) * *(f32 *)(npc + 0x444);
-            }
-            move[2] = (*(f32 *)(npc + 0x3b8) * -(f32)cos((f64)(0.01745329238474369f * *(f32 *)(npc + 0x3b4)))) * *(f32 *)(npc + 0x444);
+            move[0] = *(f32 *)(npc + 0x444) * ((f32)sin((f64)(0.01745329238474369f * *(f32 *)(npc + 0x3b4))) * *(f32 *)(npc + 0x3b8));
+            move[2] = *(f32 *)(npc + 0x444) * (-(f32)cos((f64)(0.01745329238474369f * *(f32 *)(npc + 0x3b4))) * *(f32 *)(npc + 0x3b8));
             if (flags & 0x100000U) {
                 f32 sc = 1.0f;
                 if (*(f32 *)(npc + 0xe4) < 1.0f) {

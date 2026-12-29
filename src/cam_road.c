@@ -1857,10 +1857,10 @@ void func_800513d0(void *a, void *b, f32 x1, f32 y1, f32 z1, f32 x2, f32 y2, f32
 
         if (useEntry != NULL) {
             f32 halfFovRad = 3.141592025756836f * ((*(f32 *)(*(u8 **)(*(u8 **)lbl_805adf68 + 0xe8)) * 0.5f) / 180.0f);
+            f32 screenW = 640.0f;
+            f32 screenH = 480.0f;
+            f32 one = 1.0f;
             if (f7 != 0.0f && best != NULL && prev->f00 != 0) {
-                f32 screenW = 640.0f;
-                f32 screenH = 480.0f;
-                f32 one = 1.0f;
                 CrVec3 target1;
                 CrVec3 target2;
                 {
@@ -1984,20 +1984,21 @@ void func_800513d0(void *a, void *b, f32 x1, f32 y1, f32 z1, f32 x2, f32 y2, f32
                     tNow = (u64)(*(s64 *)(gp + 0xf8) / (s64)msDiv);
                     {
                         f32 spd1 = *(f32 *)(wp + 0x19c);
-                        f32 spd2 = *(f32 *)(wp + 0x1a0);
-                        f32 sixty = 60.0f;
                         if (tNow >= tPrev) {
                             diff = tNow - tPrev;
                         } else {
                             diff = ((u64)-1 - tPrev) + tNow;
                         }
-                        mag1 += (sixty * spd1 * (f32)diff) / 1000.0f;
-                        if (tNow >= tPrev) {
-                            diff = tNow - tPrev;
-                        } else {
-                            diff = ((u64)-1 - tPrev) + tNow;
+                        mag1 += (60.0f * spd1 * (f32)diff) / 1000.0f;
+                        {
+                            f32 spd2 = *(f32 *)(wp + 0x1a0);
+                            if (tNow >= tPrev) {
+                                diff = tNow - tPrev;
+                            } else {
+                                diff = ((u64)-1 - tPrev) + tNow;
+                            }
+                            mag2 = (60.0f * spd2 * (f32)diff) / 1000.0f;
                         }
-                        mag2 = (sixty * spd2 * (f32)diff) / 1000.0f;
                     }
 
                     if (*(u16 *)(marioGetPtr() + 0x2c) == 0x49) {

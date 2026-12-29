@@ -663,8 +663,8 @@ s32 func_800f4018(u8 *evt, s32 isFirstCall) {
         *(f32 *)((u8 *)evt + 0x84) = *(f32 *)(mobj + 0x18);
         *(f32 *)((u8 *)evt + 0x88) = *(f32 *)(mobj + 0x1c);
         *(f32 *)((u8 *)evt + 0x8c) = *(f32 *)(mobj + 0x20);
-        *(u32 *)((u8 *)evt + 0x190) = *(u32 *)((u8 *)evt + 0);
         *(u32 *)((u8 *)evt + 0x194) = *(u32 *)((u8 *)evt + 4);
+        *(u32 *)((u8 *)evt + 0x190) = *(u32 *)((u8 *)evt + 0);
         *(f32 *)((u8 *)evt + 0x78) = a;
         *(f32 *)((u8 *)evt + 0x7c) = (ty - *(f32 *)((u8 *)evt + 0x88)) - a;
     }
@@ -678,7 +678,15 @@ s32 func_800f4018(u8 *evt, s32 isFirstCall) {
         *(f32 *)(mobj + 0x1c) = *(f32 *)((u8 *)evt + 0x88) + t * (*(f32 *)((u8 *)evt + 0x78) * t + *(f32 *)((u8 *)evt + 0x7c));
         return 0;
     }
-    *(EvtMobjVec3 *)(mobj + 0x18) = makeEvtMobjVec(tx, ty, tz);
+    {
+        EvtMobjVec3 v;
+        v.x = tx;
+        v.y = ty;
+        v.z = tz;
+        *(f32 *)(mobj + 0x18) = v.x;
+        *(f32 *)(mobj + 0x1c) = v.y;
+        *(f32 *)(mobj + 0x20) = v.z;
+    }
     *(u32 *)(mobj + 0) |= 4U;
     return 2;
 }
@@ -809,17 +817,19 @@ void func_800f9b14(s32 camId, u8 *mobj) {
     f32 transMtx[3][4];
     f32 scaleMtx[3][4];
     f32 rotMtx[3][4];
-    f32 vec[3];
+    f32 scale;
     s32 i, j;
 
     PSMTXRotRad(camRotMtx, 'y', 0.01745329238474369f * -*(f32 *)(camGetPtr(camId) + 0x180));
     PSMTXTrans(transMtx, 0.0f, 0.0f, 10.0f);
+    scale = 1.0f;
 
     for (i = 0; i < 10; i++) {
-        s32 g = 0xff - i * 0x19;
-        s32 a = 0xff - i * 0x14;
+        s32 g, a;
         PSMTXRotRad(rotMtx, 'z', 0.01745329238474369f * (*(f32 *)(work + 8) - (f32)i * (2.0f * (*(f32 *)(work + 4) * *(f32 *)(gp + 0x1c)))));
-        PSMTXScale(scaleMtx, 1.0f, 1.0f, 1.0f);
+        PSMTXScale(scaleMtx, scale, scale, scale);
+        g = 0xff - i * 0x19;
+        a = 0xff - i * 0x14;
         if (a >= 0) {
             EmGXColor col = {0xff, 0, 0, 0};
             col.g = (u8)g;
@@ -827,7 +837,7 @@ void func_800f9b14(s32 camId, u8 *mobj) {
             col.a = (u8)a;
             func_8005fab0(col);
             for (j = 0; j < *(s32 *)(work + 0xc); j++) {
-                vec[0] = 0.0f;
+                f32 vec[3] = {0.0f, 0.0f, 0.0f};
                 vec[1] = 18.0f * (f32)j;
                 vec[2] = 25.0f + (f32)j;
                 if (i <= (j * 10) / *(s32 *)(work + 0xc)) {
@@ -1264,13 +1274,13 @@ s32 mobj_blk_decideItem(u8 *mobj) {
     s32 r;
     s32 acc;
     s32 i;
-    if ((s32)tbl >= 0) {
-        if (tbl == NULL) {
-            tbl = (BlkItemWeight *)lbl_8041b108;
-        } else {
-            s32 id = (s32)tbl;
-            return (id == 0x226) ? 0 : id;
-        }
+    if ((s32)tbl < 0) {
+        /* pointer table */
+    } else if (tbl == NULL) {
+        tbl = (BlkItemWeight *)lbl_8041b108;
+    } else {
+        s32 id = (s32)tbl;
+        return (id == 0x226) ? 0 : id;
     }
     total = 0;
     count = 0;

@@ -868,12 +868,12 @@ s32 func_80061eb8(u8 *arg, s32 mode, f32 *outX, f32 *outY, f32 *outZ, Vec3 *outO
             } else {
                 Vec3 minPos, maxPos;
                 ((void (*)(u8 *, Vec3 *, Vec3 *))func_801c5140)(npc, &minPos, &maxPos);
-                basePos.x = 0.5f * (maxPos.x + minPos.x);
-                basePos.y = minPos.y;
-                basePos.z = 0.5f * (maxPos.z + minPos.z);
                 w = maxPos.x - minPos.x;
                 h = maxPos.y - minPos.y;
                 d = maxPos.z - minPos.z;
+                basePos.x = 0.5f * (maxPos.x + minPos.x);
+                basePos.y = minPos.y;
+                basePos.z = 0.5f * (maxPos.z + minPos.z);
                 if (!(*(u32 *)(npc + 8) & 0x00080000U)) {
                     d = 20.0f;
                 }

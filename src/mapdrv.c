@@ -849,22 +849,27 @@ void mapObjRotate(const char * name, f32 rx, f32 ry, f32 rz) {
 }
 
 void spline_getvalue(f32 * out, s32 n, f32 * pts, f32 * knots, f32 * tangs, f32 t) {
-    s32 lo, hi;
-    f32 dt, h;
-    f32 * p0;
-    f32 * p1;
-    f32 * m0;
-    f32 * m1;
+    s32 hi;
+    s32 lo;
+    s32 mid;
+    f32 y0;
+    f32 u;
+    f32 h;
+    Vec3 * p = (Vec3 *)pts;
+    Vec3 * m = (Vec3 *)tangs;
+    Vec3 * o = (Vec3 *)out;
+
     if (n == 2) {
-        out[0] = pts[0] + t * (pts[3] - pts[0]);
-        out[1] = pts[1] + t * (pts[4] - pts[1]);
-        out[2] = pts[2] + t * (pts[5] - pts[2]);
+        o->x = t * (p[1].x - p[0].x) + p[0].x;
+        y0 = p[0].y;
+        o->y = t * (p[1].y - y0) + y0;
+        o->z = t * (p[1].z - p[0].z) + p[0].z;
         return;
     }
-    lo = 0;
     hi = n - 1;
+    lo = 0;
     while (lo < hi) {
-        s32 mid = (lo + hi) / 2;
+        mid = (lo + hi) / 2;
         if (knots[mid] < t) {
             lo = mid + 1;
         } else {
@@ -874,15 +879,14 @@ void spline_getvalue(f32 * out, s32 n, f32 * pts, f32 * knots, f32 * tangs, f32 
     if (lo > 0) {
         lo--;
     }
-    dt = t - knots[lo];
-    h = knots[lo + 1] - knots[lo];
-    p0 = &pts[lo * 3];
-    p1 = &pts[(lo + 1) * 3];
-    m0 = &tangs[lo * 3];
-    m1 = &tangs[(lo + 1) * 3];
-    out[0] = p0[0] + dt * (((p1[0] - p0[0]) / h - h * (2.0f * m0[0] + m1[0])) + dt * (3.0f * m0[0] + dt * (m1[0] - m0[0]) / h));
-    out[1] = p0[1] + dt * (((p1[1] - p0[1]) / h - h * (2.0f * m0[1] + m1[1])) + dt * (3.0f * m0[1] + dt * (m1[1] - m0[1]) / h));
-    out[2] = p0[2] + dt * (((p1[2] - p0[2]) / h - h * (2.0f * m0[2] + m1[2])) + dt * (3.0f * m0[2] + dt * (m1[2] - m0[2]) / h));
+    {
+        s32 next = lo + 1;
+        u = t - knots[lo];
+        h = knots[next] - knots[lo];
+        o->x = p[lo].x + u * ((p[next].x - p[lo].x) / h - h * (2.0f * m[lo].x + m[next].x) + u * (3.0f * m[lo].x + u * (m[next].x - m[lo].x) / h));
+        o->y = p[lo].y + u * ((p[next].y - p[lo].y) / h - h * (2.0f * m[lo].y + m[next].y) + u * (3.0f * m[lo].y + u * (m[next].y - m[lo].y) / h));
+        o->z = p[lo].z + u * ((p[next].z - p[lo].z) / h - h * (2.0f * m[lo].z + m[next].z) + u * (3.0f * m[lo].z + u * (m[next].z - m[lo].z) / h));
+    }
 }
 
 void func_800900cc(u8 * obj, f32 * minOut, f32 * maxOut, s32 doNext) {
@@ -1854,139 +1858,137 @@ void func_80084274(u8 *dst, u8 *anim, u8 *track);
 void func_80083eb4(u8 *dst, u8 *anim, u8 *track);
 void func_80084098(u8 *dst, u8 *anim, u8 *track);
 
+static inline f32 mapHermiteCh_local(f32 cur, f32 t0, f32 t1, u8 *a, u8 *b) {
+    f32 s = cur - t0;
+    f32 dt = t1 - t0;
+    f32 m1 = *(f32 *)(b + 8);
+    f32 p1 = *(f32 *)(b + 4);
+    f32 m0 = *(f32 *)(a + 0xc);
+    f32 p0 = *(f32 *)(a + 4);
+    f32 t = s / (!dt ? 1e-8f : dt);
+    f32 t2 = t * t;
+    f32 t3 = t2 * t;
+    return p0 * (2.0f * t3 - 3.0f * t2 + 1.0f) + m0 * (dt * (t3 - 2.0f * t2 + t)) + p1 * (-2.0f * t3 + 3.0f * t2) + m1 * (dt * (t3 - t2));
+}
+
 void func_80084274(u8 *dst, u8 *anim, u8 *track) {
     f32 t = *(f32 *)(anim + 0x10);
-    s32 nKeys;
-    s32 i;
+    s32 n;
+    f32 cur;
+    f32 vals[5];
     u8 *k1;
 
     if (*(u16 *)anim & 8) {
         t = *(f32 *)(track + (*(s32 *)(track + 4) - 1) * 0x68 + 8) - t;
     }
-    nKeys = *(s32 *)(track + 4);
     k1 = track + 0x70;
-    for (i = 1; i < nKeys; i++, k1 += 0x68) {
-        u8 *k0 = track + (i - 1) * 0x68 + 8;
-        if (t <= *(f32 *)k1 || i == nKeys - 1) {
-            f32 vals[5];
-            s32 j;
-            u8 *p0 = k0;
-            u8 *p1 = k1;
-            if (t > *(f32 *)k1) {
-                t = *(f32 *)k1;
-            }
-            for (j = 0; j < 5; j++, p0 += 0x14, p1 += 0x14) {
-                if (*(s32 *)(p0 + 0x14) != 0) {
-                    vals[j] = *(f32 *)(p0 + 4);
-                } else {
-                    f32 dt = *(f32 *)k1 - *(f32 *)k0;
-                    f32 u = (t - *(f32 *)k0) / (dt == 0.0f ? 1e-8f : dt);
-                    f32 u2 = u * u;
-                    f32 u3 = u2 * u;
-                    f32 h00 = 1.0f + (2.0f * u3 - 3.0f * u2);
-                    f32 h10 = u + (u3 - 2.0f * u2);
-                    f32 h01 = -2.0f * u3 + 3.0f * u2;
-                    f32 h11 = u3 - u2;
-                    vals[j] = *(f32 *)(p0 + 4) * h00 + *(f32 *)(p0 + 0xc) * (dt * h10) + *(f32 *)(p1 + 4) * h01 + *(f32 *)(p1 + 8) * (dt * h11);
-                }
-            }
-            *(u8 *)(dst + 0x48) = (u8)(255.0f * vals[0]);
-            *(u8 *)(dst + 0x49) = (u8)(255.0f * vals[1]);
-            *(u8 *)(dst + 0x4a) = (u8)(255.0f * vals[2]);
-            *(u8 *)(dst + 0x4b) = 0xff;
-            *(f32 *)(dst + 0x4c) = vals[4];
-            *(f32 *)(dst + 0x50) = vals[3];
-            break;
+    for (n = 1; n < *(s32 *)(track + 4); n++, k1 += 0x68) {
+        u8 *k0 = track + (n - 1) * 0x68 + 8;
+        s32 c;
+        u8 *p0;
+        u8 *p1;
+        if (t <= *(f32 *)k1) {
+            cur = t;
+        } else if (n == *(s32 *)(track + 4) - 1) {
+            cur = *(f32 *)k1;
+        } else {
+            continue;
         }
+        p0 = k0;
+        p1 = k1;
+        for (c = 0; c < 5; c++, p0 += 0x14, p1 += 0x14) {
+            if (*(s32 *)(p0 + 0x14) != 0) {
+                vals[c] = *(f32 *)(p0 + 4);
+            } else {
+                vals[c] = mapHermiteCh_local(cur, *(f32 *)k0, *(f32 *)k1, p0, p1);
+            }
+        }
+        *(u8 *)(dst + 0x48) = (u8)(255.0f * vals[0]);
+        *(u8 *)(dst + 0x49) = (u8)(255.0f * vals[1]);
+        *(u8 *)(dst + 0x4a) = (u8)(255.0f * vals[2]);
+        *(u8 *)(dst + 0x4b) = 0xff;
+        *(f32 *)(dst + 0x4c) = vals[4];
+        *(f32 *)(dst + 0x50) = vals[3];
+        break;
     }
 }
 
 void func_80083eb4(u8 *dst, u8 *anim, u8 *track) {
     f32 t = *(f32 *)(anim + 0x10);
-    s32 nKeys;
-    s32 i;
+    s32 n;
+    f32 cur;
     u8 *k1;
 
     if (*(u16 *)anim & 8) {
         t = *(f32 *)(track + (*(s32 *)(track + 0x10) - 1) * 0x68 + 0x14) - t;
     }
-    nKeys = *(s32 *)(track + 0x10);
     k1 = track + 0x7c;
-    for (i = 1; i < nKeys; i++, k1 += 0x68) {
-        u8 *k0 = track + (i - 1) * 0x68 + 0x14;
-        if (t <= *(f32 *)k1 || i == nKeys - 1) {
-            s32 j;
-            u8 *p0 = k0;
-            u8 *p1 = k1;
-            if (t > *(f32 *)k1) {
-                t = *(f32 *)k1;
-            }
-            for (j = 0; j < 5; j++, p0 += 0x14, p1 += 0x14) {
-                if (*(s32 *)(p0 + 0x14) != 0) {
-                    *(f32 *)(dst + *(s32 *)(track + 4) * 0x1c + j * 4 + 0x2c) = *(f32 *)(p0 + 4);
-                } else {
-                    f32 dt = *(f32 *)k1 - *(f32 *)k0;
-                    f32 u = (t - *(f32 *)k0) / (dt == 0.0f ? 1e-8f : dt);
-                    f32 u2 = u * u;
-                    f32 u3 = u2 * u;
-                    f32 h00 = 1.0f + (2.0f * u3 - 3.0f * u2);
-                    f32 h10 = u + (u3 - 2.0f * u2);
-                    f32 h01 = -2.0f * u3 + 3.0f * u2;
-                    f32 h11 = u3 - u2;
-                    *(f32 *)(dst + *(s32 *)(track + 4) * 0x1c + j * 4 + 0x2c) = *(f32 *)(p0 + 4) * h00 + *(f32 *)(p0 + 0xc) * (dt * h10) + *(f32 *)(p1 + 4) * h01 + *(f32 *)(p1 + 8) * (dt * h11);
-                }
-            }
-            *(f32 *)(dst + *(s32 *)(track + 4) * 0x1c + 0x40) = *(f32 *)(track + 8);
-            *(f32 *)(dst + *(s32 *)(track + 4) * 0x1c + 0x44) = *(f32 *)(track + 0xc);
-            break;
+    for (n = 1; n < *(s32 *)(track + 0x10); n++, k1 += 0x68) {
+        u8 *k0 = track + (n - 1) * 0x68 + 0x14;
+        s32 c;
+        u8 *p0;
+        u8 *p1;
+        if (t <= *(f32 *)k1) {
+            cur = t;
+        } else if (n == *(s32 *)(track + 0x10) - 1) {
+            cur = *(f32 *)k1;
+        } else {
+            continue;
         }
+        p0 = k0;
+        p1 = k1;
+        for (c = 0; c < 5; c++, p0 += 0x14, p1 += 0x14) {
+            if (*(s32 *)(p0 + 0x14) != 0) {
+                *(f32 *)(dst + *(s32 *)(track + 4) * 0x1c + c * 4 + 0x2c) = *(f32 *)(p0 + 4);
+            } else {
+                *(f32 *)(dst + *(s32 *)(track + 4) * 0x1c + c * 4 + 0x2c) = mapHermiteCh_local(cur, *(f32 *)k0, *(f32 *)k1, p0, p1);
+            }
+        }
+        *(f32 *)(dst + *(s32 *)(track + 4) * 0x1c + 0x40) = *(f32 *)(track + 8);
+        *(f32 *)(dst + *(s32 *)(track + 4) * 0x1c + 0x44) = *(f32 *)(track + 0xc);
+        break;
     }
 }
 
 void func_80084098(u8 *dst, u8 *anim, u8 *track) {
     f32 t = *(f32 *)(anim + 0x10);
-    s32 nKeys;
-    s32 i;
+    s32 n;
+    f32 cur;
+    f32 vals[9];
     u8 *k1;
 
     if (*(u16 *)anim & 8) {
         t = *(f32 *)(track + (*(s32 *)(track + 4) - 1) * 0xb8 + 8) - t;
     }
-    nKeys = *(s32 *)(track + 4);
     k1 = track + 0xc0;
-    for (i = 1; i < nKeys; i++, k1 += 0xb8) {
-        u8 *k0 = track + (i - 1) * 0xb8 + 8;
-        if (t <= *(f32 *)k1 || i == nKeys - 1) {
-            f32 vals[9];
-            s32 j;
-            u8 *p0 = k0;
-            u8 *p1 = k1;
-            if (t > *(f32 *)k1) {
-                t = *(f32 *)k1;
-            }
-            for (j = 0; j < 9; j++, p0 += 0x14, p1 += 0x14) {
-                if (*(s32 *)(p0 + 0x14) != 0) {
-                    vals[j] = *(f32 *)(p0 + 4);
-                } else {
-                    f32 dt = *(f32 *)k1 - *(f32 *)k0;
-                    f32 u = (t - *(f32 *)k0) / (dt == 0.0f ? 1e-8f : dt);
-                    f32 u2 = u * u;
-                    f32 u3 = u2 * u;
-                    f32 h00 = 1.0f + (2.0f * u3 - 3.0f * u2);
-                    f32 h10 = u + (u3 - 2.0f * u2);
-                    f32 h01 = -2.0f * u3 + 3.0f * u2;
-                    f32 h11 = u3 - u2;
-                    vals[j] = *(f32 *)(p0 + 4) * h00 + *(f32 *)(p0 + 0xc) * (dt * h10) + *(f32 *)(p1 + 4) * h01 + *(f32 *)(p1 + 8) * (dt * h11);
-                }
-            }
-            *(f32 *)(dst + 0x24) = 10.0f * vals[0];
-            *(f32 *)(dst + 0x28) = 10.0f * vals[1];
-            *(f32 *)(dst + 0x2c) = 10.0f * vals[2];
-            *(f32 *)(dst + 0x30) = vals[3];
-            *(f32 *)(dst + 0x34) = vals[4];
-            *(f32 *)(dst + 0x38) = vals[5];
-            break;
+    for (n = 1; n < *(s32 *)(track + 4); n++, k1 += 0xb8) {
+        u8 *k0 = track + (n - 1) * 0xb8 + 8;
+        s32 c;
+        u8 *p0;
+        u8 *p1;
+        if (t <= *(f32 *)k1) {
+            cur = t;
+        } else if (n == *(s32 *)(track + 4) - 1) {
+            cur = *(f32 *)k1;
+        } else {
+            continue;
         }
+        p0 = k0;
+        p1 = k1;
+        for (c = 0; c < 9; c++, p0 += 0x14, p1 += 0x14) {
+            if (*(s32 *)(p0 + 0x14) != 0) {
+                vals[c] = *(f32 *)(p0 + 4);
+            } else {
+                vals[c] = mapHermiteCh_local(cur, *(f32 *)k0, *(f32 *)k1, p0, p1);
+            }
+        }
+        *(f32 *)(dst + 0x24) = 10.0f * vals[0];
+        *(f32 *)(dst + 0x28) = 10.0f * vals[1];
+        *(f32 *)(dst + 0x2c) = 10.0f * vals[2];
+        *(f32 *)(dst + 0x30) = vals[3];
+        *(f32 *)(dst + 0x34) = vals[4];
+        *(f32 *)(dst + 0x38) = vals[5];
+        break;
     }
 }
 

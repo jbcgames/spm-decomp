@@ -1021,8 +1021,9 @@ void func_8002dfc4(void) {
                 if (p != q && (*(u32 *)q & 1) && (*(u32 *)q & 0x8000) && !(*(u32 *)q & 0x100)) {
                     for (k = 0; k < 6; k++) {
                         if (memcmp_as4(p + 0x25c + k * 0xc, q + 0x25c + lbl_80405bc0[k] * 0xc, 0xc) == 0) {
-                            *(u16 *)(p + 0x25a) &= (u16)~(1 << k);
-                            *(u16 *)(q + 0x25a) &= (u16)~(1 << lbl_80405bc0[k]);
+                            s32 opp = lbl_80405bc0[k];
+                            *(u16 *)(p + 0x25a) &= ~(1 << k);
+                            *(u16 *)(q + 0x25a) &= ~(1 << opp);
                             *(u16 *)(q + 0x2a4) = *(u16 *)(p + 0x2a4);
                         }
                     }
@@ -1061,7 +1062,7 @@ void func_8002dfc4(void) {
             if (j >= i) {
                 *(u16 *)(p + 0x25a) |= 0x1000;
             } else {
-                *(u16 *)(p + 0x25a) &= (u16)~0x1000;
+                *(u16 *)(p + 0x25a) &= ~0x1000;
             }
         }
     }
@@ -1161,11 +1162,14 @@ s32 mobjEntry(const char *name, const char *animName) {
         __assert2(lbl_80323cd0 + 0x6c, 0x62c, lbl_80323cd0 + 0x76, lbl_80323cd0 + 0x7d,
                   name != NULL ? name : lbl_80323cd0 + 0x8d);
     }
-    for (i = 0, p = *(u8 **)((u8 *)lbl_805adf10 + 4); i < n; i++, p += 0x2a8) {
+    p = *(u8 **)((u8 *)lbl_805adf10 + 4);
+    s32 j;
+    for (j = 0; j < n; j++, p += 0x2a8) {
         if (!(*(u32 *)p & 1U)) {
             break;
         }
     }
+    i = j;
     if (i >= n) {
         __assert2(lbl_80323cd0 + 0x6c, 0x632, lbl_80323cd0 + 0x96, lbl_80323cd0 + 0x9c);
     }
@@ -1175,16 +1179,10 @@ s32 mobjEntry(const char *name, const char *animName) {
     memset(p, 0, 0x2a8);
     *(u32 *)p |= 1U;
     strcpy((char *)(p + 8), name);
-    {
-        Vec3 z1 = {0.0f, 0.0f, 0.0f};
-        Vec3 one = {1.0f, 1.0f, 1.0f};
-        Vec3 z2 = {0.0f, 0.0f, 0.0f};
-        Vec3 z3 = {0.0f, 0.0f, 0.0f};
-        *(Vec3 *)(p + 0x18) = z1;
-        *(Vec3 *)(p + 0x24) = one;
-        *(Vec3 *)(p + 0x30) = z2;
-        *(Vec3 *)(p + 0x3c) = z3;
-    }
+    *(Vec3 *)(p + 0x18) = (Vec3){0.0f, 0.0f, 0.0f};
+    *(Vec3 *)(p + 0x24) = (Vec3){1.0f, 1.0f, 1.0f};
+    *(Vec3 *)(p + 0x30) = (Vec3){0.0f, 0.0f, 0.0f};
+    *(Vec3 *)(p + 0x3c) = (Vec3){0.0f, 0.0f, 0.0f};
     *(s32 *)(p + 0x54) = 5;
     *(u8 *)(p + 0x4c) = 0xff;
     *(u8 *)(p + 0x4d) = 0xff;
@@ -1210,10 +1208,10 @@ s32 mobjEntry(const char *name, const char *animName) {
 }
 
 void func_8002e278(void) {
-    u8 *p = *(u8 **)((u8 *)lbl_805adf10 + 4);
-    s32 i = 0;
     s32 outIdx = 0;
-    for (; i < *(s32 *)lbl_805adf10; i++, p += 0x2a8) {
+    u8 *p = (u8 *)lbl_805adf10->entries;
+    s32 i;
+    for (i = 0; i < lbl_805adf10->num; i++, p += 0x2a8) {
         if ((*(u32 *)p & 1U) && (*(u32 *)p & 0x00008000U)) {
             Vec3 minV;
             Vec3 maxV;
@@ -1231,13 +1229,13 @@ void func_8002e278(void) {
                     if (maxV.z < *(f32 *)(q + 0x20)) maxV.z = *(f32 *)(q + 0x20);
                 }
             }
-            ((Vec3 *)*(void **)((u8 *)lbl_805adf10 + 0x10))[outIdx] = minV;
-            ((Vec3 *)*(void **)((u8 *)lbl_805adf10 + 0x10))[outIdx + 1] = maxV;
-            ((Vec3 *)*(void **)((u8 *)lbl_805adf10 + 0x10))[outIdx].x -= 12.5f;
-            ((Vec3 *)*(void **)((u8 *)lbl_805adf10 + 0x10))[outIdx + 1].x += 12.5f;
-            ((Vec3 *)*(void **)((u8 *)lbl_805adf10 + 0x10))[outIdx + 1].y += 25.0f;
-            ((Vec3 *)*(void **)((u8 *)lbl_805adf10 + 0x10))[outIdx].z -= 12.5f;
-            ((Vec3 *)*(void **)((u8 *)lbl_805adf10 + 0x10))[outIdx + 1].z += 12.5f;
+            ((Vec3 *)lbl_805adf10->subEntries)[outIdx] = minV;
+            ((Vec3 *)lbl_805adf10->subEntries)[outIdx + 1] = maxV;
+            ((Vec3 *)lbl_805adf10->subEntries)[outIdx].x -= 12.5f;
+            ((Vec3 *)lbl_805adf10->subEntries)[outIdx + 1].x += 12.5f;
+            ((Vec3 *)lbl_805adf10->subEntries)[outIdx + 1].y += 25.0f;
+            ((Vec3 *)lbl_805adf10->subEntries)[outIdx].z -= 12.5f;
+            ((Vec3 *)lbl_805adf10->subEntries)[outIdx + 1].z += 12.5f;
             outIdx += 2;
         }
     }

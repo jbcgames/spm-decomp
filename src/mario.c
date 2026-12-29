@@ -39,7 +39,8 @@ extern s32 func_80166904(void);
 extern s32 func_80117ae8(void);
 extern void func_80128378(void *mtx, f32 ang);
 extern void animPoseDrawMtx(s32 id, void *mtx, s32 xlu, f32 rotY, f32 scale);
-extern void animPoseSetMaterialEvtColor(s32 id, void *color);
+typedef struct { u8 r, g, b, a; } MarioGXColor;
+extern void animPoseSetMaterialEvtColor(s32 id, MarioGXColor color);
 extern s32 animPoseGetGroupIdx(s32 id, const char *name);
 extern s32 func_8016c694(void);
 extern f32 func_80119000(void);
@@ -491,10 +492,12 @@ void func_80124374(void) {
     }
 }
 
+extern const char lbl_803339a4[];
+
 s32 func_801265a0(void) {
-    MarioWork * mp = &lbl_80510458;
     s32 ret = 0;
-    if (strcmp(mp->poseName, "O_1") == 0 || strcmp(mp->poseName, "O_1R") == 0) {
+    if (strcmp(lbl_80510458.poseName, lbl_803339a4 + 0x8f) == 0 ||
+        strcmp(lbl_80510458.poseName, lbl_803339a4 + 0x93) == 0) {
         ret = 1;
     }
     return ret;
@@ -1432,7 +1435,7 @@ void marioEffectFlagOn(u8 flag) {
                 f32 s;
                 Mtx34 m2, m1;
                 *(s32*)(dst + 0) = 1;
-                if (*(u32*)mp & 0x02000000U) {
+                if (lbl_80510458.flag0 & 0x02000000U) {
                     s = 0.8f;
                 } else {
                     s = 2.0f;
@@ -1468,7 +1471,8 @@ s32 func_8012217c(u8* mp, s32 shapeIdx) {
             }
         }
     } else {
-        if (!(*(u32*)(mp + 8) & 0x00400000U)) {
+        flag8 = *(u32*)(mp + 8);
+        if (!(flag8 & 0x00400000U)) {
             for (p = mp; *(s32*)(p + 0x26c) != -1; p += 4) {
                 if (shapeIdx == *(s32*)(p + 0x26c)) {
                     return 1;
@@ -1482,7 +1486,7 @@ s32 func_8012217c(u8* mp, s32 shapeIdx) {
             }
         }
     }
-    if (!((*(u32*)(mp + 8) & 0x00800000U) && !(*(u32*)(mp + 8) & 0x01000000U))) {
+    if (!((flag8 & 0x00800000U) && !(flag8 & 0x01000000U))) {
         for (p = mp; *(s32*)(p + 0x2bc) != -1; p += 4) {
             if (shapeIdx == *(s32*)(p + 0x2bc)) {
                 return 1;
@@ -1925,7 +1929,7 @@ void func_80128fd4(Vec3 *pos, Mtx34 mtx, u8 alpha) {
     }
     argCol = col;
     idx = (*(u32 *)(((u8 *)&lbl_80510458) + 8) & 0x80000000U) ? 1 : 0;
-    animPoseSetMaterialEvtColor(*(s32 *)(mp + 0x24c + idx * 4), &argCol);
+    animPoseSetMaterialEvtColor(*(s32 *)(mp + 0x24c + idx * 4), *(MarioGXColor *)&argCol);
     idx = (*(u32 *)(((u8 *)&lbl_80510458) + 8) & 0x80000000U) ? 1 : 0;
     animPoseDrawMtx(*(s32 *)(mp + 0x24c + idx * 4), m, 1, 0.0f, 1.0f);
     idx = (*(u32 *)(((u8 *)&lbl_80510458) + 8) & 0x80000000U) ? 1 : 0;
@@ -2098,7 +2102,6 @@ extern u8 *dispGetCurWork(void);
 extern u32 animPoseGetFlagF0(s32 id);
 extern void animPoseSetFlagF0On(s32 id, u32 flag);
 extern void animPoseSetFlagF0Off(s32 id, u32 flag);
-typedef struct { u8 r, g, b, a; } MarioGXColor;
 extern MarioGXColor animPoseGetMaterialEvtColor(s32 id);
 extern s32 lbl_805ae8f4;
 extern u8 lbl_805119c8[];
@@ -2309,15 +2312,13 @@ void func_801289bc(void *mpArg) {
 void func_801291f8(void) {
     u8 *mp = ((u8 *)&lbl_80510458);
     u32 oldFlag;
-    MarioGXColor col;
-    MarioGXColor colCopy;
     Vec3 off, pos;
     Mtx34 m, sMtx;
     u8 *entry;
     s32 i, idx;
 
     oldFlag = animPoseGetFlagF0(((s32 *)(mp + 0x24c))[(*(u32 *)(mp + 8) >> 31) & 1]);
-    col = animPoseGetMaterialEvtColor(((s32 *)(mp + 0x24c))[(*(u32 *)(mp + 8) >> 31) & 1]);
+    MarioGXColor col = animPoseGetMaterialEvtColor(((s32 *)(mp + 0x24c))[(*(u32 *)(mp + 8) >> 31) & 1]);
 
     sincosf(*(f32 *)(mp + 0x170), &off.x, &off.z);
     off.y = 0.0f;
@@ -2366,8 +2367,7 @@ void func_801291f8(void) {
 
     animPoseSetFlagF0Off(((s32 *)(mp + 0x24c))[(*(u32 *)(((u8 *)&lbl_80510458) + 8) >> 31) & 1], 0x2000);
     animPoseSetFlagF0On(((s32 *)(mp + 0x24c))[(*(u32 *)(((u8 *)&lbl_80510458) + 8) >> 31) & 1], oldFlag);
-    colCopy = col;
-    animPoseSetMaterialEvtColor(((s32 *)(mp + 0x24c))[(*(u32 *)(((u8 *)&lbl_80510458) + 8) >> 31) & 1], &colCopy);
+    animPoseSetMaterialEvtColor(((s32 *)(mp + 0x24c))[(*(u32 *)(((u8 *)&lbl_80510458) + 8) >> 31) & 1], col);
 }
 
 
@@ -4201,7 +4201,8 @@ void func_80126034(void) {
             f32 maxSpd = func_80117c78();
             f32 spd = 0.2f;
             f32 diff = mag - *(f32 *)(mp + 0x14f0);
-            if (!(diff < 0.2f)) {
+            if (diff < 0.2f) {
+            } else {
                 spd += 1.3f * (diff / maxSpd);
             }
             spd *= lbl_805ae8e8;
@@ -4547,22 +4548,22 @@ void marioPreDisp(void) {
         }
         if (*(u32 *)&lbl_80510458 & 0x40000000U) {
             switch (*(s8 *)((u8 *)&lbl_80510458 + 0x38)) {
-                case 0: prefix = "Big_mario_"; break;
-                case 3: prefix = "Big_luigi_"; break;
-                case 1: prefix = ""; break;
-                case 2: prefix = ""; break;
+                case 0: prefix = lbl_803339a4 + 0xbb; break;
+                case 3: prefix = lbl_803339a4 + 0xc6; break;
+                case 1: prefix = lbl_803339a4 + 0xd1; break;
+                case 2: prefix = lbl_803339a4 + 0xd1; break;
                 default: prefix = NULL; break;
             }
         } else {
             switch (*(s8 *)((u8 *)&lbl_80510458 + 0x38)) {
-                case 0: prefix = "mario_"; break;
-                case 3: prefix = "luigi_"; break;
-                case 1: prefix = ""; break;
-                case 2: prefix = ""; break;
+                case 0: prefix = lbl_803339a4 + 0xd2; break;
+                case 3: prefix = lbl_803339a4 + 0xd9; break;
+                case 1: prefix = lbl_803339a4 + 0xd1; break;
+                case 2: prefix = lbl_803339a4 + 0xd1; break;
                 default: prefix = NULL; break;
             }
         }
-        sprintf(buf, "%s%s%s", prefix, *(const char **)(mp + 0x1c), isR ? "R" : "");
+        sprintf(buf, lbl_803339a4 + 0xe0, prefix, *(const char **)(mp + 0x1c), isR ? (lbl_803339a4 + 0xe7) : (lbl_803339a4 + 0xd1));
         animPoseSetAnim(*(s32 *)(mp + 0x24c + ((*(u32 *)((u8 *)&lbl_80510458 + 8) >> 31) & 1) * 4), buf, 1);
         if (*(const char **)(mp + 0x20) != NULL) {
             animPoseSetPaperAnim(*(s32 *)(mp + 0x24c), *(const char **)(mp + 0x20), 1);
@@ -5331,7 +5332,7 @@ void marioMain(void) {
                         u8 *m = (u8 *)&lbl_80510458;
                         if (*(s8 *)(m + 0x35) == 0 && *(s8 *)(m + 0x34) == 0 &&
                             *(u16 *)(mp + 0x2c) != 0x21 && *(u16 *)(mp + 0x2c) != 0x20 && *(u16 *)(mp + 0x2c) != 0x1f) {
-                            *(s32 *)(mp + 0x1568) = msgWindow_Entry(msgSearch("hp_pinch"), 0, 0);
+                            *(s32 *)(mp + 0x1568) = msgWindow_Entry(msgSearch(lbl_803339a4 + 0x46), 0, 0);
                             *(u32 *)(mp + 4) |= 0x1000000U;
                             spmarioSystemLevel(2);
                             *(u32 *)mp |= 8U;
@@ -5430,7 +5431,7 @@ void marioMain(void) {
                     ep.z = 3.5f * c + *(f32 *)(m + 0x64);
                     ep.y = *(f32 *)(m + 0x60) + func_801318bc();
                     func_800ceb80(0, ep.x, ep.y, ep.z);
-                    spsndSFXOn_3D("SFX_I_STAR_MODORU1", (Vec3 *)(m + 0x5c));
+                    spsndSFXOn_3D(lbl_803339a4 + 0x4f, (Vec3 *)(m + 0x5c));
                 }
             }
         }
@@ -5519,10 +5520,10 @@ void marioMain(void) {
                 *(u16 *)(mp + 0x1498) |= 0x200U;
                 switch (*(u16 *)(mp + 0x2c)) {
                     case 9:
-                        marioChgPose("J_1B");
+                        marioChgPose(lbl_803339a4 + 0x62);
                         break;
                     case 0xa:
-                        marioChgPose("J_1C");
+                        marioChgPose(lbl_803339a4 + 0x67);
                         break;
                     case 0x4a:
                         func_801763d0();
@@ -5710,7 +5711,7 @@ void marioMain(void) {
         }
 
         if (*(u32 *)mp & 0x80000000U) {
-            const char *name = "mario_sweat";
+            const char *name = lbl_803339a4 + 0x6c;
             if (effNameToPtr(name) == NULL) {
                 if (0.0f == *(f32 *)(mp + 0x1494) || *(f32 *)(mp + 0x1494) > 120.0f) {
                     void *eff = func_8009738c(0, *(f32 *)(mp + 0x5c), *(f32 *)(mp + 0x60), *(f32 *)(mp + 0x64), 1.0f);
@@ -5734,7 +5735,7 @@ void marioMain(void) {
                         if (hitGetAttr(*(void **)(mp + 0x1c4)) & 0x04000000U) {
                             *(u32 *)(mp + 4) |= 0x800U;
                         } else if (hitGetAttr(*(void **)(mp + 0x1c4)) & 0x80000000U) {
-                            if (strcmp(mobjGetModelName(*(void **)(*(u8 **)(mp + 0x1c4) + 0x100)), "e_fire_block") == 0) {
+                            if (strcmp(mobjGetModelName(*(void **)(*(u8 **)(mp + 0x1c4) + 0x100)), lbl_803339a4 + 0x78) == 0) {
                                 *(u32 *)(mp + 4) &= ~0x800U;
                             }
                         }

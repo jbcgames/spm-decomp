@@ -476,7 +476,15 @@ void func_8016e520(u8 *mp) {
             f32 myaw = *(f32 *)(m + 0x180);
             ang = (myaw >= 90.0f && myaw <= 270.0f) ? 30.0f : -30.0f;
         }
-        *(f32 *)(mp + 0x36c) = func_801504e8((yaw >= 90.0f && yaw <= 270.0f) ? (180.0f + ang) : ang);
+        {
+            f32 r;
+            if (yaw >= 90.0f && yaw <= 270.0f) {
+                r = func_801504e8(180.0f + ang);
+            } else {
+                r = func_801504e8(ang);
+            }
+            *(f32 *)(mp + 0x36c) = r;
+        }
 
         *(f32 *)(mp + 0x44) = 0.0f;
         *(f32 *)(mp + 0x50) = 0.0f;
@@ -490,7 +498,15 @@ void func_8016e520(u8 *mp) {
         if (*(s32 *)(mp + 0x1e4) != 0) {
             f32 yaw2 = *(f32 *)(mp + 0x180);
             f32 off2 = (*(u32 *)(marioGetPtr() + 8) & 0x80000000U) ? -30.0f : 0.0f;
-            *(f32 *)(mp + 0x178) = func_80150764((yaw2 >= 90.0f && yaw2 <= 270.0f) ? 180.0f : 0.0f, off2);
+            {
+                f32 r;
+                if (yaw2 >= 90.0f && yaw2 <= 270.0f) {
+                    r = func_80150764(180.0f, off2);
+                } else {
+                    r = func_80150764(0.0f, off2);
+                }
+                *(f32 *)(mp + 0x178) = r;
+            }
 
             yaw = *(f32 *)(mp + 0x180);
             m = marioGetPtr();
@@ -499,7 +515,15 @@ void func_8016e520(u8 *mp) {
                 f32 myaw = *(f32 *)(m + 0x180);
                 ang = (myaw >= 90.0f && myaw <= 270.0f) ? 30.0f : -30.0f;
             }
-            *(f32 *)(mp + 0x36c) = func_801504e8((yaw >= 90.0f && yaw <= 270.0f) ? (180.0f + ang) : ang);
+            {
+                f32 r;
+                if (yaw >= 90.0f && yaw <= 270.0f) {
+                    r = func_801504e8(180.0f + ang);
+                } else {
+                    r = func_801504e8(ang);
+                }
+                *(f32 *)(mp + 0x36c) = r;
+            }
 
             marioChgPose(lbl_803357c0);
             if (type != 0) {
@@ -517,7 +541,7 @@ void func_8016e520(u8 *mp) {
 
         dirAng = (*(f32 *)(mp + 0x36c) >= 90.0f && *(f32 *)(mp + 0x36c) <= 270.0f) ? 180.0f : 0.0f;
         *(f32 *)(mp + 0x180) = dirAng;
-        *(f32 *)(mp + 0x184) = dirAng;
+        *(f32 *)(mp + 0x184) = (f32)dirAng;
         {
             f64 dAng = func_8015051c(*(f32 *)(mp + 0x36c));
             *(f32 *)(mp + 0x174) = (f32)dAng;
@@ -556,8 +580,12 @@ void func_8016e520(u8 *mp) {
             func_801d1094();
             *(s32 *)(mp + 0x3c) = 1;
             *(s32 *)(mp + 0x1e0) = *(s32 *)(mp + 0x1e4);
-            for (i = 0; i < *(s32 *)(mp + 0xb80); i++) {
-                *(s32 *)(mp + 0xafc + i * 4) = *(s32 *)(mp + 0xb3c + i * 4);
+            {
+                u8 *p = mp;
+                for (i = 0; i < *(s32 *)(mp + 0xb80); i++) {
+                    *(s32 *)(p + 0xafc) = *(s32 *)(p + 0xb3c);
+                    p += 4;
+                }
             }
             *(s32 *)(mp + 0xb7c) = *(s32 *)(mp + 0xb80);
             *(s32 *)(mp + 0x1e8) = *(s32 *)(mp + 0x1ec);
@@ -597,9 +625,9 @@ void func_8016e520(u8 *mp) {
                 f32 s, c;
                 VecLocal tmp, pos;
                 if (*(u32 *)mp & 0x02000000U) {
-                    ox *= 0.4f;
-                    oy *= 0.4f;
-                    oz *= 0.4f;
+                    ox = 0.4f * ox;
+                    oy = 0.4f * oy;
+                    oz = 0.4f * oz;
                 }
                 sincosf(rad, &s, &c);
                 PSVECScale(mp + 0x1364, &tmp, ox * s);
@@ -615,7 +643,8 @@ void func_8016e520(u8 *mp) {
         }
 
         *(f32 *)(mp + 0x44) += 1.0f;
-        if (*(f32 *)(mp + 0x44) >= 20.0f) {
+        if (*(f32 *)(mp + 0x44) <= 20.0f) {
+        } else {
             *(u32 *)mp &= ~0x180U;
             marioChgMot(0);
             *(u16 *)fairy &= ~0x10U;
@@ -1007,7 +1036,11 @@ void func_801707d8(void * mpArg) {
         if (*(f32 *)(m + 0x184) >= 90.0f && *(f32 *)(m + 0x184) <= 270.0f) {
             rev = 1;
         }
-        *(f32 *)(m + 0x178) = *(f32 *)(m + 0x174) = func_8015051c(rev ? 180.0f : 0.0f);
+        {
+            f64 d = func_8015051c(rev ? 180.0f : 0.0f);
+            *(f32 *)(m + 0x174) = d;
+            *(f32 *)(m + 0x178) = (f32)d;
+        }
         m = (u8 *)marioGetPtr();
         *(s32 *)(m + 0x350) = -1;
         *(s32 *)(m + 0x354) = -1;
@@ -1072,19 +1105,21 @@ void func_801707d8(void * mpArg) {
             }
             {
                 f32 h;
-                VecLocal z = { 0.0f, 0.0f, 0.0f };
-                if (*(u8 *)(mp + 0x38) == 2) {
+                if ((s32)*(u8 *)(mp + 0x38) == 2) {
                     h = (22.0f * marioGetScale()) * 0.5f;
                 } else {
                     h = (14.0f * marioGetScale()) * 0.5f;
                 }
-                PSVECScale((VecLocal *)(mp + 0x1370), (VecLocal *)&tmpVec, *(f32 *)(mp + 0xc0) * h);
+                PSVECScale((VecLocal *)(mp + 0x1370), (VecLocal *)&tmpVec, h * *(f32 *)(mp + 0xc0));
                 *(f32 *)(mp + 0xa4) = tmpVec.x;
                 *(f32 *)(mp + 0xa8) = tmpVec.y;
                 *(f32 *)(mp + 0xac) = tmpVec.z;
-                *(f32 *)(mp + 0x98) = z.x;
-                *(f32 *)(mp + 0x9c) = z.y;
-                *(f32 *)(mp + 0xa0) = z.z;
+                {
+                    VecLocal z = { 0.0f, 0.0f, 0.0f };
+                    *(f32 *)(mp + 0x98) = z.x;
+                    *(f32 *)(mp + 0x9c) = z.y;
+                    *(f32 *)(mp + 0xa0) = z.z;
+                }
                 *(f32 *)(mp + 0x368) = 0.0f;
             }
             mfo_play_sfx_07d8();
@@ -1230,10 +1265,12 @@ void func_801707d8(void * mpArg) {
                     }
                     spsndSFXOn_3D(sfx, (VecLocal *)(mp + 0x5c));
                     m = (u8 *)marioGetPtr();
-                    if (*(u32 *)m & 0x02000000U) {
-                        ev = evtEntryType(lbl_80428238, 0, 0, 0);
-                    } else {
-                        ev = evtEntryType(lbl_804281d0, 0, 0, 0);
+                    {
+                        void * scr = lbl_804281d0;
+                        if (*(u32 *)m & 0x02000000U) {
+                            scr = lbl_80428238;
+                        }
+                        ev = evtEntryType(scr, 0, 0, 0);
                     }
                     *(s32 *)((u8 *)ev + 0x98) = 5;
                     func_801d1064();
@@ -1272,12 +1309,12 @@ void func_801707d8(void * mpArg) {
             break;
         case 40: {
             f32 h;
-            if (*(u8 *)(mp + 0x38) == 2) {
+            if ((s32)*(u8 *)(mp + 0x38) == 2) {
                 h = (22.0f * marioGetScale()) * 0.5f;
             } else {
                 h = (14.0f * marioGetScale()) * 0.5f;
             }
-            PSVECScale((VecLocal *)(mp + 0x1370), (VecLocal *)&tmpVec, *(f32 *)(mp + 0xc0) * h);
+            PSVECScale((VecLocal *)(mp + 0x1370), (VecLocal *)&tmpVec, h * *(f32 *)(mp + 0xc0));
             PSVECAdd((VecLocal *)(mp + 0xa4), (VecLocal *)&tmpVec, (VecLocal *)(mp + 0xa4));
             switch (*(s8 *)(mp + 0x38)) {
                 case 0: PSVECScale((VecLocal *)(mp + 0x1370), (VecLocal *)(mp + 0x98), 6.0f); break;
@@ -1314,12 +1351,14 @@ void func_801707d8(void * mpArg) {
 
     if (*(s32 *)(mp + 0x3c) > 10) {
         f32 sc;
-        if (*(u8 *)(mp + 0x38) == 1) {
-            *(f32 *)(mp + 0xb4) = *(f32 *)(mp + 0x368);
-        } else if (*(s32 *)(mp + 0x1360) == 1 || *(s32 *)(mp + 0x1360) == 2) {
-            *(f32 *)(mp + 0xb8) = -*(f32 *)(mp + 0x368);
+        if ((s32)*(u8 *)(mp + 0x38) != 1) {
+            if (*(s32 *)(mp + 0x1360) == 1 || *(s32 *)(mp + 0x1360) == 2) {
+                *(f32 *)(mp + 0xb8) = -*(f32 *)(mp + 0x368);
+            } else {
+                *(f32 *)(mp + 0xb8) = *(f32 *)(mp + 0x368);
+            }
         } else {
-            *(f32 *)(mp + 0xb8) = *(f32 *)(mp + 0x368);
+            *(f32 *)(mp + 0xb4) = *(f32 *)(mp + 0x368);
         }
         sc = 12.0f;
         if (*(u32 *)mp & 0x02000000U) {

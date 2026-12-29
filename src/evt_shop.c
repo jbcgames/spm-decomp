@@ -583,25 +583,26 @@ s32 func_8010e020(u8 * evt, s32 isFirstCall) {
 
 s32 evt_shop_get_fortune_message(u8 * evt, s32 isFirstCall) {
     u8 * pouch = pouchGetPtr();
+    const char * enddata = lbl_80332a30 + 0x55;
     s32 * args = *(s32 **)(evt + 0x14);
     s32 idx = 0;
     (void)isFirstCall;
     while (1) {
         const char * msg;
         s32 i;
-        sprintf(lbl_8050fcd0, "fortune_teller_%03d", idx++);
+        sprintf(lbl_8050fcd0, lbl_80332a30 + 0x5d, idx++);
         msg = msgSearch(lbl_8050fcd0);
-        if (strstr(msg, "enddata") != NULL) {
+        if (strstr(msg, enddata) != NULL) {
             break;
         }
         for (i = 0; i < 0x1aa; i++) {
             char tag[0x28];
-            sprintf(tag, "<!%s>", lbl_804065e8[i]);
+            sprintf(tag, lbl_80332a30 + 0x71, lbl_804065e8[i]);
             if (strstr(msg, tag) != NULL) {
                 break;
             }
         }
-        if (i >= evtGetValue(evt, -170000000 + 0x180)) {
+        if (i >= evtGetValue(evt, -170000000)) {
             break;
         }
     }
@@ -1593,11 +1594,19 @@ s32 evt_shop_build_flimm_pit_item_tables(u8 *evt, s32 isFirstCall) {
         u8 *it;
         lbl_8050fdd4[n++] = item;
         it = (u8 *)itemDataTable + item * 0x2c;
-        *priceBackup++ = *(u16 *)(it + 0x18);
+        u16 orig = *(u16 *)(it + 0x18);
+        *priceBackup++ = orig;
         if (ptr[1] != -1) {
             *(u16 *)(it + 0x18) = (u16)ptr[1];
-        } else if (floor > 100 && evtGetValue(evt, -0x0a21fe68) >= 1) {
-            s32 price = *(u16 *)(it + 0x18) * 2;
+        } else {
+            s32 price = orig;
+            if (floor > 100) {
+                if (evtGetValue(evt, -0x0a21fe68) >= 1) {
+                    price = *(u16 *)(it + 0x18) * 2;
+                } else {
+                    price = *(u16 *)(it + 0x18);
+                }
+            }
             if (price > 999) {
                 price = 999;
             }
@@ -1631,8 +1640,8 @@ s32 func_80110ac4(u8 *evt, s32 isFirstCall) {
     count = 0;
     while (ptr[0] != -1) {
         s32 *p2 = (s32 *)(work + 0x114);
-        s32 item = *(volatile s32 *)ptr;
         s32 j;
+        s32 item = *(volatile s32 *)ptr;
         for (j = 0; j < count; j++, p2++) {
             if (item == *p2) {
                 break;
@@ -1790,16 +1799,17 @@ s32 evt_shop_build_flimm_flipside_item_tables(u8 *evt, s32 isFirstCall) {
     (void)isFirstCall;
     s32 *tbl = (s32 *)evtGetValue(evt, *(s32 *)(*(u8 **)(evt + 0x14)));
     u16 *saved = lbl_8050fd50;
-    s32 count = 0;
     s32 n = 0;
+    s32 count = 0;
     while (tbl[0] != -1) {
-        s32 item = tbl[0];
-        u8 *entry = itemDataTable + item * 0x2c;
-        u16 price = *(u16 *)(entry + 0x18);
+        s32 item = *(volatile s32 *)tbl;
+        u8 *entry;
+        u16 price;
         s32 j;
-        lbl_8050fdd4[count] = item;
+        lbl_8050fdd4[count++] = item;
+        entry = itemDataTable + item * 0x2c;
+        price = *(u16 *)(entry + 0x18);
         *saved++ = price;
-        count++;
         for (j = 0; j < count - 1; j++) {
             if (item == lbl_8050fdd4[j]) {
                 break;
@@ -1822,10 +1832,10 @@ s32 evt_shop_build_flimm_flipside_item_tables(u8 *evt, s32 isFirstCall) {
 }
 
 s32 func_8010e700(u8 *evt, s32 isFirstCall) {
-    (void)isFirstCall;
     s32 *tbl = (s32 *)evtGetValue(evt, *(s32 *)(*(u8 **)(evt + 0x14)));
     u16 *saved = lbl_8050fd50;
     s32 n = 0;
+    (void)isFirstCall;
     while (tbl[0] != -1) {
         s32 item = *(volatile s32 *)tbl;
         if (tbl[1] != -1) {

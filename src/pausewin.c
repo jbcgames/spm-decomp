@@ -2,7 +2,6 @@
 
 #ifdef __cplusplus
 extern "C" {
-extern const char lbl_80336ab8[];
 extern const char lbl_80336f8c[];
 #endif
 
@@ -333,7 +332,7 @@ void pluswinCloseFromSubmenu(s32 skipIdx) {
     func_8023d0dc(0, 250);
     func_8023d0dc(1, 250);
     func_8023b77c(250);
-    spsndSFXOn(lbl_80336ab8 + 0x96);
+    spsndSFXOn(lbl_80336f8c + 0x96);
     spsndClearFlag(0x80);
     __memFree(1, *(void **)(lbl_805ae0f0 + 0x18c));
 }
@@ -923,10 +922,11 @@ void pluswinBgDisp(u8 *entry) {
         *(u8 *)(w + 0x19d) = cTop.g;
         *(u8 *)(w + 0x19e) = cTop.b;
         *(u8 *)(w + 0x19f) = (u8)alpha;
-        *(u8 *)(lbl_805ae0f0 + 0x1a0) = cBot.r;
-        *(u8 *)(lbl_805ae0f0 + 0x1a1) = cBot.g;
-        *(u8 *)(lbl_805ae0f0 + 0x1a2) = cBot.b;
-        *(u8 *)(lbl_805ae0f0 + 0x1a3) = (u8)alpha;
+        w = lbl_805ae0f0;
+        *(u8 *)(w + 0x1a0) = cBot.r;
+        *(u8 *)(w + 0x1a1) = cBot.g;
+        *(u8 *)(w + 0x1a2) = cBot.b;
+        *(u8 *)(w + 0x1a3) = (u8)alpha;
     }
     gxsubInit_Colour();
     gxsubDrawQuadGradient(*(f32 *)(entry + 4), *(f32 *)(entry + 8), *(f32 *)(entry + 0xc), *(f32 *)(entry + 0x10), cTop, cBot);
@@ -1009,7 +1009,7 @@ void func_80191128(u8 *entry) {
         msg = msgSearch(*(const char **)((u8 *)itemDataTable + itemId * 0x2c + 0x10));
         w = (f32)FontGetMessageWidth(msg);
     } else {
-        msg = msgSearch((lbl_80336ab8 + 0x221));
+        msg = msgSearch((lbl_80336f8c + 0x221));
         w = (f32)FontGetMessageWidth(msg);
     }
     maxW = *(f32 *)(entry + 0xc) - 20.0f;
@@ -1046,7 +1046,7 @@ void func_80193498(u8 *entry) {
         msg = msgSearch(*(const char **)((u8 *)itemDataTable + itemId * 0x2c + 0x10));
         w = (f32)FontGetMessageWidth(msg);
     } else {
-        msg = msgSearch(lbl_80336ab8 + 0x221);
+        msg = msgSearch(lbl_80336f8c + 0x221);
         w = (f32)FontGetMessageWidth(msg);
     }
     maxW = *(f32 *)(entry + 0xc) - 20.0f;
@@ -2163,8 +2163,8 @@ void pluswinCardsWinOpen(void);
 
 s32 pausewinEntry(f32 x, f32 y, f32 w, f32 h, s32 type, s32 texId, s32 prio, void *initCb, void *mainCb, void *dispCb, void *delCb, void *userWork) {
     u8 *wp = lbl_805ae930;
-    u8 *entry = *(u8 **)(wp + 4);
     s32 i;
+    u8 *entry = *(u8 **)(wp + 4);
     s32 count;
     s32 j;
     u8 texObj[0x20];
@@ -2174,7 +2174,7 @@ s32 pausewinEntry(f32 x, f32 y, f32 w, f32 h, s32 type, s32 texId, s32 prio, voi
             break;
         }
     }
-    if (i >= *(s32 *)wp) {
+    if (i >= *(s32 *)lbl_805ae930) {
         __assert2(lbl_80336f8c, 0x2ca, lbl_80336f8c + 0xb, lbl_80336f8c + 0x17);
     }
 
@@ -2200,8 +2200,8 @@ s32 pausewinEntry(f32 x, f32 y, f32 w, f32 h, s32 type, s32 texId, s32 prio, voi
     *(f32 *)(entry + 8) = y;
     *(f32 *)(entry + 0xc) = w;
     *(f32 *)(entry + 0x10) = h;
-    *(f32 *)(entry + 0x24) = x;
-    *(f32 *)(entry + 0x28) = y;
+    *(f32 *)(entry + 0x24) = (f32)(f64)x;
+    *(f32 *)(entry + 0x28) = (f32)(f64)y;
     *(f32 *)(entry + 0x2c) = 0.0f;
     {
         PwGXColor white = {0xff, 0xff, 0xff, 0xff};
@@ -2254,11 +2254,11 @@ s32 pausewinEntry(f32 x, f32 y, f32 w, f32 h, s32 type, s32 texId, s32 prio, voi
         for (k = j + 1; k < count; k++) {
             s32 *order = *(s32 **)(lbl_805ae930 + 0x18);
             u8 *entries = *(u8 **)(lbl_805ae930 + 4);
-            s32 a = order[j];
-            s32 b = order[k];
-            if (*(s32 *)(entries + a * 0x78 + 0x48) > *(s32 *)(entries + b * 0x78 + 0x48)) {
-                order[j] = b;
-                (*(s32 **)(lbl_805ae930 + 0x18))[k] = a;
+            s32 a = order[k];
+            s32 b = order[j];
+            if (*(s32 *)(entries + b * 0x78 + 0x48) > *(s32 *)(entries + a * 0x78 + 0x48)) {
+                order[j] = a;
+                (*(s32 **)(lbl_805ae930 + 0x18))[k] = b;
             }
         }
     }
@@ -2538,16 +2538,16 @@ void pluswinKeyItemDisp(u8 *entry) {
     s32 count = pouchCountKeyItems();
     s32 pages = (count + 7) / 8;
     s32 curPage = *(s32 *)(lbl_805ae0f0 + 0x164) / 8;
+    u32 sx, sy, sw, sh;
     PwColor colWhite = {0xff, 0xff, 0xff, 0};
     PwColor colGray = {0x80, 0x80, 0x80, 0};
-    u32 sx, sy, sw, sh;
     s32 i;
     f32 mtx[3][4];
     f32 rotMtx[3][4];
     f32 scaleMtx[3][4];
 
     colWhite.a = (u8)*(s32 *)(entry + 0x34);
-    colGray.a = (u8)*(s32 *)(entry + 0x34);
+    colGray.a = colWhite.a;
 
     GXGetScissor(&sx, &sy, &sw, &sh);
     func_80193888(
@@ -2558,15 +2558,15 @@ void pluswinKeyItemDisp(u8 *entry) {
     );
 
     for (i = 0; i < count; i++) {
-        u16 itemId = *(u16 *)((u8 *)pouchGetPtr() + 0x20 + i * 2);
+        s32 itemId = *(u16 *)((u8 *)pouchGetPtr() + 0x20 + i * 2);
         u8 *item = (u8 *)itemDataTable + itemId * 0x2c;
         const char *name = msgSearch(*(const char **)(item + 0x10));
         f32 x = 30.0f + *(f32 *)(entry + 4);
         f32 y = *(f32 *)(lbl_805ae0f0 + 0x16c) + (*(f32 *)(entry + 8) - 6.0f - (f32)i * 33.0f);
-        if (y - 32.0f > *(f32 *)(entry + 8)) {
+        if (*(f32 *)(entry + 8) < y - 32.0f) {
             continue;
         }
-        if (y + 32.0f < *(f32 *)(entry + 8) - *(f32 *)(entry + 0x10)) {
+        if (*(f32 *)(entry + 8) - *(f32 *)(entry + 0x10) > y + 32.0f) {
             continue;
         }
 
@@ -2597,9 +2597,8 @@ void pluswinKeyItemDisp(u8 *entry) {
         PSMTXConcat(mtx, scaleMtx, mtx);
 
         if (itemId == 0x32 && (*(u8 *)(lbl_805ae930 + 0x39) == 0 || *(u8 *)(lbl_805ae930 + 0x3a) == 0)) {
-            PwGXColor c = *(PwGXColor *)&colGray;
             FontDrawStart_alpha((u8)*(s32 *)(entry + 0x34));
-            FontDrawColor(c);
+            FontDrawColor(*(PwGXColor *)&colGray);
         } else {
             FontDrawStart_alpha((u8)*(s32 *)(entry + 0x34));
         }
@@ -3858,10 +3857,9 @@ void func_8018ea4c(s32 camId, void *user) {
     f32 projMtx[4][4];
     f32 viewMtx[3][4];
     f32 transMtx[3][4];
-    f32 rotMtx[3][4];
     f32 scaleMtx[3][4];
+    f32 rotMtx[3][4];
     PwVec3 minV, maxV;
-    PwVec3 target;
     f32 w, h, cx, cy, z;
     f32 tx, ty, scl, rotY;
     s32 itemId, idx;
@@ -3901,12 +3899,10 @@ void func_8018ea4c(s32 camId, void *user) {
     {
         PwVec3 up = { 0.0f, 1.0f, 0.0f };
         PwVec3 camPos;
-        target.x = 0.0f;
-        target.y = 0.0f;
-        target.z = 0.0f;
+        PwVec3 target = { 0.0f, 0.0f, 0.0f };
+        camPos.x = cx;
         target.x = cx;
         target.y = cy;
-        camPos.x = cx;
         camPos.y = cy;
         camPos.z = z;
         C_MTXLookAt(viewMtx, &camPos, &up, &target);
@@ -3917,7 +3913,7 @@ void func_8018ea4c(s32 camId, void *user) {
         itemId = 0x183;
     }
     idx = itemId - 0x11a;
-    if (idx < 0 || idx >= 0x200) {
+    if (!((idx >= 0 && idx < 0x200) ? 1 : 0)) {
         __assert2(lbl_80336f8c, 0x124b, lbl_80336f8c + 0x272, lbl_80336f8c + 0x293);
     }
     {

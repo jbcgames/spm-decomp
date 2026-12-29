@@ -208,31 +208,31 @@ void msgWindow_ForceClose(const char *name) {
 }
 
 const char *msgSearchNoFallback(const char *key) {
-    s32 i;
-    u8 *slot = lbl_805adf18;
-    for (i = 0; i < 9; i++, slot += 0x10) {
-        u8 **smart = *(u8 ***)(slot + 0xc);
-        if (smart != NULL) {
-            u8 *tbl = *smart;
-            s32 lo = 0;
-            s32 hi = *(s32 *)(slot + 8);
+    u8 *entry = lbl_805adf18;
+    u32 *tbl;
+    void **sh;
+    s32 i, hi, lo, mid;
+    s32 cmp;
+
+    for (i = 0; i < 9; i++, entry += 0x10) {
+        sh = *(void ***)(entry + 0xc);
+        if (sh != NULL) {
+            tbl = (u32 *)(*sh);
+            lo = 0;
+            hi = *(s32 *)(entry + 8);
             while (hi >= lo) {
-                s32 mid = (lo + hi) / 2;
-                if (mid >= *(s32 *)(slot + 8)) {
+                mid = (lo + hi) / 2;
+                if (mid >= *(s32 *)(entry + 8)) {
                     break;
                 }
-                {
-                    s32 idx = mid * 8;
-                    s32 cmp = strcmp(key, (const char *)(*(u8 **)(slot + 4) + *(u32 *)(tbl + idx)));
-                    if (cmp == 0) {
-                        return (const char *)(*(u8 **)(slot + 4) + *(u32 *)(tbl + idx + 4));
-                    }
-                    if (cmp < 0) {
-                        hi = mid - 1;
-                    }
-                    if (cmp >= 0) {
-                        lo = mid + 1;
-                    }
+                cmp = strcmp(key, *(const char **)(entry + 4) + tbl[mid * 2]);
+                if (cmp == 0) {
+                    return *(const char **)(entry + 4) + tbl[mid * 2 + 1];
+                }
+                if (cmp < 0) {
+                    hi = mid - 1;
+                } else {
+                    lo = mid + 1;
                 }
             }
         }
@@ -586,7 +586,6 @@ void msgdrvMain(void) {
         char *p = *(char **)(wp + 4);
         u32 off = 0;
         s32 i = 0;
-        void **sh;
         char *p2;
         u32 *tbl;
 
@@ -598,18 +597,16 @@ void msgdrvMain(void) {
             __assert2(lbl_803241f0 + 0x14, 0x1c2, lbl_803241f0 + 0x1d, lbl_803241f0 + 0x2e);
         }
         *(s32 *)(wp + 8) = i / 2;
-        sh = smartAlloc((u32)((i / 2) << 3), 0);
-        *(void ***)(wp + 0xc) = sh;
+        *(void ***)(wp + 0xc) = smartAlloc((u32)(*(s32 *)(wp + 8) * 8), 0);
         p2 = *(char **)(wp + 4);
-        tbl = (u32 *)(*sh);
-        for (i = 0; i < *(s32 *)(wp + 8); i++) {
+        tbl = (u32 *)(**(void ***)(wp + 0xc));
+        for (i = 0; i < *(s32 *)(wp + 8); i++, tbl += 2) {
             tbl[0] = off;
             off += strlen(p2) + 1;
             p2 += strlen(p2) + 1;
             tbl[1] = off;
             off += strlen(p2) + 1;
             p2 += strlen(p2) + 1;
-            tbl += 2;
         }
         lbl_805ae788 = *(u8 **)(wp + 4);
         qsort(**(void ***)(wp + 0xc), (u32)(*(s32 *)(wp + 8)), 8, (s32 (*)(const void *, const void *))msg_compare);
@@ -674,17 +671,20 @@ void msgSetTalkPose(void *work) {
 
 const char *msgSearch(const char *key);
 const char *msgSearch(const char *key) {
-    s32 i;
     u8 *entry = lbl_805adf18;
+    u32 *tbl;
+    void **sh;
+    s32 i, hi, lo, mid;
+    s32 cmp;
+
     for (i = 0; i < 9; i++, entry += 0x10) {
-        void **sh = *(void ***)(entry + 0xc);
+        sh = *(void ***)(entry + 0xc);
         if (sh != NULL) {
-            u32 *tbl = (u32 *)(*sh);
-            s32 lo = 0;
-            s32 hi = *(s32 *)(entry + 8);
+            tbl = (u32 *)(*sh);
+            lo = 0;
+            hi = *(s32 *)(entry + 8);
             while (hi >= lo) {
-                s32 mid = (lo + hi) / 2;
-                s32 cmp;
+                mid = (lo + hi) / 2;
                 if (mid >= *(s32 *)(entry + 8)) {
                     break;
                 }

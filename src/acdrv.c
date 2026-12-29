@@ -548,7 +548,8 @@ void acMain(void) {
             }
         }
         if (active != 0) {
-            s32 a = (s32)p[0x23] + 0x10;
+            s32 a = (s32)p[0x23];
+            a += 0x10;
             if (a > 0xff) {
                 a = 0xff;
             }

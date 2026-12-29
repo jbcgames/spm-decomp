@@ -1606,7 +1606,7 @@ void animPoseDrawShape(s32 id, s32 shapeIdx) {
     *(u32 *)(lbl_805adf58 + 0xdc) = 0;
 
     if (*(s32 *)(pose + 0x44) == -1) {
-        s32 idx = (s32)((AnimPoseStub *)pose - *(AnimPoseStub **)(lbl_805adf58 + 0x10));
+        s32 idx = (s32)((u32)(pose - *(u8 **)(lbl_805adf58 + 0x10)) / 0x188U);
         if (*(u32 *)(pose + 4) & 2U) {
             u8 *data = **(u8 ***)(*(u8 **)(*(u8 **)lbl_805adf58 + *(s32 *)(pose + 0x10) * 0x10 + 8) + 0xa4);
             s32 n1 = *(s32 *)(data + 0xf0);

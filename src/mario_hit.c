@@ -827,16 +827,17 @@ void func_80131520(void) {
 
 s32 func_80132c98(u8* a, u8* b) {
     u8* mp = (u8*)marioGetPtr();
-    if ((*(u32*)(b + 4) & *(u32*)(a + 4)) & 0x60000000U) {
+    u32 b4 = *(u32*)(b + 4);
+    if ((b4 & *(u32*)(a + 4)) & 0x60000000U) {
         return 0;
     }
-    if (*(u32*)(b + 4) & 0x200U) {
+    if (b4 & 0x200U) {
         return 0;
     }
-    if (*(u32*)(b + 4) & 0x00080000U) {
+    if (b4 & 0x00080000U) {
         return 0;
     }
-    if (*(u32*)(b + 4) & 0x80000000U) {
+    if (b4 & 0x80000000U) {
         u8* obj = *(u8**)(b + 0x100);
         if (*(u32*)(obj + 4) & 0x200U) {
             return 0;
@@ -850,8 +851,8 @@ s32 func_80132c98(u8* a, u8* b) {
     }
     {
         s32 ret = 0;
-        if ((*(u32*)(b + 4) & 0x9fffffffU) & *(u32*)(a + 4)) {
-            if (*(u32*)(b + 4) & *(u32*)(a + 8)) {
+        if ((b4 & 0x9fffffffU) & *(u32*)(a + 4)) {
+            if (b4 & *(u32*)(a + 8)) {
                 ret = 1;
             }
         }
@@ -2518,14 +2519,15 @@ void * func_8013dc60(Vec3 * pos, f32 * outY, Vec3 * outDistPtr, s32 flag, s32 fi
     f32 hw = 0.375f * w;
     u8 * cam = (u8 *)camGetPtr(*(s32 *)(mp + 0x120));
     f32 s, c;
-    Vec3 dir, vTmp, vBase;
+    Vec3 dir, vBase, vTmp;
     MarioHitCheckMulti hc[10];
     s32 cnt;
     s32 i, j;
     void * bestHit;
-    f32 * outDist = (f32 *)outDistPtr;
+    f32 * outDist;
+    MarioHitCheckMulti * p;
 
-    sincosf(reviseAngle(180.0f + (f32)(s32)(*(f32 *)(cam + 0x180) + 0.5f)), &s, &c);
+    sincosf(reviseAngle((f32)(s32)(0.5f + *(f32 *)(cam + 0x180)) + 180.0f), &s, &c);
     {
         Vec3 z = {0.0f, 0.0f, 0.0f};
         z.x = s;
@@ -2544,7 +2546,7 @@ void * func_8013dc60(Vec3 * pos, f32 * outY, Vec3 * outDistPtr, s32 flag, s32 fi
         for (i = 0; i < 3; i++) {
             switch (i) {
             case 0:
-                hc[i].pos = vBase;
+                hc[0].pos = vBase;
                 break;
             case 1:
                 PSVECScale(mp + 0x1364, &vTmp, hw);
@@ -2563,7 +2565,7 @@ void * func_8013dc60(Vec3 * pos, f32 * outY, Vec3 * outDistPtr, s32 flag, s32 fi
     } else {
         cnt = 9;
         {
-            MarioHitCheckMulti * p = hc;
+            p = hc;
             for (i = 0; i < 3; i++) {
             switch (i) {
             case 0:
@@ -2610,6 +2612,7 @@ void * func_8013dc60(Vec3 * pos, f32 * outY, Vec3 * outDistPtr, s32 flag, s32 fi
         func_800710b4(hc, cnt, (s32 (*)(u8 *, u8 *))func_8013cf9c, h);
     }
 
+    outDist = (f32 *)outDistPtr;
     *outDist = 10000.0f;
     *outY = -10000.0f;
     bestHit = NULL;
@@ -4308,8 +4311,8 @@ void *func_80135708(void *outPosPtr, void *outUnkPtr, void *outAngPtr, f32 f1, f
     }
 
     {
-        f32 dist1 = __fabsf(f1) + 0.01f;
-        f32 dist2 = 5.0f + __fabsf(f2);
+        f32 dist1 = 0.01f + __fabsf(f1);
+        f32 dist2 = __fabsf(f2) + 5.0f;
         u8 flag;
         f32 radius = func_801341cc(mp, &flag);
         HitCheck72 checks[24];
@@ -4329,8 +4332,11 @@ void *func_80135708(void *outPosPtr, void *outUnkPtr, void *outAngPtr, f32 f1, f
         }
 
         *(s32 *)(mp + 0x570) = *(s32 *)(mp + 0x44c);
-        for (i = 0; i < *(s32 *)(mp + 0x44c); i++) {
-            *(Vec3 *)(mp + 0x574 + i * 0xc) = checks[i].start;
+        {
+            u8 *pDst = mp;
+            for (i = 0; i < *(s32 *)(mp + 0x44c); i++, pDst += 0xc) {
+                *(Vec3 *)(pDst + 0x574) = checks[i].start;
+            }
         }
 
         PSVECAdd((Vec3 *)(mp + 0x5c), (Vec3 *)(mp + 0x68), &posAdd);
@@ -4350,13 +4356,16 @@ void *func_80135708(void *outPosPtr, void *outUnkPtr, void *outAngPtr, f32 f1, f
         setSlope = 0;
         minDist = 10000.0f;
 
-        for (i = 0; i < *(s32 *)(mp + 0x44c); i++) {
-            if ((*(u32 *)(mp + 4) & 0x4000U) && checks[i].unk_0x44 != 0 &&
-                (hitGetAttr((void *)checks[i].unk_0x44) & 0x10U)) {
-                checks[i].unk_0x44 = 0;
-            }
-            *(u32 *)(mp + 0x3ec + i * 4) = checks[i].unk_0x44;
-            *(Vec3 *)(mp + 0x450 + i * 0xc) = checks[i].start;
+        {
+            u8 *pHit = mp;
+            u8 *pPos = mp;
+            for (i = 0; i < *(s32 *)(mp + 0x44c); i++, pHit += 4, pPos += 0xc) {
+                if ((*(u32 *)(mp + 4) & 0x4000U) && checks[i].unk_0x44 != 0 &&
+                    (hitGetAttr((void *)checks[i].unk_0x44) & 0x10U)) {
+                    checks[i].unk_0x44 = 0;
+                }
+                *(u32 *)(pHit + 0x3ec) = checks[i].unk_0x44;
+                *(Vec3 *)(pPos + 0x450) = checks[i].start;
             if (checks[i].unk_0x44 != 0) {
                 Vec3 hitGrav;
                 if (i == 0) {
@@ -4380,6 +4389,7 @@ void *func_80135708(void *outPosPtr, void *outUnkPtr, void *outAngPtr, f32 f1, f
                     }
                 }
             }
+        }
         }
         return ret;
     }
@@ -4873,7 +4883,7 @@ s32 func_8013e68c(void * entryArg) {
     u8 * mp = (u8 *)marioGetPtr();
     u8 * head = entry;
     f32 spdScale = marioGameGetSpeedScale();
-    f32 f30 = spdScale * func_801450f8();
+    f32 f30 = func_801450f8() * spdScale;
     f32 f31 = 11.0f * marioGameGetSpeedScale();
     Vec3 dir;
     u32 mask;
@@ -4916,17 +4926,12 @@ s32 func_8013e68c(void * entryArg) {
         Vec3 hitPos;
         if (hit != 0) {
             hitPos = hc[i].hitPos;
-            if (hitPos.y < *(f32 *)(entry + 0x18)) {
-                f32 dy = __fabsf(hitPos.y - *(f32 *)(entry + 0x18));
-                if (dy <= 2.0f) {
-                    res = hit;
-                } else if (dy <= __fabsf(ys[i])) {
+            if (hitPos.y < *(f32 *)(entry + 0x18) && __fabsf(hitPos.y - *(f32 *)(entry + 0x18)) >= 2.0f) {
+                if (__fabsf(hitPos.y - *(f32 *)(entry + 0x18)) <= __fabsf(ys[i])) {
                     res = hit;
                 }
-            } else {
-                if (__fabsf(hitPos.y - *(f32 *)(entry + 0x18)) <= f31) {
-                    res = hit;
-                }
+            } else if (__fabsf(hitPos.y - *(f32 *)(entry + 0x18)) <= f31) {
+                res = hit;
             }
         }
         *(void **)(entry + 0x50) = res;
@@ -5099,7 +5104,7 @@ void * func_801412f8(Vec3 * pos, f32 width, f32 height, f32 extraDist, s32 is3d,
     u32 mask = (is3d == 1) ? 0x40000000U : 0x20000000U;
     Vec3 tmp, center, gPos;
     MarioHitCheckMulti hc[8];
-    s32 i;
+    s32 i, j;
     f32 bestDist, bestY;
     void * bestHit;
 
@@ -5138,13 +5143,13 @@ void * func_801412f8(Vec3 * pos, f32 width, f32 height, f32 extraDist, s32 is3d,
     bestDist = -1.0f;
     bestY = gPos.y;
     bestHit = 0;
-    for (i = 0; i < 5; i++) {
-        void * hit = hc[i].hit;
+    for (j = 0; j < i; j++) {
+        void * hit = hc[j].hit;
         if (hit != 0) {
             Vec3 hp, norm;
             f32 ang, y;
-            marioGravityDotProduct(&hc[i].hitPos, &hp);
-            marioGravityDotProduct(&hc[i].hitNorm, &norm);
+            marioGravityDotProduct(&hc[j].hitPos, &hp);
+            marioGravityDotProduct(&hc[j].hitNorm, &norm);
             ang = angleABf(0.0f, 0.0f, (f32)sqrt((f64)(norm.x * norm.x + norm.z * norm.z)), -norm.y);
             if (ang <= 130.0f && ang >= 50.0f) {
                 continue;
@@ -7037,7 +7042,7 @@ s32 func_8013a9ac(Vec3 *pos, f32 unused_f1, f32 startAng, f32 width, f32 height)
     return 0;
 }
 
-extern s32 func_8016c694(void);
+extern "C" s32 func_8016c694(void);
 
 s32 func_80134dd8(void * outPos_v, void * outDist_v, void * outAngle_v, f32 f1, f32 f2) {
     Vec3 * outPos = (Vec3 *)outPos_v;

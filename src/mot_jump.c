@@ -557,8 +557,7 @@ void func_80175620(u8 *mp);
 void func_80175620(u8 *mp) {
     if (*(u32 *)(mp + 0xc) & 1U) {
         *(u32 *)(mp + 0xc) &= ~1U;
-        *(u32 *)mp &= ~0x00010000U;
-        *(u32 *)mp |= 0x00020000U;
+        *(u32 *)mp = (*(u32 *)mp & ~0x00010000U) | 0x00020000U;
         if (*(u32 *)(mp + 0x34c) != 0xffffffffU) {
             spsndSFXOff(*(s32 *)(mp + 0x34c));
             *(s32 *)(mp + 0x34c) = -1;
@@ -753,6 +752,7 @@ void func_801748d4(u8 *mp) {
         f32 c;
         f32 hitDist;
         f32 dist;
+        f32 tx, tz;
         if (*(s8 *)(mp + 0x38) != 2) {
             if (*(u32 *)(mp + 0) & 0x02000000U) {
                 dist = 0.5f * func_801317a0() + 14.0f;
@@ -795,8 +795,7 @@ void func_801748d4(u8 *mp) {
         if (*(void **)(mp + 0x1c8) != NULL) {
             if (hitGetAttr(*(void **)(mp + 0x1c8)) & 0x80000000U) {
                 u8 *hitObj = *(u8 **)(*(u8 **)(mp + 0x1c8) + 0x100);
-                f32 tx, tz;
-                f32 d, a;
+                f32 a;
                 marioGravityDotProduct((MotJumpVec *)(marioGetPtr() + 0x5c), &v1);
                 marioGravityDotProduct((MotJumpVec *)(hitObj + 0x18), &v2);
                 if (marioCheck3d() == 0) {
@@ -814,7 +813,7 @@ void func_801748d4(u8 *mp) {
                 }
                 *(f32 *)(mp + 0x178) = a;
                 p.x = *(f32 *)(hitObj + 0x18);
-                p.y = 0.5f * *(f32 *)(mp + 0x198) + *(f32 *)(hitObj + 0x1c);
+                p.y = *(f32 *)(hitObj + 0x1c) + *(f32 *)(mp + 0x198) * 0.5f;
                 p.z = *(f32 *)(hitObj + 0x20);
                 {
                     typedef struct { u32 a, b, c; } U32Vec3;
@@ -838,16 +837,13 @@ void func_801748d4(u8 *mp) {
                     tz = *(f32 *)(mp + 0x64);
                 }
                 *(f32 *)(mp + 0x44) = 20.0f;
-                d = distABf(*(f32 *)(mp + 0x5c), *(f32 *)(mp + 0x64), tx, tz);
-                a = *(f32 *)(mp + 0x178);
-                *(f32 *)(mp + 0x174) = a;
-                *(f32 *)(mp + 0x3c4) = a;
-                *(f32 *)(mp + 0x3c8) = a;
-                *(f32 *)(mp + 0x148) = d / *(f32 *)(mp + 0x44);
+                *(f32 *)(mp + 0x148) = distABf(*(f32 *)(mp + 0x5c), *(f32 *)(mp + 0x64), tx, tz) / *(f32 *)(mp + 0x44);
+                *(f32 *)(mp + 0x174) = *(f32 *)(mp + 0x178);
+                *(f32 *)(mp + 0x3c4) = *(f32 *)(mp + 0x178);
+                *(f32 *)(mp + 0x3c8) = *(f32 *)(mp + 0x178);
             }
         } else {
             f32 rev = func_801504e8(180.0f + *(f32 *)(mp + 0x178));
-            f32 tx, tz;
             sincosf(rev, &s, &c);
             tx = s * dist + *(f32 *)(mp + 0x5c);
             if (marioCheck3d() == 1) {

@@ -828,8 +828,9 @@ void runMode2Main(u8 *wp) {
         }
         maxSpd = (0.1f + a) * marioGameGetSpeedScale();
     } else {
-        maxSpd = marioGameGetSpeedScale();
-        maxSpd = (0.1f + func_80118f80()) * maxSpd;
+        f32 scale = marioGameGetSpeedScale();
+        f32 tmp = 0.1f + func_80118f80();
+        maxSpd = tmp * scale;
     }
 
     fastSpd = 15.0f * marioGameGetSpeedScale();
@@ -918,7 +919,7 @@ void runMode2Main(u8 *wp) {
             } else if (dist < 150.0f) {
                 spd = maxSpd;
             } else if (dist < 250.0f) {
-                spd = maxSpd + ((fastSpd - maxSpd) * (dist - 150.0f)) / 100.0f;
+                { f32 diff = fastSpd - maxSpd; spd = maxSpd + (diff * (dist - 150.0f)) / 100.0f; }
             } else {
                 spd = fastSpd;
             }
@@ -932,7 +933,7 @@ void runMode2Main(u8 *wp) {
             } else if (dist < 150.0f) {
                 spd = maxSpd;
             } else if (dist < 250.0f) {
-                spd = maxSpd + ((fastSpd - maxSpd) * (dist - 150.0f)) / 100.0f;
+                { f32 diff = fastSpd - maxSpd; spd = maxSpd + (diff * (dist - 150.0f)) / 100.0f; }
             } else {
                 spd = fastSpd;
             }
@@ -993,7 +994,7 @@ void runMode2Main(u8 *wp) {
         } else if (absDy < 100.0f) {
             vspd = vSpd1;
         } else if (absDy < 250.0f) {
-            vspd = vSpd1 + ((vSpd2 - vSpd1) * (absDy - 100.0f)) / 150.0f;
+            { f32 diff = vSpd2 - vSpd1; vspd = vSpd1 + (diff * (absDy - 100.0f)) / 150.0f; }
         } else {
             vspd = vSpd2;
         }

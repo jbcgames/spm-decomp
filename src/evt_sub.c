@@ -203,7 +203,7 @@ extern struct
     /* 0x4C08 */ RoomNameDoorEntry doorRooms[28];
 } lbl_8040b410;
 
-extern struct
+typedef struct
 {
     /* 0x000 */ const char * jpKeys[112];
     /* 0x1C0 */ u8 pad1c0[0x1f8 - 0x1c0];
@@ -212,7 +212,8 @@ extern struct
     /* 0x3F0 */ const char * jpNumKeys[12];
     /* 0x420 */ const char * enNumKeys[12];
     /* 0x450 */ WindowDesc winDescs[2];
-} lbl_80410168;
+} PasswordTable;
+extern PasswordTable lbl_80410168;
 
 static char lbl_8050c970[32];
 
@@ -2213,7 +2214,6 @@ void func_800d815c(WinmgrEntry * entry)
 {
     PasswordWork * work = (PasswordWork *) entry->param;
     GXColor c1 = { 0x00, 0x00, 0x00, 0xff };
-    GXColor c2 = { 0xff, 0x00, 0x00, 0xff };
     s32 stepX = 32;
     s32 stepY = 23;
     if (winMgrAction(work->winIds[1]) != 0)
@@ -2257,7 +2257,7 @@ void func_800d815c(WinmgrEntry * entry)
             {
                 PSMTXScale(scaleMtx, 1.0f, 1.0f, 1.0f);
             }
-            PSMTXTrans(mtx, (f32) (entry->pos.x + row * stepX) - w / 2.0f, (f32) (entry->pos.y - col * stepY - 13), 0.0f);
+            PSMTXTrans(mtx, 40.0f + ((f32) (entry->pos.x + row * stepX) - w / 2.0f), (f32) (entry->pos.y - col * stepY - 13), 0.0f);
             PSMTXConcat(mtx, scaleMtx, mtx);
             FontDrawMessageMtx(mtx, key);
         }
@@ -2267,8 +2267,8 @@ void func_800d815c(WinmgrEntry * entry)
     f32 cursorW = (f32) (u16) FontGetMessageWidth(cursor);
     FontDrawStart();
     {
-        GXColor c = c2;
-        FontDrawColor(&c);
+        GXColor c2 = { 0xff, 0x00, 0x00, 0xff };
+        FontDrawColor(&c2);
     }
     PSMTXTrans(mtx, 40.0f + ((f32) (entry->pos.x + work->curX * stepX) - cursorW / 2.0f),
                (f32) (entry->pos.y - work->curY * stepY - 25), 0.0f);
@@ -2277,6 +2277,7 @@ void func_800d815c(WinmgrEntry * entry)
 
 s32 func_800d8498(EvtEntry * entry, bool firstRun)
 {
+    PasswordTable * table = &lbl_80410168;
     EvtVar * args = entry->pCurData;
     s32 flags = evtGetValue(entry, args[0]);
     s32 maxLen = evtGetValue(entry, args[1]);
@@ -2287,9 +2288,9 @@ s32 func_800d8498(EvtEntry * entry, bool firstRun)
         work->flags = (u16) flags;
         work->maxLen = maxLen;
         work->done = 0;
-        for (s32 i = 0; i < 2; i++)
+        for (u32 i = 0; i < 2; i++)
         {
-            s32 id = winMgrEntry(&lbl_80410168.winDescs[i]);
+            s32 id = winMgrEntry(&table->winDescs[i]);
             work->winIds[i] = id;
             winMgrSetParam(id, work);
             winMgrOpen(work->winIds[i]);
@@ -2298,7 +2299,12 @@ s32 func_800d8498(EvtEntry * entry, bool firstRun)
         {
             work->cols = 14;
             work->rows = 8;
-            work->keys = gp->language != 0 ? lbl_80410168.enKeys : lbl_80410168.jpKeys;
+            const char ** keys = table->enKeys;
+            if (gp->language == 0)
+            {
+                keys = table->jpKeys;
+            }
+            work->keys = keys;
             work->keyCount = 126;
             winMgrSetSize(work->winIds[1], -250, 50, 500, 230);
         }
@@ -2306,7 +2312,12 @@ s32 func_800d8498(EvtEntry * entry, bool firstRun)
         {
             work->cols = 3;
             work->rows = 4;
-            work->keys = gp->language != 0 ? lbl_80410168.enNumKeys : lbl_80410168.jpNumKeys;
+            const char ** keys = table->enNumKeys;
+            if (gp->language == 0)
+            {
+                keys = table->jpNumKeys;
+            }
+            work->keys = keys;
             work->keyCount = 12;
             winMgrSetSize(work->winIds[1], -110, 50, 220, 190);
         }
@@ -2318,7 +2329,7 @@ s32 func_800d8498(EvtEntry * entry, bool firstRun)
     if (work->len >= work->maxLen || work->done != 0)
     {
         strcpy(lbl_8050c970, work->text);
-        for (s32 i = 0; i < 2; i++)
+        for (u32 i = 0; i < 2; i++)
         {
             winMgrCloseAutoDelete(work->winIds[i]);
         }
@@ -2329,7 +2340,7 @@ s32 func_800d8498(EvtEntry * entry, bool firstRun)
     }
     if (work->len < 0)
     {
-        for (s32 i = 0; i < 2; i++)
+        for (u32 i = 0; i < 2; i++)
         {
             winMgrCloseAutoDelete(work->winIds[i]);
         }

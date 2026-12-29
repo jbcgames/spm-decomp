@@ -634,18 +634,18 @@ void func_80243cac(f32 x, f32 y) {
         *(s32 *)(entry + 0x20) = ((i + 1) << 1) + 8;
         *(s32 *)(entry + 0x1c) = 0;
         *(s32 *)(entry + 4) = 1;
-        poseId = animPoseEntry("MOBJ_guide", 0);
+        poseId = animPoseEntry(lbl_8034f6c0 + 0x0, 0);
         *(s32 *)(entry + 0) = poseId;
-        animPoseSetAnim(poseId, "Z_1", 1);
+        animPoseSetAnim(poseId, lbl_8034f6c0 + 0xb, 1);
         animPoseSetFlagF0On(*(s32 *)(entry + 0), 0x60000000);
         animPoseSetDispCallBack2(*(s32 *)(entry + 0), (void *)func_80243ae4, 0);
     }
 
     {
         u8 *w2 = (u8 *)lbl_805ae1c0;
-        s32 poseId = animPoseEntry("MOBJ_guide", 0);
+        s32 poseId = animPoseEntry(lbl_8034f6c0 + 0x0, 0);
         *(s32 *)(w2 + 0x28) = poseId;
-        animPoseSetAnim(poseId, "S_2", 1);
+        animPoseSetAnim(poseId, lbl_8034f6c0 + 0xf, 1);
         animPoseSetFlagF0On(*(s32 *)(w2 + 0x28), 0x60000000);
     }
 }
@@ -1727,7 +1727,7 @@ void func_80244740(void) {
 
     switch (lbl_805ae1c0->state) {
         case 0:
-            if (animGroupBaseAsync("MOBJ_guide", 0, 0) == 0) {
+            if (animGroupBaseAsync(lbl_8034f6c0 + 0x0, 0, 0) == 0) {
                 break;
             }
             if (seqGetSeq() != 2) {
@@ -1800,7 +1800,7 @@ void func_80244740(void) {
                 sy = 240.0f - sy;
                 func_80243cac(sx, sy);
             }
-            *(s32 *)((u8 *)lbl_805ae1c0 + 0x474) = spsndSFXOn("SFX_F_SEARCH_START1");
+            *(s32 *)((u8 *)lbl_805ae1c0 + 0x474) = spsndSFXOn(lbl_8034f6c0 + 0x17);
             *(s32 *)((u8 *)lbl_805ae1c0 + 0x478) = -1;
             break;
 
@@ -1835,11 +1835,11 @@ void func_80244740(void) {
                     }
                 }
                 if (*(s32 *)((u8 *)lbl_805ae1c0 + 0x478) == -1) {
-                    *(s32 *)((u8 *)lbl_805ae1c0 + 0x478) = spsndSFXOn("SFX_F_SEARCH_POINT1");
+                    *(s32 *)((u8 *)lbl_805ae1c0 + 0x478) = spsndSFXOn(lbl_8034f6c0 + 0x2b);
                 }
                 *((u8 *)lbl_805ae1c0 + 0x30) = 1;
                 if (wpadGetButtonsPressed(0) & 0xb00) {
-                    spsndSFXOn("SFX_F_SEARCH_DESIDE1");
+                    spsndSFXOn(lbl_8034f6c0 + 0x3f);
                     lbl_805ae1c0->flag |= 0x10;
                     switch (lbl_805ae1c0->unk_444) {
                         case -1:
@@ -1850,7 +1850,7 @@ void func_80244740(void) {
                                 *(s32 *)((u8 *)lbl_805ae1c0 + 0xc) = msgWindow_Entry(*(const char **)((u8 *)lbl_805ae1c0 + 0x34), 0, 0);
                                 lbl_805ae1c0->state = 2;
                                 if (!func_8012b4ac() && *(s32 *)((u8 *)marioGetPtr() + 0x3a4) == 0) {
-                                    marioChgPose("P_1");
+                                    marioChgPose(lbl_8034f6c0 + 0x54);
                                 }
                             }
                             break;
@@ -1894,17 +1894,17 @@ void func_80244740(void) {
                             void *desc = *(void **)(obj + 4);
                             const char *msg;
                             if (func_800e1070()) {
-                                msg = msgSearch("anna_closed_door");
+                                msg = msgSearch(lbl_8034f6c0 + 0x58);
                             } else if (!evtDoorCheckMapDoorDescExists(desc) && func_80246bd4(obj)) {
-                                msg = msgSearch("anna_locked_door");
+                                msg = msgSearch(lbl_8034f6c0 + 0x69);
                             } else {
-                                msg = msgSearch("anna_door");
+                                msg = msgSearch(lbl_8034f6c0 + 0x7a);
                             }
                             if (msg != NULL) {
-                                sprintf((char *)((u8 *)lbl_805ae1c0 + 0x38), "<gsearch>\n%s", msg);
+                                sprintf((char *)((u8 *)lbl_805ae1c0 + 0x38), lbl_8034f6c0 + 0x84, msg);
                                 *(const char **)((u8 *)lbl_805ae1c0 + 0x34) = (const char *)((u8 *)lbl_805ae1c0 + 0x38);
                             } else {
-                                sprintf((char *)((u8 *)lbl_805ae1c0 + 0x38), "<gsearch>\n%s", msgSearch("anna_no_message"));
+                                sprintf((char *)((u8 *)lbl_805ae1c0 + 0x38), lbl_8034f6c0 + 0x84, msgSearch(lbl_8034f6c0 + 0x91));
                                 *(const char **)((u8 *)lbl_805ae1c0 + 0x34) = (const char *)((u8 *)lbl_805ae1c0 + 0x38);
                             }
                             if (*(const char **)((u8 *)lbl_805ae1c0 + 0x34) != NULL) {
@@ -1934,10 +1934,10 @@ void func_80244740(void) {
                             *(s32 *)((u8 *)lbl_805ae1c0 + 0x470) = *(s32 *)((u8 *)*(void **)((u8 *)lbl_805ae1c0 + 0x46c) + 0x158);
                             *(void **)((u8 *)*(void **)((u8 *)lbl_805ae1c0 + 0x46c) + 0x98) = (void *)((u8 *)lbl_805ae1c0 + 0x38);
                             lbl_805ae1c0->state = 3;
-                            sprintf((char *)((u8 *)lbl_805ae1c0 + 0x38), "<gsearch>\n%s", msgSearch(*(const char **)((u8 *)*(void **)((u8 *)lbl_805ae1c0 + 0x468) + 0xc)));
+                            sprintf((char *)((u8 *)lbl_805ae1c0 + 0x38), lbl_8034f6c0 + 0x84, msgSearch(*(const char **)((u8 *)*(void **)((u8 *)lbl_805ae1c0 + 0x468) + 0xc)));
                             break;
                         case 9:
-                            sprintf((char *)((u8 *)lbl_805ae1c0 + 0x38), "<gsearch>\n%s", msgSearch("Y_obakekinoko"));
+                            sprintf((char *)((u8 *)lbl_805ae1c0 + 0x38), lbl_8034f6c0 + 0x84, msgSearch(lbl_8034f6c0 + 0xa1));
                             *(const char **)((u8 *)lbl_805ae1c0 + 0x34) = (const char *)((u8 *)lbl_805ae1c0 + 0x38);
                             if (*(const char **)((u8 *)lbl_805ae1c0 + 0x34) != NULL) {
                                 *(s32 *)((u8 *)lbl_805ae1c0 + 0xc) = msgWindow_Entry(*(const char **)((u8 *)lbl_805ae1c0 + 0x34), 0, 0);
@@ -1945,7 +1945,7 @@ void func_80244740(void) {
                             }
                             break;
                         case 10:
-                            sprintf((char *)((u8 *)lbl_805ae1c0 + 0x38), "<gsearch>\n%s", msgSearch("anna_fairy_bomb"));
+                            sprintf((char *)((u8 *)lbl_805ae1c0 + 0x38), lbl_8034f6c0 + 0x84, msgSearch(lbl_8034f6c0 + 0xaf));
                             *(const char **)((u8 *)lbl_805ae1c0 + 0x34) = (const char *)((u8 *)lbl_805ae1c0 + 0x38);
                             if (*(const char **)((u8 *)lbl_805ae1c0 + 0x34) != NULL) {
                                 *(s32 *)((u8 *)lbl_805ae1c0 + 0xc) = msgWindow_Entry(*(const char **)((u8 *)lbl_805ae1c0 + 0x34), 0, 0);
@@ -1953,7 +1953,7 @@ void func_80244740(void) {
                             }
                             break;
                         case 11:
-                            sprintf((char *)((u8 *)lbl_805ae1c0 + 0x38), "<gsearch>\n%s", msgSearch("anna_door"));
+                            sprintf((char *)((u8 *)lbl_805ae1c0 + 0x38), lbl_8034f6c0 + 0x84, msgSearch(lbl_8034f6c0 + 0x7a));
                             *(const char **)((u8 *)lbl_805ae1c0 + 0x34) = (const char *)((u8 *)lbl_805ae1c0 + 0x38);
                             if (*(const char **)((u8 *)lbl_805ae1c0 + 0x34) != NULL) {
                                 *(s32 *)((u8 *)lbl_805ae1c0 + 0xc) = msgWindow_Entry(*(const char **)((u8 *)lbl_805ae1c0 + 0x34), 0, 0);
@@ -1961,17 +1961,17 @@ void func_80244740(void) {
                             }
                             break;
                         case 12:
-                            if (strcmp(*(const char **)((u8 *)lbl_805ae1c0->unk_440 + 0x14), "spm_dimension") == 0) {
+                            if (strcmp(*(const char **)((u8 *)lbl_805ae1c0->unk_440 + 0x14), lbl_8034f6c0 + 0xbf) == 0) {
                                 const char *msg;
                                 if (pouchCheckHaveItem(0xe2)) {
-                                    msg = msgSearch("anna_mekuri");
+                                    msg = msgSearch(lbl_8034f6c0 + 0xcd);
                                 } else {
-                                    msg = msgSearch("anna_mekuri_0");
+                                    msg = msgSearch(lbl_8034f6c0 + 0xd9);
                                 }
-                                sprintf((char *)((u8 *)lbl_805ae1c0 + 0x38), "<gsearch>\n%s", msg);
+                                sprintf((char *)((u8 *)lbl_805ae1c0 + 0x38), lbl_8034f6c0 + 0x84, msg);
                                 *(const char **)((u8 *)lbl_805ae1c0 + 0x34) = (const char *)((u8 *)lbl_805ae1c0 + 0x38);
                             } else {
-                                sprintf((char *)((u8 *)lbl_805ae1c0 + 0x38), "<gsearch>\n%s", msgSearch("anna_no_message"));
+                                sprintf((char *)((u8 *)lbl_805ae1c0 + 0x38), lbl_8034f6c0 + 0x84, msgSearch(lbl_8034f6c0 + 0x91));
                                 *(const char **)((u8 *)lbl_805ae1c0 + 0x34) = (const char *)((u8 *)lbl_805ae1c0 + 0x38);
                             }
                             if (*(const char **)((u8 *)lbl_805ae1c0 + 0x34) != NULL) {
@@ -2005,7 +2005,7 @@ void func_80244740(void) {
             }
             if (!windowCheckID(*(s32 *)((u8 *)lbl_805ae1c0 + 0xc))) {
                 if (!func_8012b4ac() && *(s32 *)((u8 *)marioGetPtr() + 0x3a4) == 0) {
-                    marioChgPose("S_1");
+                    marioChgPose(lbl_8034f6c0 + 0x13);
                 }
                 *(u64 *)((u8 *)lbl_805ae1c0 + 0x10) = *(u64 *)(gp + 0xf8);
                 lbl_805ae1c0->state = 1;
@@ -2053,7 +2053,7 @@ void func_80244740(void) {
                 nodes[i].unk_1c = 0;
                 nodes[i].state = 4;
             }
-            spsndSFXOn("SFX_F_SEARCH_END1");
+            spsndSFXOn(lbl_8034f6c0 + 0xe7);
             spsndSFXOff(*(s32 *)((u8 *)lbl_805ae1c0 + 0x474));
             spsndSFXOff(*(s32 *)((u8 *)lbl_805ae1c0 + 0x478));
             *(s32 *)((u8 *)lbl_805ae1c0 + 0x474) = -1;
@@ -2077,7 +2077,7 @@ void func_80244740(void) {
                         nodes[i].unk_1c = 0;
                         nodes[i].state = 2;
                     }
-                    *(s32 *)((u8 *)lbl_805ae1c0 + 0x474) = spsndSFXOn("SFX_F_SEARCH_START1");
+                    *(s32 *)((u8 *)lbl_805ae1c0 + 0x474) = spsndSFXOn(lbl_8034f6c0 + 0x17);
                     *(s32 *)((u8 *)lbl_805ae1c0 + 0x478) = -1;
                     lbl_805ae1c0->state = 1;
                     *(f32 *)((u8 *)lbl_805ae1c0 + 0x494) = *(f32 *)((u8 *)lbl_805ae1c0 + 0x47c);
@@ -2180,11 +2180,6 @@ static inline void search_star_orbit(s32 idx, f32 *outX, f32 *outY, f32 *outAng)
 void func_80243f64(void) {
     s32 i;
     SearchStar *star = (SearchStar *)lbl_805ae1c0->unk_024;
-    f32 tx, ty, tAng;
-    Vec3 tmp5, pos5;
-    f32 sx5, sy5, sz5;
-    Vec3 tmp6, pos6;
-    f32 sx6, sy6, sz6;
 
     for (i = 0; i < 16; i++, star++) {
         switch (star->state) {
@@ -2203,8 +2198,21 @@ void func_80243f64(void) {
                 }
                 break;
 
-            case 2:
-                search_star_orbit(i, &tx, &ty, &tAng);
+            case 2: {
+                f32 tx, ty, tAng;
+                u8 *sw = (u8 *)lbl_805ae1c0;
+                f32 cx = *(f32 *)(sw + 0x494);
+                f32 cy = *(f32 *)(sw + 0x498);
+                f32 baseAng = search_star_base_ang();
+                f32 ang = 0.39269909262657166f * (f32)i - baseAng;
+                if (i >= 0) {
+                    tx = cx + 128.0f * (f32)cos(ang);
+                    ty = cy + 128.0f * (f32)sin(ang);
+                    tAng = 1.5707963705062866f + ang;
+                } else {
+                    tx = cx;
+                    ty = cy;
+                }
                 star->x = intplGetValue(11, (u32)star->timer, 60, star->x, tx);
                 star->y = intplGetValue(11, (u32)star->timer, 60, star->y, ty);
                 star->rotZ = tAng;
@@ -2213,15 +2221,16 @@ void func_80243f64(void) {
                     star->state++;
                 }
                 break;
+            }
 
             case 3:
                 search_star_orbit(i, &star->x, &star->y, &star->rotZ);
-                animPoseSetAnim(star->poseId, "S_1", 0);
+                animPoseSetAnim(star->poseId, lbl_8034f6c0 + 0x13, 0);
                 break;
 
             case 4:
                 search_star_orbit(i, &star->x, &star->y, &star->rotZ);
-                animPoseSetAnim(star->poseId, "S_1", 0);
+                animPoseSetAnim(star->poseId, lbl_8034f6c0 + 0x13, 0);
                 if (star->wait != 0) {
                     star->wait--;
                 } else {
@@ -2234,10 +2243,15 @@ void func_80243f64(void) {
                 f32 baseAng = search_star_base_ang();
                 f32 ang = 0.39269909262657166f * (f32)i + baseAng;
                 u8 *cam;
+                volatile Vec3 tmp5;
+                Vec3 pos5;
+                f32 sx5, sy5, sz5;
                 tmp5.x = *(f32 *)(gw + 0x40);
                 tmp5.y = *(f32 *)(gw + 0x44);
                 tmp5.z = *(f32 *)(gw + 0x48);
-                pos5 = tmp5;
+                pos5.x = tmp5.x;
+                pos5.y = tmp5.y;
+                pos5.z = tmp5.z;
                 marioGetScreenPos(&pos5, &sx5, &sy5, &sz5);
                 sx5 += 15.0f * (f32)cos(ang);
                 sy5 += 15.0f * (f32)sin(ang);
@@ -2259,10 +2273,15 @@ void func_80243f64(void) {
                 f32 baseAng = search_star_base_ang();
                 f32 ang = 0.39269909262657166f * (f32)i + baseAng;
                 u8 *cam;
+                volatile Vec3 tmp6;
+                Vec3 pos6;
+                f32 sx6, sy6, sz6;
                 tmp6.x = *(f32 *)(gw + 0x40);
                 tmp6.y = *(f32 *)(gw + 0x44);
                 tmp6.z = *(f32 *)(gw + 0x48);
-                pos6 = tmp6;
+                pos6.x = tmp6.x;
+                pos6.y = tmp6.y;
+                pos6.z = tmp6.z;
                 marioGetScreenPos(&pos6, &sx6, &sy6, &sz6);
                 sx6 += 15.0f * (f32)cos(ang);
                 sy6 += 15.0f * (f32)sin(ang);
