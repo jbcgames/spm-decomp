@@ -7,9 +7,6 @@
 ![EU1 Data](https://img.shields.io/badge/EU1_Data-3.39%25-orange)
 [![Discord Badge]][discord]
 
-[Discord Badge]: https://img.shields.io/discord/727908905392275526?color=%237289DA&logo=discord&logoColor=%23FFFFFF
-[discord]: https://discord.gg/ndrxwcyCum
-
 Matching decompilation of **Super Paper Mario** (Wii), focused on **PAL Revision 1 (`EU1` / `R8PP01`)**.
 
 ## Progress (`EU1` — `build/EU1/report.json`)
