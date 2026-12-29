@@ -5,7 +5,6 @@
 ![EU1 Functions](https://img.shields.io/badge/EU1_Functions-33.73%25-green)
 ![EU1 Fuzzy](https://img.shields.io/badge/EU1_Fuzzy-43.97%25-blue)
 ![EU1 Data](https://img.shields.io/badge/EU1_Data-3.39%25-orange)
-[![Discord Badge]][discord]
 
 Matching decompilation of **Super Paper Mario** (Wii), focused on **PAL Revision 1 (`EU1` / `R8PP01`)**.
 
