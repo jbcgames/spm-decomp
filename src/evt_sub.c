@@ -244,6 +244,7 @@ extern s32 lbl_805ae014;
 extern CookingMistakeEntry lbl_8040e44c[];
 extern const char * lbl_8040bd08[32];
 extern u8 lbl_8032c1b8[];
+extern u8 lbl_8032ead0[];
 
 typedef struct
 {
@@ -1308,9 +1309,10 @@ s32 func_800d5e80(EvtEntry * entry, bool firstRun)
     if (elapsed < time)
     {
         f32 t = (f32) elapsed / (f32) time;
-        f32 curX = *sx * (1.0f - t) + x * t;
-        f32 curY = *sy + t * (*(f32 *) &entry->tempS[1] * t + *(f32 *) &entry->tempS[2]);
-        f32 curZ = *sz * (1.0f - t) + z * t;
+        f32 curX, curY, curZ;
+        curX = *sx * (1.0f - t) + x * t;
+        curZ = *sz * (1.0f - t) + z * t;
+        curY = *sy + t * (*(f32 *) &entry->tempS[1] * t + *(f32 *) &entry->tempS[2]);
         if (mobj == NULL)
         {
             func_80095244(eff, curX, curY, curZ);
@@ -2321,7 +2323,7 @@ s32 func_800d8498(EvtEntry * entry, bool firstRun)
             work->keyCount = 12;
             winMgrSetSize(work->winIds[1], -110, 50, 220, 190);
         }
-        spsndSFXOn("SFX_SYS_MENU_OPEN2");
+        spsndSFXOn((const char *)(lbl_8032ead0 + 0x7a));
         entry->tempS[0] = (s32) work;
     }
 

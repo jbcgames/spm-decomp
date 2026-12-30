@@ -1975,27 +1975,26 @@ void pluswinCardCtrlDisp(u8 *entry) {
     FontDrawMessageMtx(mtx, buf);
 }
 
-static s32 pwCheckChapterLevelUnlocked(s32 ch, s32 lv) {
-    s32 req = ((s32 (*)[4])(jumptable_80429658 + 0x590))[ch][lv];
+static s32 pwCheckChapterLevelUnlocked(const s32 (*prog)[4], s32 ch, s32 lv) {
+    s32 req = prog[ch][lv];
     if (req == -1) {
-        if (evtGetValue(NULL, -129998897) != 0) {
-            return 1;
+        if (evtGetValue(NULL, -129998897) == 0) {
+            return 0;
         }
-        return 0;
     } else if (req == -2) {
-        if (evtGetValue(NULL, -129998896) != 0) {
-            return 1;
+        if (evtGetValue(NULL, -129998896) == 0) {
+            return 0;
         }
-        return 0;
     } else {
-        if (evtGetValue(NULL, -170000000) >= req) {
-            return 1;
+        if (evtGetValue(NULL, -170000000) < req) {
+            return 0;
         }
-        return 0;
     }
+    return 1;
 }
 
 void pluswinChapterTitleDisp(u8 *entry) {
+    const u8 *jt = jumptable_80429658;
     PwGXColor col = {0xff, 0xdc, 0xa3, 0x00};
     PwGXColor lineCol = {0, 0, 0, 0};
     const char *msg;
@@ -2012,23 +2011,25 @@ void pluswinChapterTitleDisp(u8 *entry) {
     gxsubDrawLineSquare(0x10, lineCol, *(f32 *)(entry + 4), *(f32 *)(entry + 8), *(f32 *)(entry + 0xc), *(f32 *)(entry + 0x10));
 
     if (*(s32 *)(lbl_805ae0f0 + 0x160) < 10) {
-        msg = msgSearch(((const char **)(jumptable_80429658 + 0x718))[*(s32 *)(lbl_805ae0f0 + 0x164)]);
+        const char *const *chMsgs = (const char *const *)(jt + 0x718);
+        msg = msgSearch(chMsgs[*(s32 *)(lbl_805ae0f0 + 0x164)]);
     } else {
-        if (!pwCheckChapterLevelUnlocked(*(s32 *)(lbl_805ae0f0 + 0x164), *(s32 *)(lbl_805ae0f0 + 0x168))) {
+        if (pwCheckChapterLevelUnlocked((const s32 (*)[4])(jt + 0x590), *(s32 *)(lbl_805ae0f0 + 0x164), *(s32 *)(lbl_805ae0f0 + 0x168)) == 0) {
             msg = msgSearch(lbl_80336f8c + 0x221);
         } else {
-            msg = msgSearch(((const char **)(jumptable_80429658 + 0x740))[*(s32 *)(lbl_805ae0f0 + 0x164) * 4 + *(s32 *)(lbl_805ae0f0 + 0x168)]);
+            const char *const *lvMsgs = (const char *const *)(jt + 0x740);
+            msg = msgSearch(lvMsgs[*(s32 *)(lbl_805ae0f0 + 0x164) * 4 + *(s32 *)(lbl_805ae0f0 + 0x168)]);
         }
     }
 
     width = (f32)FontGetMessageWidth(msg);
     maxWidth = 220.0f;
     if (width > maxWidth) {
-        PSMTXTrans(mtx, -maxWidth * 0.5f, *(f32 *)(entry + 8) - 2.0f, 0.0f);
+        PSMTXTrans(mtx, -maxWidth / 2.0f, *(f32 *)(entry + 8) - 2.0f, 0.0f);
         PSMTXScale(scaleMtx, maxWidth / width, 1.0f, 1.0f);
         PSMTXConcat(mtx, scaleMtx, mtx);
     } else {
-        PSMTXTrans(mtx, -width * 0.5f, *(f32 *)(entry + 8) - 2.0f, 0.0f);
+        PSMTXTrans(mtx, -width / 2.0f, *(f32 *)(entry + 8) - 2.0f, 0.0f);
     }
     FontDrawStart_alpha((u8)*(s32 *)(entry + 0x34));
     FontDrawMessageMtx(mtx, msg);
@@ -4344,9 +4345,9 @@ extern "C" void func_80192d78(u8 *entry) {
         C_MTXOrtho(orthoMtx, top, -top, -right, right, 1.0f, 100.0f);
         PSMTXMultVec(lookMtx, &pos, &pos);
         PSMTX44MultVec(orthoMtx, &pos, &pos);
-        pos.x = pos.x * 152.0f;
-        pos.y = pos.y * 120.0f;
-        pos.y = pos.y + 30.0f;
+        pos.y *= 120.0f;
+        pos.y += 30.0f;
+        pos.x *= 152.0f;
         pos.z = 0.0f;
         PSMTXTrans(mtx, pos.x, pos.y, pos.z);
         iconDispGxCol(mtx, 0x40, 0x147, *(PwColor *)&col);
@@ -4743,14 +4744,15 @@ extern "C" void pluswinStatsDisp(u8 *entry) {
         if (i == 2) {
             u16 powerItems[3] = { 0xdb, 0xd9, 0xd8 };
             f32 w2 = (f32)FontGetMessageWidth(buf);
+            f32 maxW2 = 24.0f;
             f32 xOff = pouchCheckHaveItem(0xda) ? 254.0f : 265.0f;
-            if (w2 > 24.0f) {
-                PSMTXScale(smtx, 24.0f / w2, 1.0f, 1.0f);
-                w2 = 24.0f;
+            if (w2 > maxW2) {
+                PSMTXScale(smtx, maxW2 / w2, 1.0f, 1.0f);
+                w2 = maxW2;
             } else {
                 PSMTXScale(smtx, 1.0f, 1.0f, 1.0f);
             }
-            PSMTXTrans(mtx, (*(f32 *)(entry + 4) + xOff) - w2 * 0.5f, 12.0f + ((*(f32 *)(entry + 8) - 33.0f * (f32)i) - 25.0f), 0.0f);
+            PSMTXTrans(mtx, (*(f32 *)(entry + 4) + xOff) - w2 / 2.0f, 12.0f + ((*(f32 *)(entry + 8) - 33.0f * (f32)i) - 25.0f), 0.0f);
             PSMTXConcat(mtx, smtx, mtx);
             FontDrawMessageMtx(mtx, buf);
 
@@ -4773,13 +4775,13 @@ extern "C" void pluswinStatsDisp(u8 *entry) {
             if (pouchCheckHaveItem(0xda)) {
                 sprintf(buf, lbl_80336f8c + 0xee, pausewinNumberToString(pouchGetAttack() * 2, -1));
                 w2 = (f32)FontGetMessageWidth(buf);
-                if (w2 > 24.0f) {
-                    PSMTXScale(smtx, 24.0f / w2, 1.0f, 1.0f);
-                    w2 = 24.0f;
+                if (w2 > maxW2) {
+                    PSMTXScale(smtx, maxW2 / w2, 1.0f, 1.0f);
+                    w2 = maxW2;
                 } else {
                     PSMTXScale(smtx, 1.0f, 1.0f, 1.0f);
                 }
-                PSMTXTrans(mtx, (*(f32 *)(entry + 4) + 302.0f) + (24.0f - w2) * 0.5f, 12.0f + ((*(f32 *)(entry + 8) - 33.0f * (f32)i) - 25.0f), 0.0f);
+                PSMTXTrans(mtx, (*(f32 *)(entry + 4) + 302.0f) + (maxW2 - w2) / 2.0f, 12.0f + ((*(f32 *)(entry + 8) - 33.0f * (f32)i) - 25.0f), 0.0f);
                 PSMTXConcat(mtx, smtx, mtx);
                 FontDrawStart();
                 FontDrawColor(colText);

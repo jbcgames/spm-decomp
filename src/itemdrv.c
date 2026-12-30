@@ -647,6 +647,7 @@ extern void func_80115b98(void);
 extern void func_80115c44(void);
 extern void func_80115d84(void);
 
+extern const char lbl_80328940[];
 void itemHandlePickupEffect(const f32 *pos, s32 itemId);
 void itemHandlePickupEffect(const f32 *pos, s32 itemId) {
     u8 *mp = (u8 *)marioGetPtr();
@@ -656,7 +657,7 @@ void itemHandlePickupEffect(const f32 *pos, s32 itemId) {
     switch (itemId) {
         case 1:
             func_800a08a8(0, pos[0], 17.5f + pos[1], pos[2], 1.0f);
-            spsndSFXOn_3D("SFX_ITEM_GET_COIN1", pos);
+            spsndSFXOn_3D(lbl_80328940, pos);
             pouchAddCoin(1);
             break;
         case 2:
@@ -666,89 +667,89 @@ void itemHandlePickupEffect(const f32 *pos, s32 itemId) {
                 p[2] = pos[2] + (-45.0f + frand(90.0f));
                 func_800a08a8(1, p[0], p[1], p[2], 1.0f);
             }
-            spsndSFXOn_3D("SFX_ITEM_GET_COIN1", pos);
+            spsndSFXOn_3D(lbl_80328940, pos);
             pouchAddCoin(3);
             break;
         case 3:
             func_800a4868(0, *(f32 *)(mp + 0x5c), *(f32 *)(mp + 0x60), *(f32 *)(mp + 0x64), 1.0f);
             func_800a49a4();
-            spsndSFXOn_3D("SFX_ITEM_GET_KINOKO1", pos);
+            spsndSFXOn_3D(lbl_80328940 + 0x13, pos);
             func_80154f3c(0x400, 2);
             break;
         case 4:
             func_800a4868(1, *(f32 *)(mp + 0x5c), *(f32 *)(mp + 0x60), *(f32 *)(mp + 0x64), 1.0f);
             func_800a49a4();
-            spsndSFXOn_3D("SFX_ITEM_GET_KINOKO1", pos);
+            spsndSFXOn_3D(lbl_80328940 + 0x13, pos);
             func_80154f3c(0x800, 2);
             break;
         case 5:
             func_800b3014(4);
-            spsndSFXOn_3D("SFX_ITEM_GET_KINOKO1", pos);
-            spsndSFXOn_3D("SFX_I_HAPPYFLOWER1", pos);
+            spsndSFXOn_3D(lbl_80328940 + 0x13, pos);
+            spsndSFXOn_3D(lbl_80328940 + 0x28, pos);
             func_80154f3c(0x1000, 2);
             break;
         case 6:
-            spsndSFXOn_3D("SFX_ITEM_GET_KINOKO1", pos);
+            spsndSFXOn_3D(lbl_80328940 + 0x13, pos);
             pouchAddHp(*(u16 *)(itemDataTable + itemId * 0x2c + 0x1c));
             func_80091654(10, *(f32 *)(mp + 0x5c), *(f32 *)(mp + 0x60) + func_801318bc(), *(f32 *)(mp + 0x64));
             func_80091788();
             func_801561d4(1, 8);
             break;
         case 7:
-            spsndSFXOn_3D("SFX_ITEM_GET_KINOKO1", pos);
+            spsndSFXOn_3D(lbl_80328940 + 0x13, pos);
             pouchAddHp(*(u16 *)(itemDataTable + itemId * 0x2c + 0x1c));
             func_80091654(20, *(f32 *)(mp + 0x5c), *(f32 *)(mp + 0x60) + func_801318bc(), *(f32 *)(mp + 0x64));
             func_80091788();
             func_801561d4(1, 8);
             break;
         case 8:
-            spsndSFXOn_3D("SFX_ITEM_GET_KINOKO1", pos);
+            spsndSFXOn_3D(lbl_80328940 + 0x13, pos);
             pouchAddHp(*(u16 *)(itemDataTable + itemId * 0x2c + 0x1c));
             func_80091654(50, *(f32 *)(mp + 0x5c), *(f32 *)(mp + 0x60) + func_801318bc(), *(f32 *)(mp + 0x64));
             func_80091788();
             func_801561d4(1, 8);
             break;
         case 9:
-            spsndSFXOn_3D("SFX_ITEM_GET_KINOKO1", pos);
+            spsndSFXOn_3D(lbl_80328940 + 0x13, pos);
             func_80154f3c(0x4000, 2);
             break;
         case 10:
-            spsndSFXOn_3D("SFX_ITEM_GET_KINOKO1", pos);
+            spsndSFXOn_3D(lbl_80328940 + 0x13, pos);
             func_80118b6c();
             break;
         case 11:
             func_80251aac(3, *(f32 *)(mp + 0x5c), *(f32 *)(mp + 0x60), *(f32 *)(mp + 0x64), 1.0f);
             func_80251d24(3);
-            spsndSFXOn_3D("SFX_I_CHOCO_SPEEDUP1", pos);
+            spsndSFXOn_3D(lbl_80328940 + 0x3b, pos);
             func_80115a70();
             break;
         case 12:
             func_80251aac(2, *(f32 *)(mp + 0x5c), *(f32 *)(mp + 0x60), *(f32 *)(mp + 0x64), 1.0f);
             func_80251d24(2);
-            spsndSFXOn_3D("SFX_I_CHOCO_POWERUP1", pos);
+            spsndSFXOn_3D(lbl_80328940 + 0x50, pos);
             func_80115b04();
             break;
         case 13:
             func_80251aac(1, *(f32 *)(mp + 0x5c), *(f32 *)(mp + 0x60), *(f32 *)(mp + 0x64), 1.0f);
             func_80251d24(1);
-            spsndSFXOn_3D("SFX_I_CHOCO_MISSILE1", pos);
+            spsndSFXOn_3D(lbl_80328940 + 0x65, pos);
             func_80115b98();
             break;
         case 14:
             func_80251aac(4, *(f32 *)(mp + 0x5c), *(f32 *)(mp + 0x60), *(f32 *)(mp + 0x64), 1.0f);
             func_80251d24(4);
-            spsndSFXOn_3D("SFX_I_CHOCO_BUNSIN1", pos);
+            spsndSFXOn_3D(lbl_80328940 + 0x7a, pos);
             func_80115c44();
             break;
         case 15:
             func_80251aac(0, *(f32 *)(mp + 0x5c), *(f32 *)(mp + 0x60), *(f32 *)(mp + 0x64), 1.0f);
             func_80251d24(0);
-            spsndSFXOn_3D("SFX_I_CHOCO_BARRIER1", pos);
+            spsndSFXOn_3D(lbl_80328940 + 0x8e, pos);
             func_80115d84();
             break;
         case 0:
         default:
-            spsndSFXOn_3D("SFX_ITEM_GET_ITEM1", pos);
+            spsndSFXOn_3D(lbl_80328940 + 0xa3, pos);
             break;
     }
 }
@@ -2821,7 +2822,7 @@ void itemMain(void) {
             } else {
                 *(s16 *)(item + 0x34) = 8;
                 *(s16 *)(item + 0x36) = 0;
-                spsndSFXOn_3D("SFX_ITEM_GET_ITEM1", &sfxPos.x);
+                spsndSFXOn_3D(lbl_80328940 + 0xa3, &sfxPos.x);
             }
         }
 

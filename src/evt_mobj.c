@@ -199,7 +199,7 @@ s32 evt_mobj_exec_cancel(u8 * evt, s32 isFirstCall) {
     const char * name = (const char *)evtGetValue(evt, args[0]);
     u8 * mop;
     (void)isFirstCall;
-    if (strcmp(name, "me") != 0) {
+    if (strcmp(name, lbl_803303e0) != 0) {
         mop = mobjNameToPtr(name);
     } else {
         mop = *(u8 **)(evt + 0x16c);
@@ -267,7 +267,7 @@ s32 evt_mobj_set_anim(u8 * evt, s32 isFirstCall) {
     const char * anim = (const char *)evtGetValue(evt, args[1]);
     u8 * mop;
     (void)isFirstCall;
-    if (strcmp(name, "me") != 0) {
+    if (strcmp(name, lbl_803303e0) != 0) {
         mop = mobjNameToPtr(name);
     } else {
         mop = *(u8 **)(evt + 0x16c);
@@ -282,7 +282,7 @@ s32 evt_mobj_wait_animation_end(u8 * evt, s32 isFirstCall) {
     u8 * mop;
     (void)isFirstCall;
     evtGetValue(evt, args[1]);
-    if (strcmp(name, "me") != 0) {
+    if (strcmp(name, lbl_803303e0) != 0) {
         mop = mobjNameToPtr(name);
     } else {
         mop = *(u8 **)(evt + 0x16c);
@@ -298,7 +298,7 @@ s32 evt_mobj_get_position(u8 * evt, s32 isFirstCall) {
     const char * name = (const char *)evtGetValue(evt, args[0]);
     u8 * mop;
     (void)isFirstCall;
-    if (strcmp(name, "me") != 0) {
+    if (strcmp(name, lbl_803303e0) != 0) {
         mop = mobjNameToPtr(name);
     } else {
         mop = *(u8 **)(evt + 0x16c);
@@ -315,7 +315,7 @@ s32 func_800f38d8(u8 * evt, s32 isFirstCall) {
     const char * offName = (const char *)evtGetValue(evt, args[1]);
     u8 * mop;
     (void)isFirstCall;
-    if (strcmp(name, "me") != 0) {
+    if (strcmp(name, lbl_803303e0) != 0) {
         mop = mobjNameToPtr(name);
     } else {
         mop = *(u8 **)(evt + 0x16c);
@@ -541,7 +541,7 @@ s32 evt_mobj_set_position(u8 * evt, s32 isFirstCall) {
     u8 * mop;
     f32 pos[3];
     (void)isFirstCall;
-    if (strcmp(name, "me") != 0) {
+    if (strcmp(name, lbl_803303e0) != 0) {
         mop = mobjNameToPtr(name);
     } else {
         mop = *(u8 **)(evt + 0x16c);
@@ -565,7 +565,7 @@ s32 evt_mobj_set_rotation(u8 * evt, s32 isFirstCall) {
     u8 * mop;
     f32 pos[3];
     (void)isFirstCall;
-    if (strcmp(name, "me") != 0) {
+    if (strcmp(name, lbl_803303e0) != 0) {
         mop = mobjNameToPtr(name);
     } else {
         mop = *(u8 **)(evt + 0x16c);
@@ -589,7 +589,7 @@ s32 evt_mobj_set_scale(u8 * evt, s32 isFirstCall) {
     u8 * mop;
     f32 pos[3];
     (void)isFirstCall;
-    if (strcmp(name, "me") != 0) {
+    if (strcmp(name, lbl_803303e0) != 0) {
         mop = mobjNameToPtr(name);
     } else {
         mop = *(u8 **)(evt + 0x16c);
@@ -818,7 +818,7 @@ void func_800f9b14(s32 camId, u8 *mobj) {
     f32 scaleMtx[3][4];
     f32 rotMtx[3][4];
     f32 scale;
-    s32 i, j;
+    s32 j, i;
 
     PSMTXRotRad(camRotMtx, 'y', 0.01745329238474369f * -*(f32 *)(camGetPtr(camId) + 0x180));
     PSMTXTrans(transMtx, 0.0f, 0.0f, 10.0f);

@@ -109,9 +109,11 @@ void func_801537a0(void);
 void func_801537a4(void);
 void func_80154bf4(s32 arg0, s32 arg1);
 
+extern const char lbl_80334be0[];
+
 void func_801501c4(void) {
     u8 *mp = marioGetPtr();
-    if (strncmp((const char *)((u8 *)gp + 0x44), "sp4", 3) == 0) {
+    if (strncmp((const char *)((u8 *)gp + 0x44), lbl_80334be0, 3) == 0) {
         if (PSVECDotProduct((const void *)(mp + 0x5c), (const void *)(mp + 0x1370)) > -2000.0f) {
             return;
         }
@@ -446,14 +448,14 @@ void func_80152940(void) {
 
 void *func_80152944(s32 id) {
     if (!((0 <= id && id < 4) ? 1 : 0)) {
-        __assert2("mario_sbr.c", 0x92c, "0 <= id && id < EXT_MAX", "id:%d", id);
+        __assert2(lbl_80334be0 + 4, 0x92c, lbl_80334be0 + 0x10, lbl_80334be0 + 0x28, id);
     }
     return *(void **)((u8 *)lbl_805120e8 + id * 0x44 + 0xc);
 }
 
 void *func_801529c4(s32 id) {
     if (!((0 <= id && id < 4) ? 1 : 0)) {
-        __assert2("mario_sbr.c", 0x92c, "0 <= id && id < EXT_MAX", "id:%d", id);
+        __assert2(lbl_80334be0 + 4, 0x92c, lbl_80334be0 + 0x10, lbl_80334be0 + 0x28, id);
     }
     return *(void **)((u8 *)lbl_805120e8 + id * 0x44 + 8);
 }
@@ -685,8 +687,7 @@ f32 func_80150764(f32 angle, f32 delta) {
             angle = 180.0f;
         }
     }
-    cur = (f32)(s32)(1000.0f * (270.0f - angle + *(f32 *)(mp + 0x170)) + ((270.0f - angle + *(f32 *)(mp + 0x170) >= 0.0f) ? 0.5f : -0.5f)) / 1000.0f;
-    cur = _sbrWrap360(cur);
+    cur = _sbrWrap360((f32)(s32)(1000.0f * (270.0f - angle + *(f32 *)(mp + 0x170)) + ((270.0f - angle + *(f32 *)(mp + 0x170) >= 0.0f) ? 0.5f : -0.5f)) / 1000.0f);
     if (_sbrWrap360(cur - *(f32 *)(mp + 0x170)) >= 180.0f) {
         delta = -delta;
     }

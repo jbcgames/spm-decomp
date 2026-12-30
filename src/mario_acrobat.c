@@ -1,8 +1,8 @@
 #include <common.h>
 
 #ifdef __cplusplus
-extern void __assert2(const char *file, s32 line, const char *cond, const char *msg, ...);
 extern "C" {
+extern void __assert2(const char *file, s32 line, const char *cond, const char *msg, ...);
 #endif
 
 typedef s32 (*AcrobatCb)(s32);
@@ -25,6 +25,7 @@ void func_8012f3c0(void);
 void func_8012f418(void);
 void func_8012f4c0(void);
 
+#pragma dont_inline on
 void func_8012dac4(void) {
     u8* mp = marioGetPtr();
     s32 r = irand(10000);
@@ -42,6 +43,7 @@ void func_8012dac4(void) {
         spsndSFXOn_3D(lbl_80426a28[*(s8*)(mp + 0x38)][idx], mp + 0x5c);
     }
 }
+#pragma dont_inline off
 
 
 extern void * wpadGetWork(void);
@@ -212,7 +214,7 @@ s32 func_8012e3c0(void) {
     zeroX = 0;
     for (i = 1; i < n; i++) {
         if (cntX < 9) {
-            s32 prev = dirX[idxX[cntX]];
+            s8 prev = dirX[idxX[cntX]];
             if (prev == 0) {
                 if (dirX[i] != 0) {
                     idxX[++cntX] = (s8)i;
@@ -241,7 +243,7 @@ s32 func_8012e3c0(void) {
             }
         }
         if (cntY < 9) {
-            s32 prev = dirY[idxY[cntY]];
+            s8 prev = dirY[idxY[cntY]];
             if (prev == 0) {
                 if (dirY[i] != 0) {
                     idxY[++cntY] = (s8)i;
@@ -270,7 +272,7 @@ s32 func_8012e3c0(void) {
             }
         }
         if (cntZ < 9) {
-            s32 prev = dirZ[idxZ[cntZ]];
+            s8 prev = dirZ[idxZ[cntZ]];
             if (prev == 0) {
                 if (dirZ[i] != 0) {
                     idxZ[++cntZ] = (s8)i;
@@ -301,16 +303,13 @@ s32 func_8012e3c0(void) {
     }
 
     if (cntX < 9) {
-        s8 *p = idxX + cntX;
-        *(p + 1) = (s8)(n - 1);
+        *(s8 *)((s32)idxX + (s32)(cntX + 1)) = (s8)(n - 1);
     }
     if (cntY < 9) {
-        s8 *p = idxY + cntY;
-        *(p + 1) = (s8)(n - 1);
+        *(s8 *)((s32)idxY + (s32)(cntY + 1)) = (s8)(n - 1);
     }
     if (cntZ < 9) {
-        s8 *p = idxZ + cntZ;
-        *(p + 1) = (s8)(n - 1);
+        *(s8 *)((s32)idxZ + (s32)(cntZ + 1)) = (s8)(n - 1);
     }
 
     gapX = idxX[1] - idxX[0];
@@ -1261,9 +1260,11 @@ typedef struct AcrobatEntry {
 } AcrobatEntry;
 
 void func_8012db74(void) {
+    u8 *tbl = lbl_80426840;
     u8 *mp = marioGetPtr();
     AcrobatEntry **list;
     AcrobatEntry *e;
+
 
     if (!(*(u16 *)(mp + 0x1498) & 1U)) {
         return;
@@ -1271,23 +1272,19 @@ void func_8012db74(void) {
 
     {
         s32 cancel = 0;
-        if (*(s32 *)(mp + 0x1c4) == 0) {
-            if (*(u32 *)(mp + 4) & 0x00000100U) {
-                cancel = 1;
-            } else {
-                u16 mot = *(u16 *)(mp + 0x2c);
-                if (mot == 0x24 || mot == 0x0e || mot == 0x2a) {
-                    *(s32 *)(mp + 0x14b8) = 0;
-                    *(s32 *)(mp + 0x14bc) = 0;
-                    *(u16 *)(mp + 0x1498) |= 4;
-                    return;
-                }
-                if (mot != 9 && mot != 10 && mot != 0x4a) {
-                    cancel = 1;
-                }
-            }
-        } else {
+        if (*(s32 *)(mp + 0x1c4) != 0 || (*(u32 *)(mp + 4) & 0x00000100U)) {
             cancel = 1;
+        } else {
+            u16 mot = *(u16 *)(mp + 0x2c);
+            if (mot == 0x24 || mot == 0x0e || mot == 0x2a) {
+                *(s32 *)(mp + 0x14b8) = 0;
+                *(s32 *)(mp + 0x14bc) = 0;
+                *(u16 *)(mp + 0x1498) |= 4;
+                return;
+            }
+            if (mot != 9 && mot != 10 && mot != 0x4a) {
+                cancel = 1;
+            }
         }
         if (cancel) {
             func_8012f4c0();
@@ -1365,19 +1362,24 @@ void func_8012db74(void) {
 
     switch (*(s8 *)(mp + 0x38)) {
         case 0:
-            list = (AcrobatEntry **)(lbl_80426840 + 0x150);
+            list = (AcrobatEntry **)(tbl + 0x150);
             break;
         case 1:
-            list = (AcrobatEntry **)(lbl_80426840 + 0x15c);
+            list = (AcrobatEntry **)(tbl + 0x15c);
             break;
         case 2:
-            list = (AcrobatEntry **)(lbl_80426840 + 0x168);
+            list = (AcrobatEntry **)(tbl + 0x168);
             break;
+        case 3:
         default:
-            list = (AcrobatEntry **)(lbl_80426840 + 0x174);
+            list = (AcrobatEntry **)(tbl + 0x174);
             break;
     }
 
+    s32 *bgmIdxTbl = (s32 *)(tbl + 0x1c0);
+    const char **bgmTbl = (const char **)(tbl + 0x1a8);
+    s32 *effIdTbl = (s32 *)(tbl + 0x228);
+    const char **sfxTbl = (const char **)(tbl + 0x180);
     while ((e = *list) != NULL) {
         while (e->len != 0) {
             if (*(s32 *)(mp + 0x14bc) >= e->len &&
@@ -1395,9 +1397,12 @@ void func_8012db74(void) {
                 if (*(AcrobatCb *)(mp + 0x14dc) != NULL) {
                     (*(AcrobatCb *)(mp + 0x14dc))(2);
                 }
-                *(AcrobatCb *)(mp + 0x14dc) = e->cb;
-                if (e->cb(0) != 0) {
-                    *(AcrobatCb *)(mp + 0x14dc) = NULL;
+                {
+                    AcrobatCb cb = e->cb;
+                    *(AcrobatCb *)(mp + 0x14dc) = cb;
+                    if (cb(0) != 0) {
+                        *(AcrobatCb *)(mp + 0x14dc) = NULL;
+                    }
                 }
                 *(u16 *)(mp + 0x1498) |= 4;
                 *(s32 *)(mp + 0x14b8) = 0;
@@ -1419,15 +1424,21 @@ void func_8012db74(void) {
                     *(f32 *)(mp + 0x149c) = 5.0f;
                 }
                 rank = (s32)(*(f32 *)(mp + 0x149c) - 1.0f);
-                if (!(rank >= 0 && rank < 5)) {
-                    __assert2(lbl_80333f20, 0x3bd, lbl_80333f20 + 0x10, lbl_80333f20 + 0x22);
+                {
+                    s32 ok = 0;
+                    if (rank >= 0 && rank < 5) {
+                        ok = 1;
+                    }
+                    if (!ok) {
+                        __assert2(lbl_80333f20, 0x3bd, lbl_80333f20 + 0x10, lbl_80333f20 + 0x22);
+                    }
                 }
 
                 eff = effNameToPtr(lbl_805ae038);
                 if (eff != NULL) {
                     effDelete(eff);
                 }
-                eff = func_800cc01c(((s32 *)(lbl_80426840 + 0x228))[rank], 0.0f, 0.0f, 0.0f, 1.3f);
+                eff = func_800cc01c(effIdTbl[rank], 0.0f, 0.0f, 0.0f, 1.3f);
                 effSetName(eff, lbl_805ae038);
                 effWork = *(u8 **)((u8 *)eff + 0xc);
                 if (*(s32 *)(effWork + 0x30) != -1) {
@@ -1440,7 +1451,10 @@ void func_8012db74(void) {
 
                 digits = 1;
                 p10 = 10;
-                while (*(s32 *)(mp + 0x14a4) >= p10) {
+                while (1) {
+                    if (*(s32 *)(mp + 0x14a4) < p10) {
+                        break;
+                    }
                     p10 *= 10;
                     digits++;
                 }
@@ -1457,7 +1471,7 @@ void func_8012db74(void) {
                 if (rank < 2) {
                     confettiType = 2;
                 } else {
-                    confettiType = (rank >= 4) ? 4 : 3;
+                    confettiType = (rank < 4) ? 3 : 4;
                 }
                 confettiCount = rank / 2 + 1;
                 for (i = 0; i < confettiCount; i++) {
@@ -1484,14 +1498,14 @@ void func_8012db74(void) {
                 }
 
                 m2 = marioGetPtr();
-                spsndSFXOn_3D(((const char **)(lbl_80426840 + 0x180))[rank], m2 + 0x5c);
-                if (*(s32 *)(m2 + 0x14a8) == -1) {
-                    *(s32 *)(m2 + 0x14a8) = spsndSFXOn(((const char **)(lbl_80426840 + 0x1a8))[((s32 *)(lbl_80426840 + 0x1c0))[rank]]);
+                spsndSFXOn_3D(sfxTbl[rank], m2 + 0x5c);
+                if (*(u32 *)(m2 + 0x14a8) == 0xffffffffU) {
+                    *(s32 *)(m2 + 0x14a8) = spsndSFXOn(bgmTbl[bgmIdxTbl[rank]]);
                 } else {
-                    s32 newBgm = ((s32 *)(lbl_80426840 + 0x1c0))[rank];
-                    if (newBgm != ((s32 *)(lbl_80426840 + 0x1c0))[prevRank]) {
+                    s32 newBgm = bgmIdxTbl[rank];
+                    if (newBgm != bgmIdxTbl[prevRank]) {
                         func_8023b38c(*(s32 *)(m2 + 0x14a8), 750);
-                        *(s32 *)(m2 + 0x14a8) = spsndSFXOn_UnkEffect(((const char **)(lbl_80426840 + 0x1a8))[newBgm], 750);
+                        *(s32 *)(m2 + 0x14a8) = spsndSFXOn_UnkEffect(bgmTbl[newBgm], 750);
                     }
                 }
                 func_8012dac4();

@@ -1410,17 +1410,19 @@ extern void func_80309160(void *strm, void *outInfo);
 extern void func_8030b0f4(void *handle);
 
 static inline s32 bgmIsPrepared(void *h) {
+    s32 ret = 0;
     if (h != NULL && ((s32 (*)(void *))(*(void ***)h)[0x2c / 4])(h)) {
-        return 1;
+        ret = 1;
     }
-    return 0;
+    return ret;
 }
 
 static inline s32 bgmIsPaused(void *h) {
+    s32 ret = 0;
     if (h != NULL && ((s32 (*)(void *))(*(void ***)h)[0x30 / 4])(h)) {
-        return 1;
+        ret = 1;
     }
-    return 0;
+    return ret;
 }
 
 static inline void bgmPause(void *h, s32 pause, s32 fade) {
@@ -1466,51 +1468,42 @@ typedef struct SndGlobalLayout {
 
 void spsndBGMMain(void);
 void spsndBGMMain(void) {
-    SndGlobalLayout *g = (SndGlobalLayout *)lbl_80532d10;
-    u8 *base = (u8 *)g;
+    u8 *base = lbl_80532d10;
     u8 *bgm;
     s32 i;
     u32 mFlags = *(u32 *)((u8 *)marioGetPtr() + 0x10);
 
     if (mFlags & 0x400U) {
-        u16 v = (u16)(g->work.pitch + 500);
-        g->work.pitch = v;
-        if (v >= 0xac44U) {
-            g->work.pitch = 0xac44U;
+        sWork.unk_68 += 500;
+        if (sWork.unk_68 >= 0xac44U) {
+            sWork.unk_68 = 0xac44U;
         }
     } else if (mFlags & 0x800U) {
-        u16 v = (u16)(g->work.pitch - 500);
-        g->work.pitch = v;
-        if (v < 0x2b11U) {
-            g->work.pitch = 0x2b11U;
+        sWork.unk_68 -= 500;
+        if (sWork.unk_68 < 0x2b11U) {
+            sWork.unk_68 = 0x2b11U;
         }
-        {
-            u16 v2 = (u16)(g->work.volScale + 1);
-            g->work.volScale = v2;
-            if (v2 > 120U) {
-                g->work.volScale = 120U;
-            }
+        sWork.unk_6a += 1;
+        if (sWork.unk_6a > 120U) {
+            sWork.unk_6a = 120U;
         }
     } else {
-        if (g->work.pitch < 0x5622U) {
-            u16 v = (u16)(g->work.pitch + 500);
-            g->work.pitch = v;
-            if (v > 0x5622U) {
-                g->work.pitch = 0x5622U;
+        if (sWork.unk_68 < 0x5622U) {
+            sWork.unk_68 += 500;
+            if (sWork.unk_68 > 0x5622U) {
+                sWork.unk_68 = 0x5622U;
             }
         }
-        if (g->work.pitch > 0x5622U) {
-            u16 v = (u16)(g->work.pitch - 500);
-            g->work.pitch = v;
-            if (v < 0x5622U) {
-                g->work.pitch = 0x5622U;
+        if (sWork.unk_68 > 0x5622U) {
+            sWork.unk_68 -= 500;
+            if (sWork.unk_68 < 0x5622U) {
+                sWork.unk_68 = 0x5622U;
             }
         }
-        if (g->work.volScale > 100U) {
-            u16 v = (u16)(g->work.volScale - 1);
-            g->work.volScale = v;
-            if (v < 100U) {
-                g->work.volScale = 100U;
+        if (sWork.unk_6a > 100U) {
+            sWork.unk_6a -= 1;
+            if (sWork.unk_6a < 100U) {
+                sWork.unk_6a = 100U;
             }
         }
     }
@@ -1539,14 +1532,17 @@ void spsndBGMMain(void) {
             if (func_803026a4(base + 0xc, *(u16 *)(*(u8 **)bgm + 4)) == 2) {
                 void *strmHandle;
                 func_8030afec(&strmHandle, bgm + 4);
+                u32 info[4];
                 if (strmHandle != NULL) {
-                    u32 info[4];
                     func_80309160((u8 *)strmHandle + 0xd8, info);
-                    if (info[1] == 0xac44U) {
-                        bgmSetPitch(*(void **)(bgm + 4), (0.5f * (f32)(s32)0x5622) / 22050.0f);
-                    }
-                    func_8030b0f4(&strmHandle);
                 }
+                if (info[1] == 0xac44U) {
+                    s32 defaultPitch = 0x5622;
+                    { f32 pf = (0.5f * (f32)defaultPitch) / 22050.0f;
+                      void *h = *(void **)(bgm + 4);
+                      if (h != NULL) ((void (*)(void *, f32))(*(void ***)h)[0x3c / 4])(h, pf); }
+                }
+                func_8030b0f4(&strmHandle);
                 *(u16 *)(bgm + 0xe) = (u16)(*(u16 *)(bgm + 0xe) & ~1U);
                 func_8030b0f4(&strmHandle);
             } else {
@@ -1624,17 +1620,19 @@ void spsndBGMMain(void) {
         {
             s32 volScale = 100;
             if (*(u16 *)(bgm + 0xe) & 0x800U) {
-                s32 pitchVal = g->work.pitch;
+                s32 pitchVal = sWork.unk_68;
                 if (pitchVal < 0x2b11) {
                     pitchVal = 0x2b11;
                 }
                 if (pitchVal > 0xac44) {
                     pitchVal = 0xac44;
                 }
-                bgmSetPitch(*(void **)(bgm + 4), (0.5f * (f32)pitchVal) / 22050.0f);
-                volScale = g->work.volScale;
+                { f32 pf = (0.5f * (f32)pitchVal) / 22050.0f;
+                  void *h = *(void **)(bgm + 4);
+                  if (h != NULL) ((void (*)(void *, f32))(*(void ***)h)[0x3c / 4])(h, pf); }
+                volScale = sWork.unk_6a;
             }
-            if (g->work.flags & 1U) {
+            if (sWork.flags & 1U) {
                 u8 vol = bgm[8];
                 if (*(u8 **)bgm != NULL) {
                     vol = (u8)(((s32)vol * (*(u8 **)bgm)[8]) / 127);
@@ -1653,7 +1651,9 @@ void spsndBGMMain(void) {
                     s32 clamped = finalVol;
                     if (clamped < 0) clamped = 0;
                     if (clamped > 127) clamped = 127;
-                    bgmSetVolume(*(void **)(bgm + 4), (f32)clamped / 127.0f, 0);
+                    { f32 vf = (f32)clamped / 127.0f;
+                      void *h = *(void **)(bgm + 4);
+                      if (h != NULL) ((void (*)(void *, f32, s32))(*(void ***)h)[0x38 / 4])(h, vf, 0); }
                     if (finalVol == 0) {
                         bgmPause(*(void **)(bgm + 4), 1, 0);
                     } else if (bgmIsPaused(*(void **)(bgm + 4))) {
@@ -1662,7 +1662,9 @@ void spsndBGMMain(void) {
                 }
             } else {
                 s32 zero = 0;
-                bgmSetVolume(*(void **)(bgm + 4), (f32)zero / 127.0f, 0);
+                { f32 vf = (f32)zero / 127.0f;
+                  void *h = *(void **)(bgm + 4);
+                  if (h != NULL) ((void (*)(void *, f32, s32))(*(void ***)h)[0x38 / 4])(h, vf, 0); }
                 bgmPause(*(void **)(bgm + 4), 1, 0);
             }
         }
@@ -2395,18 +2397,18 @@ static s16 spsndCalcPitch(s32 note) {
         note = 0x54;
     }
     if (note >= 0x48) {
-        return (s16)(4096.0f * lbl_804e4fd0[note - 0x48] + 4096.0f);
+        return (s16)(4096.0f * lbl_804e4fd0[(u32)(note - 0x48)] + 4096.0f);
     } else if (note >= 0x3c) {
-        return (s16)(4096.0f * lbl_804e4fd0[note - 0x3c]);
+        return (s16)(4096.0f * lbl_804e4fd0[(u32)(note - 0x3c)]);
     } else if (note >= 0x30) {
-        return (s16)(-4096.0f * lbl_804e4fd0[0x3c - note]);
+        return (s16)(-4096.0f * lbl_804e4fd0[-0x24 - note]);
     } else {
-        return (s16)(-4096.0f - 4096.0f * lbl_804e4fd0[0x30 - note]);
+        return (s16)(-4096.0f - 4096.0f * lbl_804e4fd0[-0x18 - note]);
     }
 }
 
 static s32 spsndCheckPlayingName(const char * name) {
-    u8 * p = lbl_80532d10 + 0x358;
+    u8 * p = (u8 *)sSfxPlayers;
     s32 i;
     for (i = 0; i < 0x20; i++, p += 0x3c) {
         u8 * ent = *(u8 **)p;
@@ -2418,8 +2420,7 @@ static s32 spsndCheckPlayingName(const char * name) {
 }
 
 s32 __spsndSFXOn(const char * name, s8 volume, s8 pan, s32 delay, Vec3 * position, u32 param_6) {
-    u8 * sub = (u8 *)&sWork;
-    u16 gflags = *(u16 *)(sub + 0x6c);
+    u16 gflags = *(u16 *)((u8 *)&sWork + 0x6c);
     u8 * slot = NULL;
     u8 * info;
     s32 i;
@@ -2428,7 +2429,6 @@ s32 __spsndSFXOn(const char * name, s8 volume, s8 pan, s32 delay, Vec3 * positio
     s32 absDelay;
     s32 slotIdx;
     u32 pitchInfo;
-    u16 seq;
 
     if (!(gflags & 8U)) {
         return -1;
@@ -2442,7 +2442,7 @@ s32 __spsndSFXOn(const char * name, s8 volume, s8 pan, s32 delay, Vec3 * positio
         }
     }
 
-    info = (u8 *)bsearch(name, lbl_805aea1c, *(u16 *)(sub + 0x62), 0x14, func_80237a10);
+    info = (u8 *)bsearch(name, lbl_805aea1c, *(u16 *)((u8 *)&sWork + 0x62), 0x14, func_80237a10);
     if (info == NULL) {
         return -1;
     }
@@ -2560,10 +2560,11 @@ s32 __spsndSFXOn(const char * name, s8 volume, s8 pan, s32 delay, Vec3 * positio
 
     if (param_6 != 0) {
         s16 step;
+        s32 maxVal = 0x6400;
         *(s16 *)(slot + 0x2c) = 1;
         *(s16 *)(slot + 0x2e) = 0;
-        *(s16 *)(slot + 0x30) = 0x6400;
-        step = (s16)((f32)0x6400 / ((f32)(s32)param_6 / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
+        *(s16 *)(slot + 0x30) = (s16)maxVal;
+        step = (s16)((f32)maxVal / ((f32)(s32)param_6 / (1000.0f / (f32)*(s32 *)((u8 *)gp + 4))));
         *(s16 *)(slot + 0x32) = step;
         if (step <= 0) {
             *(s16 *)(slot + 0x32) = 0;
@@ -2574,13 +2575,12 @@ s32 __spsndSFXOn(const char * name, s8 volume, s8 pan, s32 delay, Vec3 * positio
     }
 
     *(s16 *)(slot + 0x34) = 0;
-    seq = (u16)(*(u16 *)(sub + 0x66) + 1);
-    *(u16 *)(sub + 0x66) = seq;
-    if (seq > 0x7fffU) {
-        *(u16 *)(sub + 0x66) = 1;
+    *(u16 *)((u8 *)&sWork + 0x66) += 1;
+    if (*(u16 *)((u8 *)&sWork + 0x66) > 0x7fffU) {
+        *(u16 *)((u8 *)&sWork + 0x66) = 1;
     }
-    *(u16 *)(slot + 0x1c) = *(u16 *)(sub + 0x66);
-    return slotIdx | ((s32)*(u16 *)(sub + 0x66) << 16);
+    *(u16 *)(slot + 0x1c) = *(u16 *)((u8 *)&sWork + 0x66);
+    return slotIdx | ((s32)*(u16 *)((u8 *)&sWork + 0x66) << 16);
 }
 
 

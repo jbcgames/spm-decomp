@@ -1,5 +1,7 @@
 #include <common.h>
 typedef f32 Mtx34[3][4];
+typedef f32 Mtx44[4][4];
+typedef struct { f32 x, y, z; } LoadVec3;
 #include <msl/string.h>
 
 typedef struct { u8 r, g, b, a; } GXColor;
@@ -66,8 +68,16 @@ typedef struct {
 } LoadWork;
 
 typedef struct {
-    u16 flags;
-    u8 pad[0x25b6];
+    u16 flags;          // 0x00
+    u8 pad_02[0x26];    // 0x02
+    char name[0x20];    // 0x28
+    u8 pad_48[0xc0];    // 0x48
+    s64 playTime;       // 0x108
+    u8 pad_110[0x38];   // 0x110
+    u32 storyProgress;  // 0x148
+    u8 pad_14c[0x19c8]; // 0x14c
+    s32 score;          // 0x1b14
+    u8 pad_1b18[0xaa0]; // 0x1b18
 } LoadSaveFile;
 
 typedef struct {
@@ -81,9 +91,62 @@ typedef struct {
 } LoadSpmarioGlobals;
 
 typedef struct {
-    u8 unk_0[0x54];
-    Mtx34 cameraMtx;
+    u32 unk_00;          // 0x00
+    u32 unk_04;          // 0x04
+    u16 unk_08;          // 0x08
+    u16 unk_0a;          // 0x0a
+    u32 unk_0c;          // 0x0c
+    u32 unk_10;          // 0x10
+    u32 unk_14;          // 0x14
+    u16 unk_18;          // 0x18
+    u16 unk_1a;          // 0x1a
+    u16 unk_1c;          // 0x1c
+    u16 unk_1e;          // 0x1e
+    u32 unk_20[12];      // 0x20
+    u32 unk_50;          // 0x50
+    Mtx34 cameraMtx;     // 0x54
+    f32 unk_84[4];       // 0x84
+    Mtx44 projection;    // 0x94
+    u32 unk_d4;          // 0xd4
+    u32 unk_d8[4];       // 0xd8
+    f32 unk_e8[6];       // 0xe8
+    u32 unk_100[3];      // 0x100
+    f32 unk_10c;         // 0x10c
+    u32 unk_110[2];      // 0x110
+    f32 unk_118[7];      // 0x118
+    u32 unk_134[9];      // 0x134
+    s32 projType;        // 0x158
+    u32 unk_15c[9];      // 0x15c
+    f32 unk_180[3];      // 0x180
+    f32 aspect;          // 0x18c
+    f32 unk_190[2];      // 0x190
+    u32 unk_198[10];     // 0x198
+    f32 unk_1c0[4];      // 0x1c0
+    u32 unk_1d0[10];     // 0x1d0
+    f32 unk_1f8[4];      // 0x1f8
+    u32 unk_208[13];     // 0x208
+    u32 unk_23c;         // 0x23c
+    u32 unk_240[23];     // 0x240
+    f32 unk_29c[3];      // 0x29c
+    u32 unk_2a8;         // 0x2a8
+    u32 unk_2ac;         // 0x2ac
+    u32 unk_2b0[5];      // 0x2b0
+    f32 unk_2c4[2];      // 0x2c4
+    u32 unk_2cc[3];      // 0x2cc
+    f32 unk_2d8[4];      // 0x2d8
+    u32 unk_2e8;         // 0x2e8
 } LoadCamEntry;
+
+typedef struct {
+    u8 unk_0[0xa4];
+    TPLHeader ** data;
+} LoadFileEntry;
+
+typedef struct {
+    s32 texId;
+    f32 x;
+    f32 y;
+} LoadBtnEntry;
 
 extern LoadSpmarioGlobals * gp;
 extern s32 lbl_805ae098;
@@ -143,6 +206,32 @@ extern void GXSetAlphaCompare(s32, u8, s32, s32, u8);
 extern void GXSetZMode(u8, s32, u8);
 extern void PSMTXTrans(Mtx34, f32, f32, f32);
 extern void PSMTXConcat(Mtx34, Mtx34, Mtx34);
+extern void PSMTXScale(Mtx34, f32, f32, f32);
+extern void PSMTXRotRad(Mtx34, char, f32);
+extern LoadCamEntry * camGetPtr(s32);
+extern void GXGetViewportv(f32 *);
+extern void GXSetViewport(f32, f32, f32, f32, f32, f32);
+extern void GXGetProjectionv(f32 *);
+extern void GXSetProjectionv(const f32 *);
+extern void GXSetProjection(Mtx44, s32);
+extern f32 intplGetValue(s32, s32, s32, f32, f32);
+extern void gxsubInit_Colour(void);
+extern void gxsubDrawQuadGradient(f32, f32, f32, f32, GXColor *, GXColor *);
+extern void gxsubInit_Tpl(TPLHeader *);
+extern void gxsubEnableTexAlpha(void);
+extern void gxsubDrawTextureMtx(s32, Mtx34, GXColor *);
+extern void iconDispGxCol(Mtx34, s32, u16, GXColor *);
+extern void iconDispGx(LoadVec3 *, s32, u16, f32);
+extern void FontDrawStart(void);
+extern void FontDrawEdge(void);
+extern void FontDrawColor(GXColor *);
+extern void FontDrawMessageMtx(Mtx34, const char *);
+extern u16 FontGetMessageWidth(const char *);
+extern const char * msgSearch(const char *);
+extern const char * pausewinNumberToString(s32, s32);
+extern s32 sprintf(char *, const char *, ...);
+extern void windowDispGX_ItemBox(s32, GXColor *, f32, f32, f32, f32, f32);
+extern f64 fmod(f64, f64);
 void loadInit(void);
 void loadExit(void);
 s32 loadMain(void);
@@ -181,6 +270,30 @@ static LoadColorPair lbl_80428980[6] = {
 
 static s32 evt_load_confirm[26] = { 1 };
 static s32 evt_load_intro[16] = { 1 };
+
+static const char * lbl_80428ad8[4] = {
+    "filesel_01",
+    "filesel_02",
+    "filesel_03",
+    "filesel_04",
+};
+
+static u32 lbl_80428ae8[8] = {
+    4, 53, 95, 125, 173, 220, 286, 353,
+};
+
+static f32 lbl_80428b08[4][4] = {
+    {  0.0f, -90.0f, -180.0f, -135.0f },
+    { 90.0f,   0.0f,  135.0f,  180.0f },
+    {  0.0f, -45.0f,    0.0f,  -90.0f },
+    { 45.0f,   0.0f,   90.0f,    0.0f },
+};
+
+static const LoadBtnEntry lbl_803366a8[3] = {
+    { 5, -200.0f, -180.0f },
+    { 6,    0.0f, -180.0f },
+    { 7,  200.0f, -180.0f },
+};
 
 static LoadBgScroll lbl_80428a58[8] = {
     {  70.0f, -150.0f,  1.0f,  0.0f },
@@ -725,8 +838,303 @@ void func_8017e5f8(TPLHeader * tpl, u32 baseTexId)
 
 void func_8017e880(s32 camId, void * param)
 {
+    LoadCursorNav * nav = &lbl_804288a0[lbl_805ae0d0->cursor];
+    LoadCamEntry * cam11 = camGetPtr(11);
+    LoadCamEntry savedCam;
+    f32 savedViewport[6];
+    f32 savedProj[7];
+    Mtx34 mtx, scaleMtx, rotMtx;
+    GXColor col0, col1;
+    LoadSaveFile * files;
+    f32 t, invT, h, w;
+    s32 i, j;
+
     (void)camId;
     (void)param;
+
+    if (lbl_805ae0d0->tplFile == NULL) {
+        return;
+    }
+    if (lbl_805ae0d0->state >= 250 && lbl_805ae0d0->state < 300) {
+        return;
+    }
+    if (lbl_805ae0d0->state >= 1000) {
+        nav = &lbl_80428910[lbl_805ae0d0->cursor];
+    }
+
+    GXGetViewportv(savedViewport);
+    GXGetProjectionv(savedProj);
+    GXSetProjection(cam11->projection, cam11->projType);
+    savedCam = *camGetCurPtr();
+    *camGetCurPtr() = *cam11;
+
+    lbl_805ae0d0->colorTimer++;
+    if (lbl_805ae0d0->colorTimer > 23) {
+        lbl_805ae0d0->colorTimer = 23;
+    }
+
+    t = intplGetValue(11, lbl_805ae0d0->colorTimer, 23, 0.0f, 1.0f);
+    invT = 1.0f - t;
+
+    {
+        LoadColorPair * dst = &lbl_80428980[nav->id];
+        LoadWork * wp = lbl_805ae0d0;
+        GXColor curCol0, curCol1;
+        col1.r = (u8)((f32)wp->col0.r * invT + (f32)dst->c0.r * t);
+        col1.g = (u8)((f32)wp->col0.g * invT + (f32)dst->c0.g * t);
+        col1.b = (u8)((f32)wp->col0.b * invT + (f32)dst->c0.b * t);
+        col1.a = 255;
+
+        col0.r = (u8)((f32)wp->col1.r * invT + (f32)dst->c1.r * t);
+        col0.g = (u8)((f32)wp->col1.g * invT + (f32)dst->c1.g * t);
+        col0.b = (u8)((f32)wp->col1.b * invT + (f32)dst->c1.b * t);
+        col0.a = 255;
+
+        wp->curCol0 = col1;
+        lbl_805ae0d0->curCol1 = col0;
+
+        h = 480.0f;
+        w = h * cam11->aspect;
+        gxsubInit_Colour();
+        curCol0 = col0;
+        curCol1 = col1;
+        gxsubDrawQuadGradient(-w * 0.5f, h * 0.5f, w * 0.5f, h, &curCol1, &curCol0);
+    }
+
+    func_8017e5f8(*((LoadFileEntry *)lbl_805ae0d0->tplFile)->data, 24);
+
+    files = nandGetSaveFiles();
+    for (i = 0; i < 4; i++) {
+        GXColor slotCol0 = { 255, 255, 255, 255 };
+        GXColor slotCol1 = { 255, 0, 0, 255 };
+        f32 sx, sy;
+
+        if (i != lbl_805ae0d0->cursor || lbl_805ae0d0->colorTimer < 12) {
+            slotCol0.r = (u8)((f32)slotCol0.r * 0.75f);
+            slotCol0.g = (u8)((f32)slotCol0.g * 0.75f);
+            slotCol0.b = (u8)((f32)slotCol0.b * 0.75f);
+            slotCol1.r = (u8)((f32)slotCol1.r * 0.75f);
+            slotCol1.g = (u8)((f32)slotCol1.g * 0.75f);
+            slotCol1.b = (u8)((f32)slotCol1.b * 0.75f);
+        }
+
+        gxsubInit_Tpl(*((LoadFileEntry *)lbl_805ae0d0->tplFile)->data);
+        sx = (f32)(i % 2) * 290.0f - 145.0f;
+        sy = -150.0f * (f32)(i / 2) + 80.0f - 15.0f;
+
+        PSMTXTrans(mtx, sx, sy, 0.0f);
+        gxsubDrawTextureMtx(0, mtx, &slotCol0);
+
+        PSMTXTrans(mtx, sx - 28.0f, sy + 55.0f, 0.0f);
+        gxsubEnableTexAlpha();
+        gxsubDrawTextureMtx(i + 1, mtx, &slotCol0);
+
+        if (!(files[i].flags & 3)) {
+            for (j = 0; j < 8; j++) {
+                if (files[i].storyProgress >= lbl_80428ae8[j]) {
+                    PSMTXTrans(mtx, (sx - 114.0f) + (f32)(j * 33) - 2.0f, sy - 38.0f, 0.0f);
+                    PSMTXScale(scaleMtx, 0.75f, -0.75f, 0.75f);
+                    PSMTXConcat(mtx, scaleMtx, mtx);
+                    iconDispGxCol(mtx, 0x4010, (u16)(0x31 + j), &slotCol0);
+                }
+            }
+        }
+
+        FontDrawStart();
+        {
+            const char * label = msgSearch(lbl_80428ad8[i]);
+            PSMTXTrans(mtx, (sx - 28.0f) - 110.0f, ((sy + 55.0f) + 36.0f) + 4.0f, 0.0f);
+            PSMTXScale(scaleMtx, 0.8f, 0.8f, 0.8f);
+            PSMTXConcat(mtx, scaleMtx, mtx);
+            FontDrawEdge();
+            FontDrawColor(&slotCol0);
+            FontDrawMessageMtx(mtx, label);
+        }
+
+        if (files[i].flags & 2) {
+            const char * msg;
+            u16 mw;
+            FontDrawStart();
+            msg = msgSearch("filesel_08");
+            mw = FontGetMessageWidth(msg);
+            PSMTXTrans(mtx, sx - (f32)mw * 0.5f, sy + 20.0f, 0.0f);
+            FontDrawColor(&slotCol1);
+            FontDrawMessageMtx(mtx, msg);
+        } else if (files[i].flags & 1) {
+            const char * msg;
+            u16 mw;
+            FontDrawStart();
+            msg = msgSearch("filesel_07");
+            mw = FontGetMessageWidth(msg);
+            PSMTXTrans(mtx, sx - (f32)mw * 0.5f, sy + 20.0f, 0.0f);
+            FontDrawMessageMtx(mtx, msg);
+        } else {
+            f32 nameW;
+            FontDrawStart();
+            PSMTXTrans(mtx, (sx - 28.0f) - 80.0f, (sy + 55.0f) + 14.0f, 0.0f);
+            nameW = (f32)FontGetMessageWidth(files[i].name);
+            if (nameW > 160.0f) {
+                PSMTXScale(scaleMtx, 160.0f / nameW, 1.0f, 1.0f);
+                PSMTXConcat(mtx, scaleMtx, mtx);
+            }
+            FontDrawEdge();
+            FontDrawColor(&slotCol0);
+            FontDrawMessageMtx(mtx, files[i].name);
+
+            if (files[i].storyProgress == 0) {
+                const char * msg;
+                u16 mw;
+                FontDrawStart();
+                msg = msgSearch("filesel_13");
+                mw = FontGetMessageWidth(msg);
+                PSMTXTrans(mtx, sx - (f32)mw * 0.5f, sy + 20.0f, 0.0f);
+                FontDrawMessageMtx(mtx, msg);
+            } else {
+                f32 timeScale = 1.0f;
+                const char * msg;
+                f32 mw, y, w5, w6, y5;
+                s64 secs;
+                s32 hours, mins;
+                char hourBuf[32];
+                char minBuf[32];
+                char buf[256];
+
+                FontDrawStart();
+                msg = msgSearch("filesel_06");
+                mw = (f32)FontGetMessageWidth(msg);
+                y = sy + 4.0f;
+                if (mw > 130.0f) {
+                    PSMTXTrans(mtx, sx - 110.0f, y, 0.0f);
+                    PSMTXScale(scaleMtx, 130.0f / mw, 1.0f, 1.0f);
+                    PSMTXConcat(mtx, scaleMtx, mtx);
+                    timeScale = 130.0f / mw;
+                } else {
+                    PSMTXTrans(mtx, sx - 110.0f, y, 0.0f);
+                }
+                FontDrawMessageMtx(mtx, msg);
+
+                secs = files[i].playTime / (s64)(*(u32 *)0x800000F8 >> 2);
+                if (secs > 3599999) {
+                    hours = 999;
+                    mins = 59;
+                } else {
+                    hours = (s32)(secs / 3600);
+                    mins = (s32)((secs % 3600) / 60);
+                }
+                strcpy(hourBuf, pausewinNumberToString(hours, -1));
+                strcpy(minBuf, pausewinNumberToString(mins, 2));
+                sprintf(buf, "%s%s%s", hourBuf, (gp->language == 0) ? "：" : ":", minBuf);
+                PSMTXTrans(mtx, sx + 40.0f, y, 0.0f);
+                FontDrawMessageMtx(mtx, buf);
+
+                FontDrawStart();
+                msg = msgSearch("filesel_05");
+                w5 = (f32)FontGetMessageWidth(msg) * timeScale;
+                w6 = (f32)FontGetMessageWidth(msgSearch("filesel_06")) * timeScale;
+                y5 = sy + 30.0f;
+                PSMTXTrans(mtx, (sx - 110.0f) + (w6 - w5) * 0.5f, y5, 0.0f);
+                PSMTXScale(scaleMtx, timeScale, 1.0f, 1.0f);
+                PSMTXConcat(mtx, scaleMtx, mtx);
+                FontDrawMessageMtx(mtx, msg);
+
+                sprintf(buf, "%s", pausewinNumberToString(files[i].score, -1));
+                PSMTXTrans(mtx, sx + 40.0f, y5, 0.0f);
+                FontDrawMessageMtx(mtx, buf);
+            }
+        }
+    }
+
+    gxsubInit_Tpl(*((LoadFileEntry *)lbl_805ae0d0->tplFile)->data);
+    for (i = 0; i < 3; i++) {
+        GXColor col = { 255, 255, 255, 255 };
+        if (i == 0 && (lbl_805ae0d0->flags & 1)) {
+            PSMTXTrans(mtx, lbl_803366a8[i].x, lbl_803366a8[i].y, 0.0f);
+            {
+                GXColor disCol = { 96, 96, 96, 255 };
+                gxsubDrawTextureMtx(lbl_803366a8[i].texId, mtx, &disCol);
+            }
+        } else if (i == 1 && (lbl_805ae0d0->flags & 2)) {
+            PSMTXTrans(mtx, lbl_803366a8[i].x, lbl_803366a8[i].y, 0.0f);
+            {
+                GXColor disCol = { 96, 96, 96, 255 };
+                gxsubDrawTextureMtx(lbl_803366a8[i].texId, mtx, &disCol);
+            }
+        } else if (lbl_805ae0d0->cursor == i + 4 && lbl_805ae0d0->colorTimer > 12) {
+            PSMTXTrans(mtx, lbl_803366a8[i].x, lbl_803366a8[i].y, 0.0f);
+            {
+                GXColor shdCol = { 0, 0, 0, 96 };
+                gxsubDrawTextureMtx(lbl_803366a8[i].texId, mtx, &shdCol);
+            }
+            PSMTXTrans(mtx, lbl_803366a8[i].x - 5.0f, lbl_803366a8[i].y + 5.0f, 0.0f);
+            gxsubDrawTextureMtx(lbl_803366a8[i].texId, mtx, &col);
+        } else {
+            col.r = (u8)((s32)col.r / 2);
+            col.g = (u8)((s32)col.g / 2);
+            col.b = (u8)((s32)col.b / 2);
+            PSMTXTrans(mtx, lbl_803366a8[i].x, lbl_803366a8[i].y, 0.0f);
+            gxsubDrawTextureMtx(lbl_803366a8[i].texId, mtx, &col);
+        }
+    }
+
+    {
+        GXColor winCol = { 255, 255, 255, 255 };
+        const char * msg;
+        f32 mw;
+
+        windowDispGX_ItemBox(0x33, &winCol, -250.0f, 205.0f, 500.0f, 42.0f, 10.0f);
+        FontDrawStart();
+        msg = msgSearch(lbl_805ae0d0->msg);
+        mw = (f32)FontGetMessageWidth(msg);
+        if (mw > 450.0f) {
+            PSMTXScale(scaleMtx, 450.0f / mw, 1.0f, 1.0f);
+            PSMTXTrans(mtx, -450.0f * 0.5f, 197.0f, 0.0f);
+            PSMTXConcat(mtx, scaleMtx, mtx);
+        } else {
+            PSMTXTrans(mtx, -mw * 0.5f, 197.0f, 0.0f);
+        }
+        FontDrawMessageMtx(mtx, msg);
+    }
+
+    if (lbl_805ae0d0->state > 2000 && lbl_805ae0d0->state < 3000 &&
+        lbl_805ae0d0->copySrc < 4 && lbl_805ae0d0->copyDst < 4) {
+        f32 ax = 0.0f;
+        f32 ay;
+
+        if ((f32)fmod(lbl_80428b08[lbl_805ae0d0->copySrc][lbl_805ae0d0->copyDst], 90.0) == 0.0f) {
+            f32 srcRow = (f32)(lbl_805ae0d0->copySrc / 2);
+            f32 dstRow = (f32)(lbl_805ae0d0->copyDst / 2);
+            f32 srcCol = (f32)(lbl_805ae0d0->copySrc % 2);
+            if (srcRow == dstRow) {
+                ay = 120.0f - 140.0f * srcRow;
+            } else {
+                ax = 300.0f * srcCol - 150.0f;
+                ay = 50.0f;
+            }
+        } else {
+            ay = 50.0f;
+        }
+        ay -= 40.0f;
+
+        gxsubInit_Tpl(*((LoadFileEntry *)lbl_805ae0d0->tplFile)->data);
+        PSMTXTrans(mtx, ax, ay, 0.0f);
+        PSMTXRotRad(rotMtx, 'z', 0.017453292f * lbl_80428b08[lbl_805ae0d0->copySrc][lbl_805ae0d0->copyDst]);
+        PSMTXConcat(mtx, rotMtx, mtx);
+        {
+            GXColor arrowCol = { 255, 255, 255, 255 };
+            gxsubDrawTextureMtx(15, mtx, &arrowCol);
+        }
+    }
+
+    {
+        LoadVec3 pos = { 0.0f, 0.0f, 1.0f };
+        pos.x = lbl_805ae0d0->curX;
+        pos.y = lbl_805ae0d0->curY;
+        iconDispGx(&pos, 0x1c, 0xb3, 1.0f);
+    }
+
+    GXSetViewport(savedViewport[0], savedViewport[1], savedViewport[2], savedViewport[3], savedViewport[4], savedViewport[5]);
+    GXSetProjectionv(savedProj);
+    *camGetCurPtr() = savedCam;
 }
 
 }

@@ -3034,8 +3034,9 @@ s32 func_80166c54(s32 flag) {
             f32 vy, vx, grav;
             marioGetPtr();
             vy = (f32)sqrt(2744.0f * hh) * 1.5f;
-            vx = ((173.0f * dd) / 75.03851318359375f) / 60.0f;
-            vy = vy / 60.0f;
+            vx = (173.0f * dd) / 75.03851318359375f;
+            vx /= 60.0f;
+            vy /= 60.0f;
             grav = -0.38111111521720886f;
             if (*(u32 *)marioGetPtr() & 0x02000000U) {
                 vx *= 0.4f;
@@ -3069,8 +3070,10 @@ s32 func_80166c54(s32 flag) {
             hh = height;
             dd = dist;
             marioGetPtr();
-            vy = ((f32)sqrt(2744.0f * hh) * 1.5f) / 60.0f;
-            vx = ((173.0f * dd) / 75.03851318359375f) / 60.0f;
+            vy = (f32)sqrt(2744.0f * hh) * 1.5f;
+            vx = (173.0f * dd) / 75.03851318359375f;
+            vx /= 60.0f;
+            vy /= 60.0f;
             sincosf(func_80150688(*(f32 *)(mp + 0x184)), &s, &c);
             *(f32 *)(item + 0x3c) = vx * s;
             *(f32 *)(item + 0x44) = vx * c;
@@ -4253,18 +4256,22 @@ s32 func_80160350(Vec3 * pos, Vec3 * dir, Vec3 * side, Vec3 * outPos, f32 len) {
     rays[0].length = len;
 
     step = 25.0f;
-    for (i = 0; i < 10; i++) {
-        PSVECScale(side, &tmp, step);
-        PSVECAdd(pos, &tmp, &rays[1 + i * 2].start);
-        rays[1 + i * 2].dir = *dir;
-        rays[1 + i * 2].length = len;
+    {
+        MSHitQuery48 * p = &rays[1];
+        for (i = 0; i < 10; i++) {
+            PSVECScale(side, &tmp, step);
+            PSVECAdd(pos, &tmp, &p[0].start);
+            p[0].dir = *dir;
+            p[0].length = len;
 
-        PSVECScale(side, &tmp, -step);
-        PSVECAdd(pos, &tmp, &rays[2 + i * 2].start);
-        rays[2 + i * 2].dir = *dir;
-        rays[2 + i * 2].length = len;
+            PSVECScale(side, &tmp, -step);
+            PSVECAdd(pos, &tmp, &p[1].start);
+            p[1].dir = *dir;
+            p[1].length = len;
 
-        step += 25.0f;
+            step += 25.0f;
+            p += 2;
+        }
     }
 
     func_800710b4(rays, 21, func_80160010, 250.0f);
@@ -4301,9 +4308,10 @@ s32 func_80160350(Vec3 * pos, Vec3 * dir, Vec3 * side, Vec3 * outPos, f32 len) {
 
         for (j = 0; j < 3; j++) {
             if (subRays[j].hitObj == NULL) {
-                if (j == 0) {
-                    break;
+                if (j != 0) {
+                    continue;
                 }
+                break;
             } else if (hitGetAttr(subRays[j].hitObj) & 0x2004U) {
                 break;
             }
@@ -4747,17 +4755,23 @@ s32 func_8016c944(void * workPtr, s32 mode) {
 }
 
 void func_8015b99c(void * arg) {
+    s32 outOfView;
     u8 * p = (u8 *)arg;
     u8 * mp = (u8 *)marioGetPtr();
     f32 sx, sy, sz;
-    s32 outOfView = 0;
 
+    outOfView = 0;
     marioGetScreenPos(*(Vec3 *)(p + 0x14), &sx, &sy, &sz);
 
-    if (sx < -200.0f || sx > 608.0f + 200.0f || sy < -200.0f || sy > 480.0f + 200.0f) {
-        outOfView = 1;
-    } else if (marioCheck3d() == 1 && *(f32 *)(p + 0x14) - *(f32 *)(mp + 0x5c) > 500.0f) {
-        outOfView = 1;
+    {
+        f32 margin = 200.0f;
+        if (-margin <= sx && sx <= 608.0f + margin && -margin <= sy && sy <= 480.0f + margin) {
+            if (marioCheck3d() == 1 && *(f32 *)(p + 0x14) - *(f32 *)(mp + 0x5c) > 500.0f) {
+                outOfView = 1;
+            }
+        } else {
+            outOfView = 1;
+        }
     }
 
     if (outOfView) {
@@ -5508,7 +5522,7 @@ extern f32 func_8015051c(f32 a);
 extern void * func_80130e80(s32 a);
 extern void * func_801412f8(Vec3 * pos, f32 f1, f32 f2, f32 f3, s32 a, s32 b);
 extern void marioApplyGravity(Vec3 * in, Vec3 * out);
-extern GXColor HSV2RGB(GXColor * hsv);
+extern GXColor HSV2RGB(GXColor hsv);
 extern Vec3 lbl_804278e8[];
 
 void func_8015cc50(void * arg) {
@@ -6049,29 +6063,17 @@ static inline void __GXColor4u8(u8 r, u8 g, u8 b, u8 a) {
 }
 void func_8015801c(s32 idx1, s32 idx2, u32 hue) {
     GXColor hsv = {0, 0xaa, 0xff, 0xff};
-    GXColor hsvArg, rgb;
-    u8 h1 = (u8)(64.0f * lbl_804278e8[idx1].y + (f32)hue);
-    hsv.r = h1;
-    hsvArg = hsv;
-    rgb = HSV2RGB(&hsvArg);
-    *(volatile f32 *)0xCC008000 = lbl_804278e8[idx1].x;
-    *(volatile f32 *)0xCC008000 = lbl_804278e8[idx1].y;
-    *(volatile f32 *)0xCC008000 = lbl_804278e8[idx1].z;
-    *(volatile u8 *)0xCC008000 = rgb.r;
-    *(volatile u8 *)0xCC008000 = rgb.g;
-    *(volatile u8 *)0xCC008000 = rgb.b;
-    *(volatile u8 *)0xCC008000 = rgb.a;
+    GXColor rgb1, rgb2;
 
-    hsv.r = (u8)(64.0f * lbl_804278e8[idx2].y + (f32)hue);
-    hsvArg = hsv;
-    rgb = HSV2RGB(&hsvArg);
-    *(volatile f32 *)0xCC008000 = lbl_804278e8[idx2].x;
-    *(volatile f32 *)0xCC008000 = lbl_804278e8[idx2].y;
-    *(volatile f32 *)0xCC008000 = lbl_804278e8[idx2].z;
-    *(volatile u8 *)0xCC008000 = rgb.r;
-    *(volatile u8 *)0xCC008000 = rgb.g;
-    *(volatile u8 *)0xCC008000 = rgb.b;
-    *(volatile u8 *)0xCC008000 = rgb.a;
+    hsv.r = (u8)((f32)hue + 64.0f * lbl_804278e8[idx1].y);
+    rgb1 = HSV2RGB(hsv);
+    hsv.r = (u8)((f32)hue + 64.0f * lbl_804278e8[idx2].y);
+    __GXPosition3f32(lbl_804278e8[idx1].x, lbl_804278e8[idx1].y, lbl_804278e8[idx1].z);
+    __GXColor4u8(rgb1.r, rgb1.g, rgb1.b, rgb1.a);
+
+    rgb2 = HSV2RGB(hsv);
+    __GXPosition3f32(lbl_804278e8[idx2].x, lbl_804278e8[idx2].y, lbl_804278e8[idx2].z);
+    __GXColor4u8(rgb2.r, rgb2.g, rgb2.b, rgb2.a);
 }
 
 
@@ -7427,6 +7429,9 @@ void func_8015b264(void *a, void *b) {
 
 void func_80160944(u8 *mp) {
     u8 *jp = mp + 0xcd8;
+    Vec3 target;
+    Vec3 hitPos;
+    Vec3 pos;
 
     if (*(u32 *)(mp + 0xc) & 1U) {
         *(u32 *)(mp + 0xc) &= ~1U;
@@ -7486,7 +7491,6 @@ void func_80160944(u8 *mp) {
                 break;
             }
             if (!(*(u32 *)mp & 0x00800000U)) {
-                Vec3 pos;
                 func_8016060c(&pos);
                 *(f32 *)(mp + 0x3d8) = pos.x;
                 *(f32 *)(mp + 0x3dc) = pos.y;
@@ -7507,16 +7511,19 @@ void func_80160944(u8 *mp) {
             dy = *(f32 *)(jp + 0x30) - prevY;
             *(f32 *)(jp + 8) = dy;
             *(f32 *)(mp + 0x60) += dy;
-            if (*(f32 *)(mp + 0x60) >= 300.0f + *(f32 *)(mp + 0x3dc)) {
-                Vec3 target;
-                f32 dist;
-                target.x = *(f32 *)(mp + 0x3d8);
+            if (*(f32 *)(mp + 0x60) < 300.0f + *(f32 *)(mp + 0x3dc)) break;
+            {
+                f32 tx, tz, spd, dist;
+                tx = *(f32 *)(mp + 0x3d8);
+                tz = *(f32 *)(mp + 0x3e0);
+                target.x = tx;
                 target.y = *(f32 *)(mp + 0x3dc);
-                target.z = *(f32 *)(mp + 0x3e0);
-                *(f32 *)(mp + 0x148) = 8.0f;
-                dist = distABf(target.x, target.z, *(f32 *)(mp + 0x5c), *(f32 *)(mp + 0x64));
-                *(f32 *)(mp + 0x44) = (f32)(s16)(dist / 8.0f);
-                *(f32 *)(mp + 0x178) = angleABf(*(f32 *)(mp + 0x5c), *(f32 *)(mp + 0x64), target.x, target.z);
+                target.z = tz;
+                spd = 8.0f;
+                *(f32 *)(mp + 0x148) = spd;
+                dist = distABf(tx, tz, *(f32 *)(mp + 0x5c), *(f32 *)(mp + 0x64));
+                *(f32 *)(mp + 0x44) = (f32)(s16)(dist / spd);
+                *(f32 *)(mp + 0x178) = angleABf(*(f32 *)(mp + 0x5c), *(f32 *)(mp + 0x64), tx, tz);
                 *(s32 *)(mp + 0x3c) = 0x16;
                 *(f32 *)(mp + 0x370) = (target.y - *(f32 *)(mp + 0x368)) / *(f32 *)(mp + 0x44);
             }
@@ -7542,7 +7549,6 @@ void func_80160944(u8 *mp) {
             break;
         case 0x1e: {
             s32 hit = 0;
-            Vec3 hitPos;
             *(s32 *)(mp + 0x1c4) = 0;
             func_801442b4(jp);
             if (*(f32 *)(mp + 0x60) <= 50.0f + *(f32 *)(mp + 0x3dc)) {
@@ -7557,7 +7563,7 @@ void func_80160944(u8 *mp) {
                 marioChgPose(lbl_803351d0 + 0xa6);
                 m = (u8 *)marioGetPtr();
                 sc = (*(u32 *)m & 0x02000000U) ? 0.2f : 0.6f;
-                if (*(u8 *)(m + 0x38) == 2) {
+                if (*(s8 *)(m + 0x38) == 2) {
                     sc *= 2.0f;
                 }
                 ev = (u8 *)evtEntry((s32 *)lbl_80427998, 0, 0);

@@ -1389,7 +1389,7 @@ s32 func_80027020(u8 * evt, s32 isFirstCall) {
     (void)isFirstCall;
     u8 * mario = (u8 *)marioGetPtr();
     u8 * cam = (u8 *)camGetPtr(*(s32 *)(mario + 0x120));
-    Vec3 targetPos, camPos, dir, grav, mapMax, mapMin, p1, p2;
+    Vec3 camPos, targetPos, dir, grav, mapMax, mapMin, p1, p2;
     f32 dist;
 
     marioGetGravUnitDown(&grav);
@@ -1403,8 +1403,10 @@ s32 func_80027020(u8 * evt, s32 isFirstCall) {
 
     if (camCheck3d(*(s32 *)(mario + 0x120)) != 0) {
         f32 d = *(f32 *)(cam + 0x184);
-        f32 baseY = *(f32 *)(mario + 0x60) - 94.91000366210938f * grav.y;
-        f32 diffY = 123.08000183105469f - 94.91000366210938f;
+        f32 h1 = 94.91000366210938f;
+        f32 h2 = 123.08000183105469f;
+        f32 baseY = *(f32 *)(mario + 0x60) - h1 * grav.y;
+        f32 diffY = h2 - h1;
         dist = d;
         targetPos.x = *(f32 *)(mario + 0x5c);
         targetPos.y = baseY;
@@ -1425,13 +1427,13 @@ s32 func_80027020(u8 * evt, s32 isFirstCall) {
     }
 
     if (!(*(u32 *)cam & 0x00200000U)) {
-        f32 halfW = dist * (f32)tan((f64)(0.01745329238474369f * (*(f32 *)(cam + 0x188) * 0.5f))) * *(f32 *)(cam + 0x18c);
+        f32 halfW = dist * (f32)tan(0.01745329238474369f * (*(f32 *)(cam + 0x188) * 0.5f)) * *(f32 *)(cam + 0x18c);
         f32 negHalfW = -halfW;
         mapMax = *(Vec3 *)((u8 *)mapGetWork() + 0x120);
         mapMin = *(Vec3 *)((u8 *)mapGetWork() + 0x174);
         if (func_800533cc(camCheck3d(*(s32 *)(mario + 0x120)), (Vec3 *)(mario + 0x5c), &p1, &p2) != 0) {
             f32 d2 = ((f32 (*)(const void *, const void *))PSVECDistance)(&p1, &p2);
-            f32 hw = d2 * (f32)tan((f64)(0.01745329238474369f * (*(f32 *)(cam + 0x188) * 0.5f))) * *(f32 *)(cam + 0x18c);
+            f32 hw = d2 * (f32)tan(0.01745329238474369f * (*(f32 *)(cam + 0x188) * 0.5f)) * *(f32 *)(cam + 0x18c);
             f32 nhw = -hw;
             mapMin.y = p2.y;
             mapMax.y = p2.y;
@@ -1445,7 +1447,7 @@ s32 func_80027020(u8 * evt, s32 isFirstCall) {
             mapMin.x += 5.0f;
             mapMin.z += 5.0f;
         }
-        if ((f32)__fabs(dir.x) > 0.5f) {
+        if (__fabsf(dir.x) > 0.5f) {
             if (targetPos.z + negHalfW < mapMin.z) targetPos.z = mapMin.z - negHalfW;
             if (targetPos.z + halfW > mapMax.z) targetPos.z = mapMax.z - halfW;
             if (camPos.z + negHalfW < mapMin.z) camPos.z = mapMin.z - negHalfW;
@@ -1469,7 +1471,7 @@ s32 func_80026c1c(u8 * evt, s32 isFirstCall) {
     static const f32 sOffY[4] = {60.0f, 65.0f, 75.0f, 60.0f};
     u8 * mario = (u8 *)marioGetPtr();
     u8 * cam = (u8 *)camGetPtr(*(s32 *)(mario + 0x120));
-    Vec3 targetPos, camPos, dir, grav, mapMax, mapMin, p1, p2;
+    Vec3 camPos, targetPos, dir, grav, mapMax, mapMin, p1, p2;
     f32 dist;
 
     marioGetGravUnitDown(&grav);
@@ -1482,8 +1484,10 @@ s32 func_80026c1c(u8 * evt, s32 isFirstCall) {
     }
 
     if (camCheck3d(*(s32 *)(mario + 0x120)) != 0) {
-        f32 baseY = *(f32 *)(mario + 0x60) - 57.0f * grav.y;
-        f32 diffY = 78.0f - 57.0f;
+        f32 h1 = 57.0f;
+        f32 h2 = 78.0f;
+        f32 baseY = *(f32 *)(mario + 0x60) - h1 * grav.y;
+        f32 diffY = h2 - h1;
         dist = 210.0f;
         targetPos.x = *(f32 *)(mario + 0x5c);
         targetPos.y = baseY;
@@ -1504,13 +1508,13 @@ s32 func_80026c1c(u8 * evt, s32 isFirstCall) {
     }
 
     if (!(*(u32 *)cam & 0x00200000U)) {
-        f32 halfW = dist * (f32)tan((f64)(0.01745329238474369f * (*(f32 *)(cam + 0x188) * 0.5f))) * *(f32 *)(cam + 0x18c);
+        f32 halfW = dist * (f32)tan(0.01745329238474369f * (*(f32 *)(cam + 0x188) * 0.5f)) * *(f32 *)(cam + 0x18c);
         f32 negHalfW = -halfW;
         mapMax = *(Vec3 *)((u8 *)mapGetWork() + 0x120);
         mapMin = *(Vec3 *)((u8 *)mapGetWork() + 0x174);
         if (func_800533cc(camCheck3d(*(s32 *)(mario + 0x120)), (Vec3 *)(mario + 0x5c), &p1, &p2) != 0) {
             f32 d2 = ((f32 (*)(const void *, const void *))PSVECDistance)(&p1, &p2);
-            f32 hw = d2 * (f32)tan((f64)(0.01745329238474369f * (*(f32 *)(cam + 0x188) * 0.5f))) * *(f32 *)(cam + 0x18c);
+            f32 hw = d2 * (f32)tan(0.01745329238474369f * (*(f32 *)(cam + 0x188) * 0.5f)) * *(f32 *)(cam + 0x18c);
             f32 nhw = -hw;
             mapMin.y = p2.y;
             mapMax.y = p2.y;
@@ -1524,7 +1528,7 @@ s32 func_80026c1c(u8 * evt, s32 isFirstCall) {
             mapMin.x += 5.0f;
             mapMin.z += 5.0f;
         }
-        if ((f32)__fabs(dir.x) > 0.5f) {
+        if (__fabsf(dir.x) > 0.5f) {
             if (targetPos.z + negHalfW < mapMin.z) targetPos.z = mapMin.z - negHalfW;
             if (targetPos.z + halfW > mapMax.z) targetPos.z = mapMax.z - halfW;
             if (camPos.z + negHalfW < mapMin.z) camPos.z = mapMin.z - negHalfW;

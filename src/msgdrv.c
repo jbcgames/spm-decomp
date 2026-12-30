@@ -1900,6 +1900,7 @@ void msgAnalize(void *work, const char *msg) {
         case 0xe:
             switch (*(s32 *)(win + 8)) {
                 case 3:
+                case 0xe:
                     ((u8 *)&cell->attr)[0] = 0xff;
                     ((u8 *)&cell->attr)[1] = 0xff;
                     ((u8 *)&cell->attr)[2] = 0xff;
@@ -1926,14 +1927,12 @@ void msgAnalize(void *work, const char *msg) {
 
         if (_ismbblead(*p)) {
             u16 code = kanjiSearch(*(const u16 *)p);
-            u16 w = msgKanjiGetWidth(code);
-            f32 adv;
+            s32 adv = (s32)(scale * (f32)(msgKanjiGetWidth(code) + 4));
 
             cell->code = code;
             cell->x = x;
             cell->y = (s16)(y - (s16)(32.0f * scale));
             cell->scale = scale;
-            adv = scale * (f32)(w + 4);
             cell->attr = attr;
             {
                 u16 ch = *(const u16 *)p;
@@ -1978,7 +1977,7 @@ void msgAnalize(void *work, const char *msg) {
             case '\n':
                 cell->code = 0xfffb;
                 cell->time = time;
-                if (maxScale == 0.0f) {
+                if (0.0f == maxScale) {
                     maxScale = 1.0f;
                 }
                 if (wp->flags & 0x10U) {
@@ -2263,11 +2262,12 @@ void msgAnalize(void *work, const char *msg) {
                 } else if (strcmp(cmd, lbl_803241f0 + 0x260) == 0) {
                     centerStart = wp->cellCount;
                 } else if (strcmp(cmd, lbl_803241f0 + 0x267) == 0) {
-                    s32 i;
+                    s32 i = centerStart;
                     s32 off = (420 - x) / 2;
-                    for (i = centerStart; i < wp->cellCount; i++) {
-                        if (wp->cells[i].code < 0xfff0) {
-                            wp->cells[i].x += (s16)off;
+                    MsgAnalizeCell *ch = &wp->cells[i];
+                    for (; i < wp->cellCount; i++, ch++) {
+                        if (ch->code < 0xfff0) {
+                            ch->x += (s16)off;
                         }
                     }
                     continue;
@@ -2310,20 +2310,19 @@ void msgAnalize(void *work, const char *msg) {
                         time += speed;
                     } else {
                         u16 code;
-                        u16 w;
-                        s16 cw;
+                        u16 cw;
                         if (*(s32 *)(gp + 8) == 0) {
                             code = kanjiSearch(0x94b5);
                         } else {
                             code = hankakuSearch(-0x30);
                         }
-                        w = msgKanjiGetWidth(code);
-                        cw = (s16)(scale * (f32)(w + 4));
+                        cw = (u16)(scale * (f32)(msgKanjiGetWidth(code) + 4));
                         cell->code = code;
                         cell->x = x;
                         cell->y = (s16)(y - (s16)(32.0f * scale));
                         cell->scale = scale;
-                        cell->attr = attr | 8U;
+                        cell->attr = attr;
+                        cell->attr |= 8U;
                         if (attr & 1U) {
                             cell->unk14 = dynScale;
                         }
@@ -2332,9 +2331,9 @@ void msgAnalize(void *work, const char *msg) {
                         }
                         cell->time = time;
                         cell++;
-                        wp->cellCount++;
-                        time += speed;
                         x += cw;
+                        time += speed;
+                        wp->cellCount++;
                     }
                 } else if (strcmp(cmd, lbl_803241f0 + 0x28d) == 0) {
                     char group[0x20];
@@ -2364,13 +2363,11 @@ void msgAnalize(void *work, const char *msg) {
                         u32 i;
                         for (i = 0; i < strlen(str); i++, sp++) {
                             u16 code = hankakuSearch(*sp);
-                            u16 w = msgKanjiGetWidth(code);
-                            f32 adv;
+                            s32 adv = (s32)(scale * (f32)(msgKanjiGetWidth(code) + 2));
                             cell->code = code;
                             cell->x = x;
                             cell->y = (s16)(y - (s16)(32.0f * scale));
                             cell->scale = scale;
-                            adv = scale * (f32)(w + 2);
                             cell->attr = attr;
                             if (*p != ' ') {
                                 cell->attr |= 8U;
@@ -2393,30 +2390,31 @@ void msgAnalize(void *work, const char *msg) {
                         rubyX = x;
                     }
                 } else if (cmd[0] == 'R' || (cmd[0] == '/' && cmd[0] == 0x2f72)) {
-                    rubyFlag = (cmd[0] == 'R') ? 1 : 2;
+                    rubyFlag = 1;
+                    if (cmd[0] != 'R') {
+                        rubyFlag = 2;
+                    }
                     if (*(s32 *)(wp->win + 8) == 1) {
                         continue;
                     }
                     {
-                        const char *rp = cmd + rubyFlag;
-                        s32 len = (s32)strlen(rp) / 2;
+                        s32 len = (s32)strlen(cmd + rubyFlag) / 2;
                         s32 i;
-                        u16 totalW = 0;
-                        s16 rx;
-                        for (i = 0; i < len; i++, rp += 2) {
-                            u16 code = kanjiSearch(*(const u16 *)rp);
-                            u16 w = msgKanjiGetWidth(code);
-                            totalW += (u16)(0.55f * (scale * (f32)(w + 4)));
+                        s32 totalW = 0;
+                        s32 j = rubyFlag;
+                        for (i = 0; i < len; i++) {
+                            u16 code = kanjiSearch(*(const u16 *)&cmd[j]);
+                            totalW += (s32)(0.55f * (scale * (f32)(msgKanjiGetWidth(code) + 4)));
+                            j += 2;
                         }
-                        totalW = (u16)((f32)totalW - 0.55f * (4.0f * scale));
-                        rx = (s16)(0.5f * (((f32)(rubyX + x) - 4.0f * scale) - (f32)totalW));
-                        rp = cmd + rubyFlag;
-                        for (i = 0; i < len; i++, rp += 2) {
-                            u16 code = kanjiSearch(*(const u16 *)rp);
-                            u16 w = msgKanjiGetWidth(code);
-                            f32 adv = 0.55f * (scale * (f32)(w + 4));
+                        totalW = (s32)((f32)(u16)totalW - 0.55f * (4.0f * scale));
+                        rubyX = (s16)((((f32)(rubyX + x) - 4.0f * scale) - (f32)(u16)totalW) * 0.5f);
+                        j = rubyFlag;
+                        for (i = 0; i < len; i++) {
+                            u16 code = kanjiSearch(*(const u16 *)&cmd[j]);
+                            s32 adv = (s32)(0.55f * (scale * (f32)(msgKanjiGetWidth(code) + 4)));
                             cell->code = code;
-                            cell->x = rx;
+                            cell->x = rubyX;
                             cell->y = y;
                             cell->scale = 0.55f * scale;
                             cell->attr = attr;
@@ -2424,9 +2422,10 @@ void msgAnalize(void *work, const char *msg) {
                                 cell->unk14 = dynScale;
                             }
                             cell->time = 0;
-                            rx += (s16)adv;
+                            rubyX += (s16)adv;
                             cell++;
                             wp->cellCount++;
+                            j += 2;
                         }
                     }
                     continue;
@@ -2438,19 +2437,17 @@ void msgAnalize(void *work, const char *msg) {
 
             default: {
                 u16 code;
-                u16 w;
-                f32 adv;
+                s32 adv;
                 if (*(s32 *)(gp + 8) == 0 && *p >= '0' && *p <= '9') {
                     code = kanjiSearch((u16)(*p + 0x821f));
                 } else {
                     code = hankakuSearch(*p);
                 }
-                w = msgKanjiGetWidth(code);
+                adv = (s32)(scale * (f32)(msgKanjiGetWidth(code) + 2));
                 cell->code = code;
                 cell->x = x;
                 cell->y = (s16)(y - (s16)(32.0f * scale));
                 cell->scale = scale;
-                adv = scale * (f32)(w + 2);
                 cell->attr = attr;
                 if (*p != ' ') {
                     cell->attr |= 8U;

@@ -480,11 +480,11 @@ void func_8004f724(u8 *data) {
 }
 
 
-static inline CrVec3 crVecSub(CrVec3 a, CrVec3 b) {
+static inline CrVec3 crVecMul(CrVec3 a, f32 s) {
     CrVec3 r;
-    r.x = a.x - b.x;
-    r.y = a.y - b.y;
-    r.z = a.z - b.z;
+    r.x = a.x * s;
+    r.y = a.y * s;
+    r.z = a.z * s;
     return r;
 }
 
@@ -496,79 +496,76 @@ static inline CrVec3 crVecAdd(CrVec3 a, CrVec3 b) {
     return r;
 }
 
-static inline CrVec3 crVecScale(CrVec3 a, f32 s) {
+static inline CrVec3 crVecSub(CrVec3 a, CrVec3 b) {
     CrVec3 r;
-    r.x = a.x * s;
-    r.y = a.y * s;
-    r.z = a.z * s;
+    r.x = a.x - b.x;
+    r.y = a.y - b.y;
+    r.z = a.z - b.z;
     return r;
-}
-
-static inline f32 crVecDot(CrVec3 a, CrVec3 b) {
-    return a.y * b.y + a.x * b.x + a.z * b.z;
 }
 
 static inline CrVec3 crVecCross(CrVec3 a, CrVec3 b) {
     CrVec3 r;
-    r.x = b.y * a.z - b.z * a.y;
-    r.y = b.z * a.x - b.x * a.z;
-    r.z = b.x * a.y - b.y * a.x;
+    r.x = a.y * b.z - a.z * b.y;
+    r.y = a.z * b.x - a.x * b.z;
+    r.z = a.x * b.y - a.y * b.x;
     return r;
 }
 
-s32 func_8004fa9c(CrVec3 *rayOrig, CrVec3 *v0, CrVec3 *v1, CrVec3 *v2, f32 *outY) {
-    CrVec3 dir = { 0.0f, -1.0f, 0.0f };
-    CrVec3 a = *v0;
-    CrVec3 b = *v1;
-    CrVec3 c = *v2;
-    CrVec3 e0 = crVecSub(c, a);
-    CrVec3 e1 = crVecSub(a, b);
-    CrVec3 e2 = crVecSub(b, c);
-    CrVec3 n = crVecCross(e1, e0);
-    CrVec3 hit;
-    f32 d;
+static inline f32 crVecDot(CrVec3 a, CrVec3 b) {
+    return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+s32 func_8004fa9c(CrVec3 *P, CrVec3 *A, CrVec3 *B, CrVec3 *C, f32 *dist) {
+    CrVec3 dir = {0.0f, -1.0f, 0.0f};
+    CrVec3 e2, e1, e3;
+    CrVec3 n;
+    f32 nd, t;
+    e2 = crVecSub(*C, *A);
+    e1 = crVecSub(*A, *B);
+    e3 = crVecSub(*B, *C);
+    n = crVecCross(e2, e1);
 
     if (n.x == 0.0f && n.y == 0.0f && n.z == 0.0f) {
         return 0;
     }
+    nd = crVecDot(n, crVecSub(*P, *A));
+    if (nd > 0.0f) {
+        if (crVecDot(n, dir) >= 0.0) {
+            return 0;
+        }
+        if (crVecDot(crVecSub(*P, *A), crVecCross(e2, dir)) > 0.0) {
+            return 0;
+        }
+        if (crVecDot(crVecSub(*P, *B), crVecCross(e1, dir)) > 0.0) {
+            return 0;
+        }
+        if (crVecDot(crVecSub(*P, *C), crVecCross(e3, dir)) > 0.0) {
+            return 0;
+        }
+    } else {
+        if (crVecDot(n, dir) <= 0.0) {
+            return 0;
+        }
+        if (crVecDot(crVecSub(*P, *A), crVecCross(e2, dir)) < 0.0) {
+            return 0;
+        }
+        if (crVecDot(crVecSub(*P, *B), crVecCross(e1, dir)) < 0.0) {
+            return 0;
+        }
+        if (crVecDot(crVecSub(*P, *C), crVecCross(e3, dir)) < 0.0) {
+            return 0;
+        }
+    }
+    t = -nd / crVecDot(n, dir);
 
     {
-        CrVec3 p = *rayOrig;
-        d = crVecDot(crVecSub(p, a), n);
-        if (d > 0.0f) {
-            if (crVecDot(dir, n) >= 0.0) {
-                return 0;
-            }
-            if (crVecDot(crVecCross(dir, e0), crVecSub(p, a)) > 0.0) {
-                return 0;
-            }
-            if (crVecDot(crVecCross(dir, e1), crVecSub(p, b)) > 0.0) {
-                return 0;
-            }
-            if (crVecDot(crVecCross(dir, e2), crVecSub(p, c)) > 0.0) {
-                return 0;
-            }
-        } else {
-            if (crVecDot(dir, n) <= 0.0) {
-                return 0;
-            }
-            if (crVecDot(crVecCross(dir, e0), crVecSub(p, a)) < 0.0) {
-                return 0;
-            }
-            if (crVecDot(crVecCross(dir, e1), crVecSub(p, b)) < 0.0) {
-                return 0;
-            }
-            if (crVecDot(crVecCross(dir, e2), crVecSub(p, c)) < 0.0) {
-                return 0;
-            }
+        CrVec3 hit = crVecAdd(*P, crVecMul(dir, t));
+        if (hit.y < *dist) {
+            return 0;
         }
-
-        hit = crVecAdd(p, crVecScale(dir, -d / crVecDot(dir, n)));
+        *dist = hit.y;
     }
-    if (hit.y < *outY) {
-        return 0;
-    }
-    *outY = hit.y;
     return 1;
 }
 
@@ -1180,489 +1177,421 @@ s32 func_800533cc(s32 a, CamRoadVec* inPos, CamRoadVec* outA, CamRoadVec* outB) 
 extern double sqrt(double x);
 extern double acos(double x);
 
-s32 func_80050684(s32 flag, u8 *entry, CrVec3 *pos, CrWork *wk) {
-    u8 *out = (u8 *)wk;
-    f32 minDist = 100000000.0f;
-    s32 found = 0;
-    s32 isClosed;
-    s32 hasClamp;
-    s32 nSeg;
-    s32 startIdx;
-    s32 idxStart;
-    s32 idxEnd;
-    f32 maxW;
-    f32 minW;
-    f32 *pts;
-    f32 *dirs;
-    f32 fStart;
-    f32 fEnd;
+typedef struct CamRoadHitSPM {
+    f32 t;
+    f32 f_04;
+    f32 y;
+    CrVec3 pos;
+    CrVec3 dir;
+    s32 segment;
+    s32 flags;
+} CamRoadHitSPM;
+
+s32 func_80050684(s32 mode, u8 *curve, CrVec3 *pos, CrWork *hitPtr) {
+    CamRoadHitSPM *hit = (CamRoadHitSPM *)hitPtr;
+    f32 lx0;
+    f32 ang0, yA, yB, minDist, cx, side;
+    f32 dpx, dpz, sgn, s, limA, limB, x0, y0, z0, x1, z1, cz, r0, r1, rp, r0x, r0z, c1;
+    f32 u0x, u0z, u1x, u1z, t, c0, ang1, ratio, d, d0, yy, cross, n1x, n1z;
+    f32 r1x, r1z;
+    f32 lz0, px, pz, qx, qz, dx, dz, su1x, st, dist, dx2, dz2, cr;
+    s32 ret;
     s32 i;
-    CrVec3 tmp0;
-    CrVec3 tmp1;
-
-    if (flag == 0) {
-        isClosed = 0;
-        nSeg = *(s32 *)(entry + 0xa4) / 2;
-        startIdx = *(s32 *)(entry + 0xa0);
-        pts = (f32 *)(*(u8 **)(*(u8 **)lbl_805adf68 + 0xf8) + startIdx * 0xc);
-        dirs = (f32 *)(*(u8 **)(*(u8 **)lbl_805adf68 + 0xf8) + (startIdx + nSeg) * 0xc);
-        maxW = *(f32 *)(entry + 0x48);
-        minW = *(f32 *)(entry + 0x4c);
-        idxStart = *(s32 *)(entry + 0x40);
-        idxEnd = *(s32 *)(entry + 0x44);
-        hasClamp = *(s32 *)(entry + 0x84);
+    s32 half;
+    s32 idxA, idxB;
+    s32 flag, isGrp;
+    s32 fl;
+    s32 ok;
+    CrVec3 *pt;
+    CrVec3 *nrm;
+    CrVec3 tmp0, tmp1;
+    minDist = 100000000.0f;
+    ret = 0;
+    if (mode == 0) {
+        u8 *r = *(u8 **)lbl_805adf68;
+        s32 vtxOfs = *(s32 *)(curve + 0xa0);
+        isGrp = 0;
+        half = *(s32 *)(curve + 0xa4) / 2;
+        pt = (CrVec3 *)(*(u8 **)(r + 0xf8) + vtxOfs * 0xc);
+        nrm = (CrVec3 *)(*(u8 **)(r + 0xf8) + (vtxOfs + half) * 0xc);
+        limA = *(f32 *)(curve + 0x48);
+        limB = *(f32 *)(curve + 0x4c);
+        idxA = *(s32 *)(curve + 0x40);
+        idxB = *(s32 *)(curve + 0x44);
+        flag = *(s32 *)(curve + 0x84);
     } else {
-        nSeg = *(s32 *)(entry + 0x64) / 2;
-        startIdx = *(s32 *)(entry + 0x60);
-        pts = (f32 *)(*(u8 **)(*(u8 **)lbl_805adf68 + 0xf8) + startIdx * 0xc);
-        dirs = (f32 *)(*(u8 **)(*(u8 **)lbl_805adf68 + 0xf8) + (startIdx + nSeg) * 0xc);
-        maxW = 0.0f;
-        minW = 0.0f;
-        idxStart = 0;
-        idxEnd = 1;
-        hasClamp = 0;
-        isClosed = 1;
+        u8 *r = *(u8 **)lbl_805adf68;
+        s32 stripOfs = *(s32 *)(curve + 0x60);
+        idxA = 0;
+        idxB = 1;
+        half = *(s32 *)(curve + 0x64) / 2;
+        limB = limA = 0.0f;
+        pt = (CrVec3 *)(*(u8 **)(r + 0xf8) + stripOfs * 0xc);
+        nrm = (CrVec3 *)(*(u8 **)(r + 0xf8) + (stripOfs + half) * 0xc);
+        flag = 0;
+        isGrp = 1;
     }
-
-    fStart = dirs[idxStart * 3 + 1];
-    fEnd = dirs[idxEnd * 3 + 1];
-    if (__fabs(fEnd - fStart) < 0.0001f) {
-        fStart = fEnd;
+    yA = nrm[idxA].y;
+    yB = nrm[idxB].y;
+    if (__fabs(yB - yA) < 0.0001f) {
+        yA = yB;
     }
-    if (isClosed != 0) {
-        hasClamp = 0;
+    if (isGrp) {
+        flag = 0;
     }
-
-    tmp0.x = pts[0];
-    tmp0.y = pts[1];
-    tmp0.z = pts[2];
-
-    for (i = 0; i < nSeg - 1; i++) {
-        s32 i0 = i * 3;
-        s32 i1 = i0 + 3;
-        f32 p0x = pts[i0 + 0];
-        f32 p0y = pts[i0 + 1];
-        f32 p0z = pts[i0 + 2];
-        f32 p1x = pts[i1 + 0];
-        f32 p1z = pts[i1 + 2];
-        f32 n0x = dirs[i0 + 0];
-        f32 n0z = dirs[i0 + 2];
-        f32 n1x = -dirs[i1 + 0];
-        f32 n1z = -dirs[i1 + 2];
-        s32 flags = 0;
-        f32 d0;
-        f32 d1;
-        f32 ax;
-        f32 az;
-        f32 bx;
-        f32 bz;
-
-        d0 = (pos->z - p0z) * n0z + (pos->x - p0x) * n0x;
-        if (d0 < 0.0f) {
+    tmp0 = pt[0];
+    for (i = 0; i < half - 1; i++) {
+        fl = 0;
+        x0 = pt[i].x;
+        y0 = pt[i].y;
+        z0 = pt[i].z;
+        x1 = pt[i + 1].x;
+        z1 = pt[i + 1].z;
+        n1x = -nrm[i + 1].x;
+        n1z = -nrm[i + 1].z;
+        if (nrm[i].x * (pos->x - x0) + nrm[i].z * (pos->z - z0) < 0.0f) {
             continue;
         }
-        d1 = (pos->z - p1z) * n1z + (pos->x - p1x) * n1x;
-        if (d1 < 0.0f) {
+        if (n1x * (pos->x - x1) + n1z * (pos->z - z1) < 0.0f) {
             continue;
         }
-
-        ax = -n0z;
-        az = n0x;
-        bx = -n1z;
-        bz = -n1x;
-        if (__fabs(ax - bx) < 0.01f && __fabs(az - bz) < 0.01f) {
-            bx = 0.5f * (ax + bx);
-            bz = 0.5f * (az + bz);
-            ax = bx;
-            az = bz;
+        u0x = -nrm[i].z;
+        u0z = nrm[i].x;
+        u1x = n1z;
+        u1z = -n1x;
+        if (__fabs(u0x - u1x) < 0.01f && __fabs(u0z - u1z) < 0.01f) {
+            u0x = u1x = 0.5f * (u0x + u1x);
+            u0z = u1z = 0.5f * (u0z + u1z);
         }
-
-        if (ax != bx || az != bz) {
-            f32 sign = 1.0f;
-            f32 t;
-            f32 cx;
-            f32 cz;
-            f32 v0x;
-            f32 v0z;
-            f32 vpx;
-            f32 vpz;
-            f32 v1x;
-            f32 v1z;
-            f32 len0;
-            f32 lenP;
-            f32 len1;
-            f32 cos0;
-            f32 cos1;
-            f32 ang0;
-            f32 ang1;
-            f32 ratio;
-            f32 dist;
-            f32 cross;
-            f32 interpY;
-
-            if (bx != 0.0f) {
-                t = ((p1z + bz * ((p0x - p1x) / bx)) - p0z) / (az - bz * (ax / bx));
-            } else if (bz != 0.0f) {
-                t = ((p1x + bx * ((p0z - p1z) / bz)) - p0x) / (ax - bx * (az / bz));
+        if (u0x != u1x || u0z != u1z) {
+            side = sgn = 1.0f;
+            if (u1x != 0.0) {
+                t = (u1z * ((x0 - x1) / u1x) + z1 - z0) / (u0z - u1z * (u0x / u1x));
+            } else if (u1z != 0.0) {
+                t = (u1x * ((z0 - z1) / u1z) + x1 - x0) / (u0x - u1x * (u0z / u1z));
             } else {
                 t = 0.0f;
             }
-            cz = p0z + t * az;
-            cx = p0x + t * ax;
-
-            v0z = p0z - cz;
-            v0x = p0x - cx;
-            len0 = v0x * v0x + v0z * v0z;
-            if (len0 != 0.0f) {
-                len0 = (f32)sqrt(len0);
+            cz = t * u0z + z0;
+            cx = t * u0x + x0;
+            r0z = z0 - cz;
+            r0x = x0 - cx;
+            r0 = r0x * r0x + r0z * r0z;
+            if (r0 != 0.0) {
+                r0 = (f32)sqrt(r0);
             }
-
-            vpz = pos->z - cz;
-            vpx = pos->x - cx;
-            lenP = vpz * vpz + vpx * vpx;
-            if (lenP != 0.0f) {
-                lenP = (f32)sqrt(lenP);
+            dpz = pos->z - cz;
+            dpx = pos->x - cx;
+            rp = dpx * dpx + dpz * dpz;
+            if (rp != 0.0) {
+                rp = (f32)sqrt(rp);
             }
-
-            v1z = p1z - cz;
-            v1x = p1x - cx;
-            len1 = v1x * v1x + v1z * v1z;
-            if (len1 != 0.0f) {
-                len1 = (f32)sqrt(len1);
+            r1z = z1 - cz;
+            r1x = x1 - cx;
+            r1 = r1x * r1x + r1z * r1z;
+            if (r1 != 0.0) {
+                r1 = (f32)sqrt(r1);
             }
-
-            cos0 = (v0z * vpz + v0x * vpx) / (len0 * lenP);
-            cos1 = (v1z * vpz + v1x * vpx) / (len1 * lenP);
-            if (cos0 < -1.0f) {
-                cos0 = -1.0f;
-            } else if (cos0 > 1.0f) {
-                cos0 = 1.0f;
+            c0 = (r0x * dpx + r0z * dpz) / (r0 * rp);
+            c1 = (r1x * dpx + r1z * dpz) / (r1 * rp);
+            if (c0 < -1.0f) {
+                c0 = -1.0f;
+            } else if (c0 > 1.0f) {
+                c0 = 1.0f;
             }
-            if (cos1 < -1.0f) {
-                cos1 = -1.0f;
-            } else if (cos1 > 1.0f) {
-                cos1 = 1.0f;
+            if (c1 < -1.0f) {
+                c1 = -1.0f;
+            } else if (c1 > 1.0f) {
+                c1 = 1.0f;
             }
-
-            ang0 = (f32)acos(cos0);
-            ang1 = (f32)acos(cos1);
+            ang0 = (f32)acos(c0);
+            ang1 = (f32)acos(c1);
+            d0 = rp - r0;
             ratio = ang0 / (ang0 + ang1);
-            dist = (lenP - len0) + ratio * ((lenP - len1) - (lenP - len0));
-            if (dist < 0.0f) {
-                sign = -1.0f;
-                dist = -dist;
+            d = ratio * ((rp - r1) - d0) + d0;
+            if (d < 0.0f) {
+                sgn = -1.0f;
+                d = -d;
             }
-            if (dist >= minDist) {
+            if (d >= minDist) {
                 continue;
             }
-            minDist = dist;
-
-            cross = v0z * (p1x - p0x) + v0x * (-(p1z - p0z));
-            interpY = dirs[i0 + 1] + ratio * (dirs[i1 + 1] - dirs[i0 + 1]);
-
-            if (hasClamp != 0) {
-                if (interpY < fStart) {
-                    if (cross > 0.0f) {
-                        if (sign < 0.0f) {
-                            if (dist > maxW) {
-                                dist = maxW;
-                                flags |= 2;
+            minDist = d;
+            cross = r0x * -(z1 - z0) + r0z * (x1 - x0);
+            yy = ratio * (nrm[i + 1].y - nrm[i].y) + nrm[i].y;
+            if (flag) {
+                if (yy < yA) {
+                    if (cross > 0.0) {
+                        if (sgn < 0.0f) {
+                            if (d > limA) {
+                                d = limA;
+                                fl |= 2;
                             }
                         } else {
-                            if (dist > minW) {
-                                dist = minW;
-                                flags |= 2;
+                            if (d > limB) {
+                                d = limB;
+                                fl |= 2;
                             }
-                            dist = -dist;
+                            d = -d;
                         }
-                    } else {
-                        if (sign < 0.0f) {
-                            if (dist > minW) {
-                                dist = minW;
-                                flags |= 2;
-                            }
-                            dist = -dist;
-                        } else {
-                            if (dist > maxW) {
-                                dist = maxW;
-                                flags |= 2;
-                            }
+                    } else if (sgn < 0.0f) {
+                        if (d > limB) {
+                            d = limB;
+                            fl |= 2;
                         }
+                        d = -d;
+                    } else if (d > limA) {
+                        d = limA;
+                        fl |= 2;
                     }
-                    found = 1;
-                    *(f32 *)(out + 0x00) = fStart;
-                    *(f32 *)(out + 0x0c) = pts[idxStart * 3 + 0] + dist * dirs[idxStart * 3 + 2];
-                    *(f32 *)(out + 0x10) = 0.0f;
-                    *(f32 *)(out + 0x14) = pts[idxStart * 3 + 2] - dist * dirs[idxStart * 3 + 0];
-                    *(f32 *)(out + 0x18) = dirs[idxStart * 3 + 0];
-                    *(f32 *)(out + 0x1c) = 0.0f;
-                    *(f32 *)(out + 0x20) = dirs[idxStart * 3 + 2];
-                    *(f32 *)(out + 0x08) = p0y;
-                    *(s32 *)(out + 0x24) = idxStart;
-                    *(s32 *)(out + 0x28) = flags | 1;
+                    ret = 1;
+                    hit->t = yA;
+                    hit->pos.x = pt[idxA].x + d * nrm[idxA].z;
+                    hit->pos.y = 0.0f;
+                    hit->pos.z = pt[idxA].z - d * nrm[idxA].x;
+                    hit->dir.x = nrm[idxA].x;
+                    hit->dir.y = 0.0f;
+                    hit->dir.z = nrm[idxA].z;
+                    hit->y = y0;
+                    hit->segment = idxA;
+                    hit->flags = fl | 1;
                     continue;
-                } else if (interpY > fEnd) {
-                    if (cross > 0.0f) {
-                        if (sign < 0.0f) {
-                            if (dist > maxW) {
-                                dist = maxW;
-                                flags |= 2;
-                            }
-                        } else {
-                            if (dist > minW) {
-                                dist = minW;
-                                flags |= 2;
-                            }
-                            dist = -dist;
-                        }
-                    } else {
-                        if (sign < 0.0f) {
-                            if (dist > minW) {
-                                dist = minW;
-                                flags |= 2;
-                            }
-                            dist = -dist;
-                        } else {
-                            if (dist > maxW) {
-                                dist = maxW;
-                                flags |= 2;
-                            }
-                        }
-                    }
-                    found = 1;
-                    *(f32 *)(out + 0x00) = fEnd;
-                    *(f32 *)(out + 0x0c) = pts[idxEnd * 3 + 0] + dist * dirs[idxEnd * 3 + 2];
-                    *(f32 *)(out + 0x10) = 0.0f;
-                    *(f32 *)(out + 0x14) = pts[idxEnd * 3 + 2] - dist * dirs[idxEnd * 3 + 0];
-                    *(f32 *)(out + 0x18) = dirs[idxEnd * 3 + 0];
-                    *(f32 *)(out + 0x1c) = 0.0f;
-                    *(f32 *)(out + 0x20) = dirs[idxEnd * 3 + 2];
-                    *(f32 *)(out + 0x08) = p0y;
-                    *(s32 *)(out + 0x24) = idxEnd;
-                    *(s32 *)(out + 0x28) = flags | 1;
-                    continue;
-                } else {
-                    if (cross > 0.0f) {
-                        if (sign < 0.0f) {
-                            if (dist > maxW) {
-                                f32 nx = vpx / lenP;
-                                f32 nz = vpz / lenP;
-                                lenP += dist - maxW;
-                                vpx = nx * lenP;
-                                vpz = nz * lenP;
-                                flags |= 2;
-                            }
-                        } else {
-                            if (dist > minW) {
-                                f32 nx = vpx / lenP;
-                                f32 nz = vpz / lenP;
-                                lenP -= dist - minW;
-                                vpx = nx * lenP;
-                                vpz = nz * lenP;
-                                flags |= 2;
-                            }
-                            sign = -1.0f;
-                        }
-                    } else {
-                        if (sign < 0.0f) {
-                            if (dist > minW) {
-                                f32 nx = vpx / lenP;
-                                f32 nz = vpz / lenP;
-                                lenP += dist - minW;
-                                vpx = nx * lenP;
-                                vpz = nz * lenP;
-                                flags |= 2;
-                            }
-                        } else {
-                            if (dist > maxW) {
-                                f32 nx = vpx / lenP;
-                                f32 nz = vpz / lenP;
-                                lenP -= dist - maxW;
-                                vpx = nx * lenP;
-                                vpz = nz * lenP;
-                                flags |= 2;
-                            }
-                        }
-                        sign = -1.0f;
-                    }
                 }
-            } else if (isClosed != 0) {
-                if (cross > 0.0f) {
-                    if (sign >= 0.0f && dist > 0.0f) {
-                        f32 nx = vpx / lenP;
-                        f32 nz = vpz / lenP;
-                        lenP -= dist;
-                        vpx = nx * lenP;
-                        vpz = nz * lenP;
-                        flags = 3;
+                if (yy > yB) {
+                    if (cross > 0.0) {
+                        if (sgn < 0.0f) {
+                            if (d > limA) {
+                                d = limA;
+                                fl |= 2;
+                            }
+                        } else {
+                            if (d > limB) {
+                                d = limB;
+                                fl |= 2;
+                            }
+                            d = -d;
+                        }
+                    } else if (sgn < 0.0f) {
+                        if (d > limB) {
+                            d = limB;
+                            fl |= 2;
+                        }
+                        d = -d;
+                    } else if (d > limA) {
+                        d = limA;
+                        fl |= 2;
+                    }
+                    ret = 1;
+                    hit->t = yB;
+                    hit->pos.x = pt[idxB].x + d * nrm[idxB].z;
+                    hit->pos.y = 0.0f;
+                    hit->pos.z = pt[idxB].z - d * nrm[idxB].x;
+                    hit->dir.x = nrm[idxB].x;
+                    hit->dir.y = 0.0f;
+                    hit->dir.z = nrm[idxB].z;
+                    hit->y = y0;
+                    hit->segment = idxB;
+                    hit->flags = fl | 1;
+                    continue;
+                }
+                if (cross > 0.0) {
+                    if (sgn < 0.0f) {
+                        if (d > limA) {
+                            dpx /= rp;
+                            dpz /= rp;
+                            fl |= 2;
+                            rp += d - limA;
+                            dpx *= rp;
+                            dpz *= rp;
+                        }
+                    } else if (d > limB) {
+                        dpx /= rp;
+                        dpz /= rp;
+                        fl |= 2;
+                        rp -= d - limB;
+                        dpx *= rp;
+                        dpz *= rp;
                     }
                 } else {
-                    if (sign < 0.0f && dist > 0.0f) {
-                        f32 nx = vpx / lenP;
-                        f32 nz = vpz / lenP;
-                        lenP += dist;
-                        vpx = nx * lenP;
-                        vpz = nz * lenP;
-                        flags = 3;
+                    if (sgn < 0.0f) {
+                        if (d > limB) {
+                            dpx /= rp;
+                            dpz /= rp;
+                            fl |= 2;
+                            rp += d - limB;
+                            dpx *= rp;
+                            dpz *= rp;
+                        }
+                    } else if (d > limA) {
+                        dpx /= rp;
+                        dpz /= rp;
+                        fl |= 2;
+                        rp -= d - limA;
+                        dpx *= rp;
+                        dpz *= rp;
                     }
-                    sign = -1.0f;
+                    side = -1.0f;
                 }
-            } else {
-                if (cross <= 0.0f) {
-                    sign = -1.0f;
+            } else if (isGrp) {
+                if (cross > 0.0) {
+                    if (!(sgn < 0.0f) && d > 0.0f) {
+                        dpx /= rp;
+                        dpz /= rp;
+                        fl = 3;
+                        rp -= d;
+                        dpx *= rp;
+                        dpz *= rp;
+                    }
+                } else {
+                    if (sgn < 0.0f && d > 0.0f) {
+                        dpx /= rp;
+                        dpz /= rp;
+                        fl = 3;
+                        rp += d;
+                        dpx *= rp;
+                        dpz *= rp;
+                    }
+                    side = -1.0f;
                 }
+            } else if (!(cross > 0.0)) {
+                side = -1.0f;
             }
-
-            *(f32 *)(out + 0x10) = 0.0f;
-            *(f32 *)(out + 0x0c) = cx + vpx;
-            *(f32 *)(out + 0x14) = cz + vpz;
-            if (sign < 0.0f) {
-                *(f32 *)(out + 0x1c) = 0.0f;
-                *(f32 *)(out + 0x18) = -vpz / lenP;
-                *(f32 *)(out + 0x20) = vpx / lenP;
+            hit->pos.x = cx + dpx;
+            hit->pos.y = 0.0f;
+            hit->pos.z = cz + dpz;
+            if (side < 0.0f) {
+                hit->dir.x = -dpz / rp;
+                hit->dir.y = 0.0f;
+                hit->dir.z = dpx / rp;
             } else {
-                *(f32 *)(out + 0x1c) = 0.0f;
-                *(f32 *)(out + 0x18) = vpz / lenP;
-                *(f32 *)(out + 0x20) = -vpx / lenP;
+                hit->dir.x = dpz / rp;
+                hit->dir.y = 0.0f;
+                hit->dir.z = -dpx / rp;
             }
-            *(f32 *)(out + 0x00) = interpY;
-            found = 1;
-            *(f32 *)(out + 0x08) = p0y;
-            *(s32 *)(out + 0x24) = i;
-            *(s32 *)(out + 0x28) = flags;
+            hit->t = yy;
+            ret = 1;
+            hit->y = y0;
+            hit->segment = i;
+            hit->flags = fl;
         } else {
-            f32 dx = p1x - p0x;
-            f32 dz = p1z - p0z;
-            f32 nx = -dz;
-            f32 px = pos->x;
-            f32 pz = pos->z;
-            f32 t;
-            f32 ix;
-            f32 iz;
-            f32 tSeg = 0.0f;
-            f32 vx;
-            f32 vz;
-            f32 dist;
-            f32 interpY;
-
-            tmp1.x = p0x;
-            tmp1.y = p0y;
-            tmp1.z = p0z;
-            tmp0.x = p1x;
-            tmp0.y = pts[i1 + 1];
-            tmp0.z = p1z;
-
-            if (__fabs(nx) > __fabs(dx)) {
-                t = ((pz + dx * ((p0x - px) / nx)) - p0z) / (dz - dx * (dx / nx));
-            } else if (dx != 0.0f) {
-                t = ((px + nx * ((p0z - pz) / dx)) - p0x) / (dx - nx * (dz / dx));
+            tmp1 = pt[i];
+            tmp0 = pt[i + 1];
+            lz0 = tmp1.z;
+            dz = tmp0.z - lz0;
+            lx0 = tmp1.x;
+            dx = tmp0.x - lx0;
+            px = pos->x;
+            pz = pos->z;
+            su1x = -dz;
+            if (__fabs(su1x) > __fabs(dx)) {
+                st = (dx * ((lx0 - px) / su1x) + pz - lz0) / (dz - dx * (dx / su1x));
+            } else if (dx != 0.0) {
+                st = (su1x * ((lz0 - pz) / dx) + px - lx0) / (dx - su1x * (dz / dx));
             } else {
-                t = 0.0f;
+                st = 0.0f;
             }
-            ix = p0x + t * dx;
-            iz = p0z + t * dz;
+            qx = st * dx + lx0;
+            qz = st * dz + lz0;
 
             if (__fabs(dx) > __fabs(dz)) {
-                tSeg = (ix - p0x) / dx;
-            } else if (dz != 0.0f) {
-                tSeg = (iz - p0z) / dz;
+                s = (qx - lx0) / dx;
+                ok = (s < -0.0000001 || s > 1.0000001);
+            } else if (dz != 0.0) {
+                s = (qz - lz0) / dz;
             }
-
-            vx = px - ix;
-            vz = pz - iz;
-            interpY = dirs[i0 + 1] + tSeg * (dirs[i1 + 1] - dirs[i0 + 1]);
-            dist = vx * vx + vz * vz;
-            if (dist > 0.0f) {
+            dz2 = pz - qz;
+            dx2 = px - qx;
+            yy = s * (nrm[i + 1].y - nrm[i].y) + nrm[i].y;
+            dist = dx2 * dx2 + dz2 * dz2;
+            if (dist > 0.0) {
                 dist = (f32)sqrt(dist);
             }
             if (dist >= minDist) {
                 continue;
             }
             minDist = dist;
-
-            if (hasClamp != 0) {
-                if (interpY < fStart) {
-                    if (vz * dx + vx * nx < 0.0f) {
-                        if (dist > maxW) {
-                            dist = maxW;
-                            flags |= 2;
+            if (flag) {
+                if (yy < yA) {
+                    cr = dx2 * su1x + dz2 * dx;
+                    if (cr < 0.0f) {
+                        if (dist > limA) {
+                            dist = limA;
+                            fl |= 2;
                         }
                     } else {
-                        if (dist > minW) {
-                            dist = minW;
-                            flags |= 2;
+                        if (dist > limB) {
+                            dist = limB;
+                            fl |= 2;
                         }
                         dist = -dist;
                     }
-                    found = 1;
-                    *(f32 *)(out + 0x00) = fStart;
-                    *(f32 *)(out + 0x0c) = pts[idxStart * 3 + 0] + dist * dirs[idxStart * 3 + 2];
-                    *(f32 *)(out + 0x10) = 0.0f;
-                    *(f32 *)(out + 0x14) = pts[idxStart * 3 + 2] - dist * dirs[idxStart * 3 + 0];
-                    *(f32 *)(out + 0x18) = dirs[idxStart * 3 + 0];
-                    *(f32 *)(out + 0x1c) = 0.0f;
-                    *(f32 *)(out + 0x20) = dirs[idxStart * 3 + 2];
-                    *(f32 *)(out + 0x08) = p0y;
-                    *(s32 *)(out + 0x24) = idxStart;
-                    *(s32 *)(out + 0x28) = flags | 1;
+                    ret = 1;
+                    hit->t = yA;
+                    hit->pos.x = pt[idxA].x + dist * nrm[idxA].z;
+                    hit->pos.y = 0.0f;
+                    hit->pos.z = pt[idxA].z - dist * nrm[idxA].x;
+                    hit->dir.x = nrm[idxA].x;
+                    hit->dir.y = 0.0f;
+                    hit->dir.z = nrm[idxA].z;
+                    hit->y = y0;
+                    hit->segment = idxA;
+                    hit->flags = fl | 1;
                     continue;
-                } else if (interpY > fEnd) {
-                    if (vz * dx + vx * nx < 0.0f) {
-                        if (dist > maxW) {
-                            dist = maxW;
-                            flags |= 2;
+                }
+                if (yy > yB) {
+                    cr = dx2 * su1x + dz2 * dx;
+                    if (cr < 0.0f) {
+                        if (dist > limA) {
+                            dist = limA;
+                            fl |= 2;
                         }
                     } else {
-                        if (dist > minW) {
-                            dist = minW;
-                            flags |= 2;
+                        if (dist > limB) {
+                            dist = limB;
+                            fl |= 2;
                         }
                         dist = -dist;
                     }
-                    found = 1;
-                    *(f32 *)(out + 0x00) = fEnd;
-                    *(f32 *)(out + 0x0c) = pts[idxEnd * 3 + 0] + dist * dirs[idxEnd * 3 + 2];
-                    *(f32 *)(out + 0x10) = 0.0f;
-                    *(f32 *)(out + 0x14) = pts[idxEnd * 3 + 2] - dist * dirs[idxEnd * 3 + 0];
-                    *(f32 *)(out + 0x18) = dirs[idxEnd * 3 + 0];
-                    *(f32 *)(out + 0x1c) = 0.0f;
-                    *(f32 *)(out + 0x20) = dirs[idxEnd * 3 + 2];
-                    *(f32 *)(out + 0x08) = p0y;
-                    *(s32 *)(out + 0x24) = idxEnd;
-                    *(s32 *)(out + 0x28) = flags | 1;
+                    ret = 1;
+                    hit->t = yB;
+                    hit->pos.x = pt[idxB].x + dist * nrm[idxB].z;
+                    hit->pos.y = 0.0f;
+                    hit->pos.z = pt[idxB].z - dist * nrm[idxB].x;
+                    hit->dir.x = nrm[idxB].x;
+                    hit->dir.y = 0.0f;
+                    hit->dir.z = nrm[idxB].z;
+                    hit->y = y0;
+                    hit->segment = idxB;
+                    hit->flags = fl | 1;
                     continue;
-                } else {
-                    if (vz * dx + vx * nx < 0.0f) {
-                        if (dist > maxW) {
-                            vx = maxW * (vx / dist);
-                            vz = maxW * (vz / dist);
-                            flags |= 2;
-                        }
-                    } else {
-                        if (dist > minW) {
-                            vx = minW * (vx / dist);
-                            vz = minW * (vz / dist);
-                            flags |= 2;
-                        }
+                }
+                cr = dx2 * su1x + dz2 * dx;
+                if (cr < 0.0f) {
+                    if (dist > limA) {
+                        dx2 = limA * (dx2 / dist);
+                        dz2 = limA * (dz2 / dist);
+                        fl |= 2;
                     }
+                } else if (dist > limB) {
+                    dx2 = limB * (dx2 / dist);
+                    dz2 = limB * (dz2 / dist);
+                    fl |= 2;
                 }
             }
-
-            *(f32 *)(out + 0x00) = interpY;
-            found = 1;
-            *(f32 *)(out + 0x10) = 0.0f;
-            *(f32 *)(out + 0x0c) = ix + vx;
-            *(f32 *)(out + 0x14) = iz + vz;
-            *(f32 *)(out + 0x1c) = 0.0f;
-            *(f32 *)(out + 0x18) = dirs[i0 + 0] + tSeg * (dirs[i1 + 0] - dirs[i0 + 0]);
-            *(f32 *)(out + 0x20) = dirs[i0 + 2] + tSeg * (dirs[i1 + 2] - dirs[i0 + 2]);
-            *(f32 *)(out + 0x08) = p0y;
-            *(s32 *)(out + 0x24) = i;
-            *(s32 *)(out + 0x28) = flags;
+            hit->t = yy;
+            hit->pos.x = qx + dx2;
+            hit->pos.y = 0.0f;
+            hit->pos.z = qz + dz2;
+            ret = 1;
+            hit->dir.x = s * (nrm[i + 1].x - nrm[i].x) + nrm[i].x;
+            hit->dir.y = 0.0f;
+            hit->dir.z = s * (nrm[i + 1].z - nrm[i].z) + nrm[i].z;
+            hit->y = y0;
+            hit->segment = i;
+            hit->flags = fl;
         }
     }
-
-    return found;
+    return ret;
 }
 
 extern f32 PSVecMag(const void *v);
@@ -1861,8 +1790,7 @@ void func_800513d0(void *a, void *b, f32 x1, f32 y1, f32 z1, f32 x2, f32 y2, f32
             f32 screenH = 480.0f;
             f32 one = 1.0f;
             if (f7 != 0.0f && best != NULL && prev->f00 != 0) {
-                CrVec3 target1;
-                CrVec3 target2;
+                f32 qx, qz;
                 {
                     CrWork13d0 wk2;
                     CrVec3 pT1;
@@ -1899,11 +1827,11 @@ void func_800513d0(void *a, void *b, f32 x1, f32 y1, f32 z1, f32 x2, f32 y2, f32
                         }
                     }
                     if (hit1 != 0) {
-                        target1 = pT1;
+                        qx = pT1.x;
+                        qz = pT1.z;
                     } else {
-                        target1.x = px;
-                        target1.y = py;
-                        target1.z = pz;
+                        qx = px;
+                        qz = pz;
                     }
                 }
                 {
@@ -1944,17 +1872,14 @@ void func_800513d0(void *a, void *b, f32 x1, f32 y1, f32 z1, f32 x2, f32 y2, f32
                         }
                     }
                     if (hit2 != 0) {
-                        target2 = pT2;
+                        px = pT2.x;
+                        pz = pT2.z;
                         if (!(wk3.unk28 & 1) && (prev->f08 & 1)) {
                             *(f32 *)((u8 *)lbl_805adf68 + 0x1ac) = 0.0f;
                         }
                         if (!(wk3.unk28 & 2) && (prev->f08 & 2)) {
                             *(f32 *)((u8 *)lbl_805adf68 + 0x1b0) = 0.0f;
                         }
-                    } else {
-                        target2.x = px;
-                        target2.y = py;
-                        target2.z = pz;
                     }
                 }
                 {
@@ -1968,12 +1893,12 @@ void func_800513d0(void *a, void *b, f32 x1, f32 y1, f32 z1, f32 x2, f32 y2, f32
                     u64 diff;
                     u8 *wp;
 
-                    d1Vec.x = target1.x - prev->f28;
+                    d1Vec.x = qx - prev->f28;
                     d1Vec.y = 0.0f;
-                    d1Vec.z = target1.z - prev->f30;
-                    d2Vec.x = target2.x - prev->f28;
+                    d1Vec.z = qz - prev->f30;
+                    d2Vec.x = px - prev->f28;
                     d2Vec.y = 0.0f;
-                    d2Vec.z = target2.z - prev->f30;
+                    d2Vec.z = pz - prev->f30;
                     mag1 = PSVecMag(&d1Vec);
                     mag2 = PSVecMag(&d2Vec);
                     (void)mag2;
@@ -2022,11 +1947,11 @@ void func_800513d0(void *a, void *b, f32 x1, f32 y1, f32 z1, f32 x2, f32 y2, f32
                         f32 pm2;
 
                         axisA.x = -perp.z;
-                        axisA.y = 0.0f;
                         axisA.z = perp.x;
-                        axisB.x = -perp.x;
+                        axisB.x = -axisA.z;
+                        axisB.z = axisA.x;
+                        axisA.y = 0.0f;
                         axisB.y = 0.0f;
-                        axisB.z = -perp.z;
                         part1.y = 0.0f;
                         part2.y = 0.0f;
 

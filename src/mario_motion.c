@@ -992,19 +992,15 @@ s32 func_80146570(void) {
             mode = 2;
         }
     }
-    switch (mode) {
-    default:
+    if (mode != 0 && mode != 1) {
         marioChgMotSub(0x45, 1);
-        break;
-    case 0:
-    case 1:
+    } else {
         if (mode == 1) {
             *(u32 *)(mp + 4) |= 0x10U;
             func_80113da8();
         }
         marioChgMotSub(3, 1);
         func_8015af7c();
-        break;
     }
     return 1;
 }
@@ -3349,10 +3345,11 @@ void mot_fire(u8 *mp) {
         *(s32 *)(mp + 0x36c) = -1;
         *(s32 *)(mp + 0x370) = 0;
         *(f32 *)(mp + 0x378) = 0.0f;
-        if ((*(u16 *)(mp + 0x2e) == 0x45 || *(u16 *)(mp + 0x2e) == 0x46) && !(*(u32 *)(mp + 4) & 0x00800000U)) {
-            *(s32 *)(mp + 0x374) = 1;
-        } else {
-            *(s32 *)(mp + 0x374) = 0;
+        *(s32 *)(mp + 0x374) = 0;
+        if (*(u16 *)(mp + 0x2e) == 0x45 || *(u16 *)(mp + 0x2e) == 0x46) {
+            if (!(*(u32 *)(mp + 4) & 0x00800000U)) {
+                *(s32 *)(mp + 0x374) = 1;
+            }
         }
         if (!pouchCheckPixlSelected(0xe5)) {
             spsndSFXOn_3D(lbl_803345e0 + 0x234, (Vec3 *)(mp + 0x5c));
@@ -3393,17 +3390,17 @@ void mot_fire(u8 *mp) {
         }
         break;
     case 12:
-        if (animPoseGetLoopTimes(*(s32 *)(mp + 0x24c + ((s32 (*)(void))func_80126618)() * 4)) >= 0.5f) {
+        if (!(animPoseGetLoopTimes(*(s32 *)(mp + 0x24c + ((s32 (*)(void))func_80126618)() * 4)) < 0.5f)) {
             if (!func_80131d28()) {
                 *(f32 *)(mp + 0x198) = 48.0f;
                 if (*(u32 *)(mp + 0) & 0x02000000U) {
-                    *(f32 *)(mp + 0x198) = 0.4f * 48.0f;
+                    *(f32 *)(mp + 0x198) = 0.4f * *(f32 *)(mp + 0x198);
                 }
             }
             ((void (*)(void))func_8014a0f0)();
             {
                 u8 *m = (u8 *)marioGetPtr();
-                if (*(s32 *)(m + 0x36c) == -1) {
+                if (*(u32 *)(m + 0x36c) == 0xffffffffU) {
                     const char *sfx = pouchCheckPixlSelected(0xe5) ? (lbl_803345e0 + 0x260) : (lbl_803345e0 + 0x278);
                     *(s32 *)(m + 0x36c) = spsndSFXOn_3D(sfx, (Vec3 *)(m + 0x5c));
                 }
@@ -3441,7 +3438,7 @@ void mot_fire(u8 *mp) {
             }
             {
                 u8 *m = (u8 *)marioGetPtr();
-                if (*(s32 *)(m + 0x36c) != -1) {
+                if (*(u32 *)(m + 0x36c) != 0xffffffffU) {
                     ((void (*)(s32, s32))func_8023b38c)(*(s32 *)(m + 0x36c), 1000);
                     *(s32 *)(m + 0x36c) = -1;
                 }
@@ -3484,7 +3481,7 @@ void mot_parasol_guard(u8 *mp) {
         f32 v0 = *(f32 *)(mp + 0xce8);
         f32 a0 = *(f32 *)(mp + 0xcec);
         f32 j0 = *(f32 *)(mp + 0xcf0);
-        f32 y = x0 + 0.1666667f * (t * (6.0f * v0 + 3.0f * a0 + 2.0f * j0)) + 0.5f * (t * (t * (a0 + j0))) + 0.1666667f * (t * (t * (j0 * t)));
+        f32 y = x0 + (1.0f / 6.0f) * (t * (6.0f * v0 + 3.0f * a0 + 2.0f * j0)) + 0.5f * (t * (t * (a0 + j0))) + (1.0f / 6.0f) * (t * (t * (j0 * t)));
         *(u32 *)(mp + 0xc) &= ~1U;
         *(f32 *)(mp + 0xd00) = j0;
         *(f32 *)(mp + 0xcfc) = a0 + j0 * t;
@@ -3617,7 +3614,7 @@ void mot_parasol_guard(u8 *mp) {
             break;
         case 25:
             *(f32 *)(mp + 0x36c) -= marioGameGetSpeedScale();
-            if (*(f32 *)(mp + 0x36c) <= 0.0f) {
+            if (!(*(f32 *)(mp + 0x36c) > 0.0f)) {
                 *(f32 *)(mp + 0x36c) = 0.0f;
                 *(s32 *)(mp + 0x3c) = 10;
             }

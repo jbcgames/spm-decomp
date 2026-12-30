@@ -1086,8 +1086,8 @@ void dispProc(s32 parentIdx, s32 nodeIdx, s32 arg1, s32 arg2, f32 argF) {
     }
 
     wp = lbl_805adf58;
-    curData = *(u8 **)(wp + 0x20);
     pose = *(u8 **)(wp + 0x18);
+    curData = *(u8 **)(wp + 0x20);
     nodes = *(u8 **)(curData + 0x1a8);
     node = nodes + nodeIdx * 0x58;
 
@@ -1132,9 +1132,9 @@ void dispProc(s32 parentIdx, s32 nodeIdx, s32 arg1, s32 arg2, f32 argF) {
         pose = *(u8 **)(lbl_805adf58 + 0x18);
         if ((*(u32 *)pose & 0x20U) && nodeIdx == **(s32 **)(pose + 0x138)) {
             s32 mode = *(s32 *)(pose + 0x134);
-            f32 *pair = (f32 *)((u8 *)lbl_80407cd0[mode] + *(s32 *)(pose + 0x14) * 8);
             f32 *curMtx = (f32 *)lbl_805ae7a8;
             f32 *dstMtx = (f32 *)(pose + 0x13c);
+            f32 *pair = (f32 *)((u8 *)lbl_80407cd0[mode] + *(s32 *)(pose + 0x14) * 8);
             f32 a = 0.0f;
             f32 b = 0.0f;
             switch (mode) {
@@ -1145,15 +1145,14 @@ void dispProc(s32 parentIdx, s32 nodeIdx, s32 arg1, s32 arg2, f32 argF) {
             materialProc(*(s32 *)(node + 0x48), arg1);
             func_801a5418(curMtx, dstMtx, pair[0], pair[1], a, b);
             *(u32 *)(*(u8 **)(lbl_805adf58 + 0x18)) &= ~0x20U;
-            dstMtx[0] += 0.04f * (curMtx[0] - dstMtx[0]);
-            dstMtx[1] += 0.04f * (curMtx[1] - dstMtx[1]);
-            dstMtx[2] += 0.04f * (curMtx[2] - dstMtx[2]);
-            dstMtx[4] += 0.04f * (curMtx[4] - dstMtx[4]);
-            dstMtx[5] += 0.04f * (curMtx[5] - dstMtx[5]);
-            dstMtx[6] += 0.04f * (curMtx[6] - dstMtx[6]);
-            dstMtx[8] += 0.04f * (curMtx[8] - dstMtx[8]);
-            dstMtx[9] += 0.04f * (curMtx[9] - dstMtx[9]);
-            dstMtx[10] += 0.04f * (curMtx[10] - dstMtx[10]);
+            {
+                s32 i, j;
+                for (i = 0; i < 3; i++) {
+                    for (j = 0; j < 3; j++) {
+                        dstMtx[i * 4 + j] += 0.04f * (curMtx[i * 4 + j] - dstMtx[i * 4 + j]);
+                    }
+                }
+            }
         } else {
             s32 (*cb)(void *, s32, void *) = *(s32 (**)(void *, s32, void *))(pose + 0x16c);
             s32 skip = 0;
@@ -1655,7 +1654,7 @@ extern s32 animPoseEntry(const char *name, s32 type);
 static inline s32 _animPaperPoseEntry(const char *name, s32 type) {
     s32 id = animPoseEntry(name, type);
     if (id == -2) {
-        return -2;
+        return id;
     }
     {
         u8 *pose = *(u8 **)(lbl_805adf58 + 0x10) + id * 0x188;
@@ -1668,11 +1667,13 @@ static inline s32 _animPaperPoseEntry(const char *name, s32 type) {
 
 void animPoseSetEffect(s32 id, const char *name, s32 flag);
 void animPoseSetEffect(s32 id, const char *name, s32 flag) {
+    u8 *wp;
     u8 *pose;
     s32 effId;
 
     CHECK_POSE_ID(id);
-    pose = *(u8 **)(lbl_805adf58 + 0x10) + id * 0x188;
+    wp = lbl_805adf58;
+    pose = *(u8 **)(wp + 0x10) + id * 0x188;
     effId = *(s32 *)(pose + 0x98);
     if (effId != -1) {
         if (name != NULL) {
@@ -2247,12 +2248,12 @@ void func_8004caec(void *tpl, s32 wrapFlags, s32 texId, s32 mapId) {
             if (wrapFlags & 4) {
                 wrapS = 2U;
             } else {
-                wrapS = (u32)(wrapFlags & 1);
+                wrapS = (wrapFlags & 1) ? 1U : 0U;
             }
             if (wrapFlags & 8) {
                 wrapT = 2U;
             } else {
-                wrapT = (u32)((wrapFlags >> 1) & 1);
+                wrapT = (wrapFlags & 2) ? 1U : 0U;
             }
         }
         mipmap = (u8)((u8)((*(u8 *)(hdr + 0x21) != *(u8 *)(hdr + 0x22)) ? 1 : 0));
@@ -2273,12 +2274,12 @@ void func_8004caec(void *tpl, s32 wrapFlags, s32 texId, s32 mapId) {
             if (wrapFlags & 4) {
                 wrapS = 2U;
             } else {
-                wrapS = (u32)(wrapFlags & 1);
+                wrapS = (wrapFlags & 1) ? 1U : 0U;
             }
             if (wrapFlags & 8) {
                 wrapT = 2U;
             } else {
-                wrapT = (u32)((wrapFlags >> 1) & 1);
+                wrapT = (wrapFlags & 2) ? 1U : 0U;
             }
         }
         GXInitTexObj(&texObj, *(void **)(hdr + 8), *(u16 *)(hdr + 2), *(u16 *)hdr, *(u32 *)(hdr + 4), wrapS, wrapT, (u8)((*(u8 *)(hdr + 0x21) != *(u8 *)(hdr + 0x22)) ? 1 : 0));
@@ -2519,7 +2520,7 @@ void animPoseDrawMtx(s32 id, const void *mtx, s32 xluStage, f32 rotY, f32 scale)
         paperId = *(s32 *)(pose + 0x98);
         CHECK_POSE_ID(paperId);
         paperPose = *(u8 **)(lbl_805adf58 + 0x10) + paperId * 0x188;
-        base = **(u8 ***)( (*(AnimFileEntryDraw **)lbl_805adf58)[*(s32 *)(paperPose + 0x10)].file + 0xa4 );
+        base = **(u8 ***)(*(u8 **)((*(u8 **)lbl_805adf58 + 8) + *(s32 *)(paperPose + 0x10) * 0x10) + 0xa4);
 
         if (xluStage == 2 && (*(u32 *)(base + 0xc4) & 1U)) {
         } else if (!(*(u32 *)(base + 0xc4) & (1U << xluStage))) {
@@ -2966,25 +2967,19 @@ void animPaperPoseDispSub(s32, void *poseArg) {
     }
 
     left = (u16)(left - 2);
-    left = (u16)(left - (left & 1));
     top = (u16)(top - 2);
-    top = (u16)(top - (top & 1));
     right = (u16)(right + 2);
-    right = (u16)(right + (right & 1));
     bottom = (u16)(bottom + 2);
+    left = (u16)(left - (left & 1));
+    top = (u16)(top - (top & 1));
+    right = (u16)(right + (right & 1));
     bottom = (u16)(bottom + (bottom & 1));
-
     w = (u16)(right - left);
     h = (u16)(bottom - top);
-
-    {
-        s32 dx = *(s16 *)(pose + 0x12e) - *(s16 *)(pose + 0x12c);
-        s32 dy = *(s16 *)(pose + 0x132) - *(s16 *)(pose + 0x130);
-        *(f32 *)(pose + 0x11c) = -((f32)left - (f32)*(s16 *)(pose + 0x12c)) / (f32)dx;
-        *(f32 *)(pose + 0x120) = -((f32)top - (f32)*(s16 *)(pose + 0x130)) / (f32)dy;
-        *(f32 *)(pose + 0x124) = (f32)dx / (f32)w;
-        *(f32 *)(pose + 0x128) = (f32)dy / (f32)h;
-    }
+    *(f32 *)(pose + 0x11c) = -((f32)left - *(s16 *)(pose + 0x12c)) / (f32)(*(s16 *)(pose + 0x12e) - *(s16 *)(pose + 0x12c));
+    *(f32 *)(pose + 0x120) = -((f32)top - *(s16 *)(pose + 0x130)) / (f32)(*(s16 *)(pose + 0x132) - *(s16 *)(pose + 0x130));
+    *(f32 *)(pose + 0x124) = (f32)(*(s16 *)(pose + 0x12e) - *(s16 *)(pose + 0x12c)) / (f32)w;
+    *(f32 *)(pose + 0x128) = (f32)(*(s16 *)(pose + 0x132) - *(s16 *)(pose + 0x130)) / (f32)h;
 
     GXSetTexCopySrc(left, top, w, h);
     GXSetTexCopyDst(w, h, 5, 0);
@@ -3419,15 +3414,17 @@ void animSetMaterial_Texture(s32 count, void *texIdxArg, void *texBindArg, void 
     u8 texObj[0x20];
     Mtx34 mRot, mTrans, mScale, mTmp;
     s32 i;
+    s32 idx;
+    s32 texId;
+    s32 wrapFlags;
+    u8 *tplEnt;
+    s32 tplType;
+    s32 tplId;
+    u8 **desc;
 
     for (i = 0; i < count; i++) {
-        s32 idx = *(s32 *)((u8 *)texIdxArr + ((count - i) - 1) * 4);
-        s32 texId = texBindArr[idx].texId + texAnimArr[idx].frameOfs;
-        s32 wrapFlags;
-        u8 *tplEnt;
-        s32 tplType;
-        s32 tplId;
-        u8 **desc;
+        idx = *(s32 *)((u8 *)texIdxArr + ((count - i) - 1) * 4);
+        texId = texBindArr[idx].texId + texAnimArr[idx].frameOfs;
 
         if (texId < 0 || texId >= maxTex) {
             u8 *wp = lbl_805adf58;
@@ -3462,7 +3459,7 @@ void animSetMaterial_Texture(s32 count, void *texIdxArg, void *texBindArg, void 
                     s32 k;
                     u8 *p = tplTable;
                     for (k = 0; k < maxTex; k++, p += 0x40) {
-                        if (*(s32 *)(p + 8) == *(s32 *)(tplEnt + 8) + ofs) {
+                        if (ofs + *(s32 *)(tplTable + texId * 0x40 + 8) == *(s32 *)(p + 8)) {
                             break;
                         }
                     }
@@ -3484,8 +3481,17 @@ void animSetMaterial_Texture(s32 count, void *texIdxArg, void *texBindArg, void 
             wrapS = *(u32 *)(hdr + 0xc);
             wrapT = *(u32 *)(hdr + 0x10);
             if (wrapFlags >= 0) {
-                wrapS = (wrapFlags & 4) ? 2U : (u32)(wrapFlags & 1);
-                wrapT = (wrapFlags & 8) ? 2U : (u32)((wrapFlags >> 1) & 1);
+                if (wrapFlags & 4) {
+                    wrapS = 2;
+                } else {
+                    wrapS = (u32)wrapFlags;
+                    wrapS = wrapS & 1;
+                }
+                if (wrapFlags & 8) {
+                    wrapT = 2;
+                } else {
+                    wrapT = (wrapFlags & 2) ? 1U : 0U;
+                }
             }
             mipmap = (u8)((*(u8 *)(hdr + 0x21) != *(u8 *)(hdr + 0x22)) ? 1 : 0);
             clut = desc[1];
@@ -3504,8 +3510,17 @@ void animSetMaterial_Texture(s32 count, void *texIdxArg, void *texBindArg, void 
             wrapS = *(u32 *)(hdr + 0xc);
             wrapT = *(u32 *)(hdr + 0x10);
             if (wrapFlags >= 0) {
-                wrapS = (wrapFlags & 4) ? 2U : (u32)(wrapFlags & 1);
-                wrapT = (wrapFlags & 8) ? 2U : (u32)((wrapFlags >> 1) & 1);
+                if (wrapFlags & 4) {
+                    wrapS = 2;
+                } else {
+                    wrapS = (u32)wrapFlags;
+                    wrapS = wrapS & 1;
+                }
+                if (wrapFlags & 8) {
+                    wrapT = 2;
+                } else {
+                    wrapT = (wrapFlags & 2) ? 1U : 0U;
+                }
             }
             GXInitTexObj(texObj, *(void **)(hdr + 8), *(u16 *)(hdr + 2), *(u16 *)hdr, *(u32 *)(hdr + 4), wrapS, wrapT, (u8)((*(u8 *)(hdr + 0x21) != *(u8 *)(hdr + 0x22)) ? 1 : 0));
             hdr = desc[0];

@@ -942,8 +942,10 @@ s32 func_8013cf9c(void* unused, void* hit_v) {
             return 1;
         }
         return (s32)((attr >> 27) & 1U);
-    } else if (attr & 0x400U) {
-        return 1;
+    } else {
+        if (attr & 0x400U) {
+            return 1;
+        }
     }
     return 1;
 }
@@ -1223,12 +1225,11 @@ void func_80142ccc(void) {
 
 void func_80131d88(void) {
     u8 * mp = (u8 *)marioGetPtr();
-    u16 mot = *(u16 *)(mp + 0x2c);
     s32 instant = 0;
     u32 flags0;
     f32 step;
     u32 flags4;
-    if (mot == 0x47 || mot == 0x48) {
+    if (*(u16 *)(mp + 0x2c) == 0x47 || *(u16 *)(mp + 0x2c) == 0x48) {
         instant = 1;
     }
     flags0 = *(u32 *)mp;
@@ -2387,14 +2388,15 @@ void * func_8013d408(Vec3 * pos, f32 * outY, Vec3 * outDistPtr, s32 flag, s32 fi
     f32 hw = 0.375f * w;
     u8 * cam = (u8 *)camGetPtr(*(s32 *)(mp + 0x120));
     f32 s, c;
-    Vec3 dir, vTmp, vBase;
+    Vec3 dir, vBase, vTmp;
     MarioHitCheckMulti hc[10];
     s32 cnt;
     s32 i, j;
     void * bestHit;
     f32 * outDist = (f32 *)outDistPtr;
+    MarioHitCheckMulti * p;
 
-    sincosf((f32)(s32)(*(f32 *)(cam + 0x180) + 0.5f), &s, &c);
+    sincosf((f32)(s32)(0.5f + *(f32 *)(cam + 0x180)), &s, &c);
     {
         Vec3 z = {0.0f, 0.0f, 0.0f};
         z.x = s;
@@ -2413,7 +2415,7 @@ void * func_8013d408(Vec3 * pos, f32 * outY, Vec3 * outDistPtr, s32 flag, s32 fi
         for (i = 0; i < 3; i++) {
             switch (i) {
             case 0:
-                hc[i].pos = vBase;
+                hc[0].pos = vBase;
                 break;
             case 1:
                 PSVECScale(mp + 0x1364, &vTmp, hw);
@@ -2431,9 +2433,8 @@ void * func_8013d408(Vec3 * pos, f32 * outY, Vec3 * outDistPtr, s32 flag, s32 fi
         }
     } else {
         cnt = 9;
-        {
-            MarioHitCheckMulti * p = hc;
-            for (i = 0; i < 3; i++) {
+        p = hc;
+        for (i = 0; i < 3; i++) {
             switch (i) {
             case 0:
                 PSVECScale(mp + 0x1370, &vTmp, 0.5f);
@@ -2468,7 +2469,6 @@ void * func_8013d408(Vec3 * pos, f32 * outY, Vec3 * outDistPtr, s32 flag, s32 fi
                 p->unk40 = 0;
             }
         }
-        }
     }
 
     if (filterFlag != 0) {
@@ -2489,9 +2489,7 @@ void * func_8013d408(Vec3 * pos, f32 * outY, Vec3 * outDistPtr, s32 flag, s32 fi
             if (bestHit == NULL) {
                 update = 1;
             } else {
-                f32 diff = *outDist - hc[i].dist;
-                if (diff < 0.0f) diff = -diff;
-                if (diff < 1.0f) {
+                if (__fabsf(*outDist - hc[i].dist) < 1.0f) {
                     if (!(hitGetAttr(bestHit) & 0x08000400) && (hitGetAttr(hc[i].hit) & 0x08000400)) {
                         update = 1;
                     }
@@ -2734,7 +2732,7 @@ void *func_801416a8(Vec3 *pos, s32 is3d, s32 filterSel, s32 checkSlope, f32 widt
     f32 rayDist;
     Vec3 dir, tmp;
     u32 mask;
-    MarioHitCheckMulti hc[3];
+    MarioHitCheckMulti hc[4];
     s32 i;
     void *bestHit;
     Vec3 bestNorm;
@@ -2753,7 +2751,10 @@ void *func_801416a8(Vec3 *pos, s32 is3d, s32 filterSel, s32 checkSlope, f32 widt
     dir.x = (f32)(s32)(10000.0f * dir.x + (dir.x > 0.0f ? 0.5f : -0.5f)) / 10000.0f;
     dir.y = (f32)(s32)(10000.0f * dir.y + (dir.y > 0.0f ? 0.5f : -0.5f)) / 10000.0f;
     dir.z = (f32)(s32)(10000.0f * dir.z + (dir.z > 0.0f ? 0.5f : -0.5f)) / 10000.0f;
-    mask = is3d ? 0x40000000U : 0x20000000U;
+    mask = 0x40000000U;
+    if (!is3d) {
+        mask = 0x20000000U;
+    }
 
     for (i = 0; i < 3; i++) {
         PSVECScale(mp + 0x1370, &tmp, h[i]);
@@ -2767,18 +2768,19 @@ void *func_801416a8(Vec3 *pos, s32 is3d, s32 filterSel, s32 checkSlope, f32 widt
 
     bestHit = NULL;
     for (i = 0; i < 3; i++) {
-        if (hc[i].hit != NULL) {
+        void *hit = hc[i].hit;
+        if (hit != NULL) {
             if (checkSlope) {
                 Vec3 n;
                 f32 ang;
                 marioGravityDotProduct(&hc[i].hitNorm, &n);
                 ang = angleABf(0.0f, 0.0f, (f32)sqrt(n.z * n.z + n.x * n.x), -n.y);
-                if (ang <= 50.0f) {
+                if (!(ang > 50.0f)) {
                     continue;
                 }
             }
             if (bestHit == NULL || hc[i].dist < rayDist) {
-                bestHit = hc[i].hit;
+                bestHit = hit;
                 bestNorm = hc[i].hitNorm;
                 rayDist = hc[i].dist;
             }
@@ -3130,20 +3132,18 @@ s32 func_80137180(u8 *mp, HitCheck72 *out, Vec3 *basePos, f32 f1, f32 f2, f32 f3
         out[count++] = hc;
         if (is3d) {
             PSVECAdd(&posPos, &tmp, &hc.start);
-            out[count] = hc;
+            out[count++] = hc;
             PSVECAdd(&posNeg, &tmp, &hc.start);
-            out[count + 1] = hc;
-            count += 2;
+            out[count++] = hc;
         }
         if (step > 0.0f) {
             PSVECSubtract(&center, &tmp, &hc.start);
             out[count++] = hc;
             if (is3d) {
                 PSVECSubtract(&posPos, &tmp, &hc.start);
-                out[count] = hc;
+                out[count++] = hc;
                 PSVECSubtract(&posNeg, &tmp, &hc.start);
-                out[count + 1] = hc;
-                count += 2;
+                out[count++] = hc;
             }
         }
     }
@@ -4405,21 +4405,19 @@ s32 func_8013a464(HitCheck72 *checks, s32 maxChecks, s32 numAngles, f32 *heights
 
     if (buildDirs != 0) {
         f32 ang = startAng;
-        u32 mask;
-    if (marioCheck3d()) {
-        mask = 0x40000000U;
-    } else {
-        mask = 0x20000000U;
-    }
+        u32 mask = (!marioCheck3d()) ? 0x20000000U : 0x40000000U;
         p = checks;
         for (i = 0; i < numAngles; i++, ang += stepAng) {
-            f32 s, c;
             u8 *mp2;
             Vec3 dir, tmp;
+            f32 s, c;
+            f32 sv, cv;
             sincosf(ang, &s, &c);
+            cv = c;
+            sv = s;
             mp2 = (u8 *)marioGetPtr();
-            PSVECScale((Vec3 *)(mp2 + 0x1364), &dir, s);
-            PSVECScale((Vec3 *)(mp2 + 0x137c), &tmp, c);
+            PSVECScale((Vec3 *)(mp2 + 0x1364), &dir, sv);
+            PSVECScale((Vec3 *)(mp2 + 0x137c), &tmp, cv);
             PSVECAdd(&dir, &tmp, &dir);
             dir.x = (f32)(s32)(10000.0f * dir.x + (dir.x > 0.0f ? 0.5f : -0.5f)) / 10000.0f;
             dir.y = (f32)(s32)(10000.0f * dir.y + (dir.y > 0.0f ? 0.5f : -0.5f)) / 10000.0f;
@@ -4522,8 +4520,7 @@ void *func_8014093c(u8 *work, Vec3 *pos, Vec3 *outNorm, f32 f1, f32 ang, f32 ste
         count++;
     }
 
-    rayDist = 0.5f * *(f32 *)(work + 0x70);
-    rayDist += f1;
+    rayDist = 0.5f * *(f32 *)(work + 0x70) + f1;
     PSVECScale((Vec3 *)(work + 0x7c), &dir, s);
     PSVECScale((Vec3 *)(work + 0x94), &tmp, c);
     PSVECAdd(&dir, &tmp, &dir);
@@ -4531,11 +4528,7 @@ void *func_8014093c(u8 *work, Vec3 *pos, Vec3 *outNorm, f32 f1, f32 ang, f32 ste
     dir.y = (f32)(s32)(10000.0f * dir.y + (dir.y > 0.0f ? 0.5f : -0.5f)) / 10000.0f;
     dir.z = (f32)(s32)(10000.0f * dir.z + (dir.z > 0.0f ? 0.5f : -0.5f)) / 10000.0f;
 
-    if (marioCheck3d()) {
-        mask = 0x40000000U;
-    } else {
-        mask = 0x20000000U;
-    }
+    mask = (!marioCheck3d()) ? 0x20000000U : 0x40000000U;
     for (i = 0; i < count; i++) {
         PSVECScale((Vec3 *)(work + 0x88), &tmp, heights[i]);
         PSVECAdd(pos, &tmp, &checks[i].start);
@@ -4599,12 +4592,14 @@ void *func_8014093c(u8 *work, Vec3 *pos, Vec3 *outNorm, f32 f1, f32 ang, f32 ste
         f32 dot = vx * dotX + vz * dotZ;
         f32 sx = 0.5f * (vx - dot * dotX);
         f32 sz = 0.5f * (vz - dot * dotZ);
-        Vec3 zero = {0.0f, 0.0f, 0.0f};
         PSVECScale((Vec3 *)(work + 0x7c), &tmp, sx);
         PSVECAdd(pos, &tmp, pos);
         PSVECScale((Vec3 *)(work + 0x94), &tmp, sz);
         PSVECAdd(pos, &tmp, pos);
-        *outNorm = zero;
+        {
+            Vec3 zero = {0.0f, 0.0f, 0.0f};
+            *outNorm = zero;
+        }
         return bestHit;
     }
 
@@ -5200,7 +5195,10 @@ void * func_8013f420(u8 * work, Vec3 * pos) {
     PSVECScale((Vec3 *)(work + 0x88), &tmp, 0.5f * h);
     PSVECAdd((Vec3 *)(work + 0x14), &tmp, &center);
     dir = *(Vec3 *)(work + 0x88);
-    mask = marioCheck3d() ? 0x40000000U : 0x20000000U;
+    mask = 0x40000000U;
+    if (!marioCheck3d()) {
+        mask = 0x20000000U;
+    }
     sincosf(*(f32 *)(work + 0x54), &s, &c);
     PSVECScale((Vec3 *)(work + 0x7c), &sideDir, s);
     PSVECScale((Vec3 *)(work + 0x94), &tmp, c);
@@ -5209,13 +5207,18 @@ void * func_8013f420(u8 * work, Vec3 * pos) {
     offsets[0] = 0.0f;
     cnt = 1;
     for (step = 25.0f; step < halfW; step += 25.0f) {
-        offsets[cnt++] = step;
-        offsets[cnt++] = -step;
+        f32 *p = &offsets[cnt];
+        p[0] = step;
+        p[1] = -step;
+        cnt += 2;
     }
-    offsets[cnt++] = halfW;
-    offsets[cnt++] = -halfW;
+    {
+        s32 idx = cnt + 1;
+        offsets[cnt] = halfW;
+        offsets[idx] = -halfW;
+    }
 
-    for (i = 0; i < cnt; i++) {
+    for (i = 0; i < cnt + 2; i++) {
         PSVECScale(&sideDir, &tmp, offsets[i]);
         PSVECAdd(&center, &tmp, &hc[i].pos);
         hc[i].dir = dir;
@@ -5223,11 +5226,11 @@ void * func_8013f420(u8 * work, Vec3 * pos) {
         hc[i].mask = mask;
     }
     marioGravityDotProduct(pos, &gPos);
-    func_800710b4(hc, cnt, (s32 (*)(u8 *, u8 *))func_8013f360, halfW);
+    func_800710b4(hc, cnt + 2, (s32 (*)(u8 *, u8 *))func_8013f360, halfW);
     bestDist = -1.0f;
     bestY = gPos.y;
     bestHit = 0;
-    for (i = 0; i < cnt; i++) {
+    for (i = 0; i < cnt + 2; i++) {
         void * hit = hc[i].hit;
         if (hit != 0) {
             Vec3 hp, norm;

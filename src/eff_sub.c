@@ -394,7 +394,7 @@ s32 func_8005fc64(const char *name1, const char *name2) {
     return -1;
 }
 
-u32 func_8006002c(u8 *dat, s32 baseIdx, s32 nodeIdx, s32 val) {
+static inline u32 func_8006002c_leaf(u8 *dat, s32 baseIdx, s32 nodeIdx, s32 val) {
     u8 *node = *(u8 **)(dat + 0x24) + (baseIdx + nodeIdx) * 0x14;
     u32 res;
     if (*(s16 *)(node + 4) != -1) {
@@ -407,6 +407,25 @@ u32 func_8006002c(u8 *dat, s32 baseIdx, s32 nodeIdx, s32 val) {
     }
     if (*(s16 *)node != -1) {
         res = func_8006002c(dat, baseIdx, *(s16 *)node, val);
+        if (res != 0) return res;
+    }
+    return 0;
+}
+
+
+u32 func_8006002c(u8 *dat, s32 baseIdx, s32 nodeIdx, s32 val) {
+    u8 *node = *(u8 **)(dat + 0x24) + (baseIdx + nodeIdx) * 0x14;
+    u32 res;
+    if (*(s16 *)(node + 4) != -1) {
+        res = func_8005ff78(dat, *(s16 *)(node + 4), val);
+        if (res != 0) return res;
+    }
+    if (*(s16 *)(node + 2) != -1) {
+        res = func_8006002c_leaf(dat, baseIdx, *(s16 *)(node + 2), val);
+        if (res != 0) return res;
+    }
+    if (*(s16 *)node != -1) {
+        res = func_8006002c_leaf(dat, baseIdx, *(s16 *)node, val);
         if (res != 0) return res;
     }
     return 0;
@@ -446,11 +465,12 @@ u32 func_800603b0(u32 handle, s32 val) {
             u8 *sub = *(u8 **)(dat + 4) + (*(u32 *)(grp + 0x20) + i) * 0x14;
             u16 nodeIdx = *(u16 *)(sub + 0x10);
             if (nodeIdx != 0xffffU) {
-                u32 res = func_8006002c(dat, (s16)baseIdx, (s16)nodeIdx, val);
+                s32 base = (s16)baseIdx;
+                u32 res = func_8006002c(dat, base, (s16)nodeIdx, val);
                 if (res != 0) {
                     return res | highBit;
                 }
-                return 0;
+                break;
             }
         }
     } else {
@@ -460,11 +480,11 @@ u32 func_800603b0(u32 handle, s32 val) {
             return 0;
         }
         {
-            u32 res = func_8006002c(dat, (s16)baseIdx, (s16)nodeIdx, val);
-            if ((highBit | res) != 0) {
+            s32 base = (s16)baseIdx;
+            u32 res = func_8006002c(dat, base, (s16)nodeIdx, val);
+            if (res != 0) {
                 return res | highBit;
             }
-            return 0;
         }
     }
     return 0;
