@@ -7364,10 +7364,9 @@ s32 func_801b20dc(NpcEntry *npcIn) {
             }
         }
 
-        if (dist >= maxDist) {
-            goto done;
+        if (dist < maxDist) {
+            found = mp;
         }
-        found = mp;
     done:
         if (found != NULL) {
             return 1;
@@ -9361,6 +9360,8 @@ static inline void npc_bde20_setpos_pos(NpcHitCheck *hc, u8 *npc, f32 w) {
     hc->pos = s;
 }
 
+extern const u8 npcdrv_rodata_pad0[0x2a4];
+const u8 npcdrv_rodata_pad0[0x2a4] = { 1 };
 s32 func_801bde20(u8 * npc) {
     NpcHitCheck hc;
     f32 w = *(f32 *)(npc + 0x3a0) * *(f32 *)(npc + 0xe4);

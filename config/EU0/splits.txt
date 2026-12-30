@@ -837,3 +837,469 @@ Runtime.PPCEABI.H/__init_cpp_exceptions.cpp:
 	.dtors      start:0x8031BF60 end:0x8031BF64 rename:.dtors$10
 	.dtors      start:0x8031BF64 end:0x8031BF68 rename:.dtors$15
 	.sdata      start:0x805AE1D8 end:0x805AE1E0
+
+sdk/fdlibm/e_acos.c:
+	.text       start:0x80260CBC end:0x80260F80
+
+sdk/fdlibm/e_atan2.c:
+	.text       start:0x80260F80 end:0x802611F0
+
+sdk/fdlibm/e_fmod.c:
+	.text       start:0x802611F0 end:0x80261520
+
+sdk/fdlibm/e_pow.c:
+	.text       start:0x80261520 end:0x80261D68
+
+sdk/fdlibm/e_rem_pio2.c:
+	.text       start:0x80261D68 end:0x80262100
+
+sdk/fdlibm/k_cos.c:
+	.text       start:0x80262100 end:0x80262210
+
+sdk/fdlibm/k_rem_pio2.c:
+	.text       start:0x80262210 end:0x8026391C
+
+sdk/fdlibm/k_sin.c:
+	.text       start:0x8026391C end:0x802639DC
+
+sdk/fdlibm/k_tan.c:
+	.text       start:0x802639DC end:0x80263C34
+
+sdk/fdlibm/s_atan.c:
+	.text       start:0x80263C34 end:0x80263E74
+
+sdk/fdlibm/s_copysign.c:
+	.text       start:0x80263E74 end:0x80263EA0
+
+sdk/fdlibm/s_cos.c:
+	.text       start:0x80263EA0 end:0x80263F74
+
+sdk/fdlibm/s_floor.c:
+	.text       start:0x80263F74 end:0x802640B8
+
+sdk/fdlibm/s_frexp.c:
+	.text       start:0x802640B8 end:0x80264140
+
+sdk/fdlibm/s_ldexp.c:
+	.text       start:0x80264140 end:0x802642AC
+
+sdk/fdlibm/s_sin.c:
+	.text       start:0x802642AC end:0x80264384
+
+sdk/fdlibm/s_tan.c:
+	.text       start:0x80264384 end:0x802643FC
+
+sdk/fdlibm/w_wrappers.c:
+	.text       start:0x802643FC end:0x8026440C
+
+sdk/fdlibm/e_sqrt.c:
+	.text       start:0x8026440C end:0x80264654
+
+sdk/fdlibm/s_nan.c:
+	.text       start:0x80264654 end:0x80264658
+
+sdk/fdlibm/w_sqrt.c:
+	.text       start:0x80264658 end:0x8026465C
+
+sdk/trk/mainloop.c:
+	.text       start:0x8026465C end:0x80264754
+
+sdk/trk/nubevent.c:
+	.text       start:0x80264754 end:0x8026497C
+
+sdk/trk/nubinit.c:
+	.text       start:0x8026497C end:0x80264B00
+
+sdk/trk/msg.c:
+	.text       start:0x80264B00 end:0x80264B2C
+
+sdk/trk/msgbuf.c:
+	.text       start:0x80264B2C end:0x80265368
+
+sdk/trk/serpoll.c:
+	.text       start:0x80265368 end:0x80265514
+
+sdk/trk/usr_put.c:
+	.text       start:0x80265514 end:0x802655A0
+
+sdk/trk/dispatch.c:
+	.text       start:0x802655A0 end:0x802656E8
+
+sdk/trk/msghndlr.c:
+	.text       start:0x802656E8 end:0x802667C4
+
+sdk/trk/support.c:
+	.text       start:0x802667C4 end:0x80266E78
+
+sdk/trk/mutex_TRK.c:
+	.text       start:0x80266E78 end:0x80266E90
+
+sdk/trk/notify.c:
+	.text       start:0x80266E90 end:0x80266F28
+
+sdk/trk/flush_cache.c:
+	.text       start:0x80266F28 end:0x80266F60
+
+sdk/trk/mem_TRK.c:
+	.text       start:0x80266F60 end:0x80267034
+
+sdk/trk/targimpl.c:
+	.text       start:0x80267034 end:0x80268A4C
+
+sdk/trk/targsupp.c:
+	.text       start:0x80268A50 end:0x80268A70
+
+sdk/trk/mpc_7xx_603e.c:
+	.text       start:0x80268A70 end:0x80268DE0
+
+sdk/trk/dolphin_trk_console.c:
+	.text       start:0x80268DE0 end:0x80268F58
+
+sdk/trk/dolphin_trk.c:
+	.text       start:0x80268F58 end:0x802692B8
+
+sdk/trk/dolphin_trk_glue.c:
+	.text       start:0x802692B8 end:0x80269778
+
+sdk/trk/targcont.c:
+	.text       start:0x80269778 end:0x802697AC
+
+sdk/trk/target_options.c:
+	.text       start:0x802697AC end:0x802697C8
+
+sdk/trk/udp_cc.c:
+	.text       start:0x802697C8 end:0x80269810
+
+sdk/trk/gdev_cc.c:
+	.text       start:0x80269810 end:0x80269AD0
+
+sdk/trk/CircleBuffer.c:
+	.text       start:0x80269AD0 end:0x80269D38
+
+sdk/trk/MWCriticalSection.c:
+	.text       start:0x80269D38 end:0x80269D90
+
+sdk/trk/DebuggerDriver.c:
+	.text       start:0x80269D90 end:0x8026A0C4
+
+sdk/trk/OdemuExi2.c:
+	.text       start:0x8026A0C4 end:0x8026A850
+
+sdk/exi/EXIBios.c:
+	.text       start:0x8026A850 end:0x8026C0E4
+	.data       start:0x804E9AF0 end:0x804E9B38
+	.bss        start:0x80537ED8 end:0x80537F98
+	.sdata      start:0x805AE210 end:0x805AE218
+	.sbss       start:0x805AEA90 end:0x805AEA98
+
+sdk/exi/EXIUart.c:
+	.text       start:0x8026C0E4 end:0x8026C5A4
+	.sbss       start:0x805AEA98 end:0x805AEAA8
+
+sdk/si/SIBios.c:
+	.text       start:0x8026C5A4 end:0x8026DA64
+	.data       start:0x804E9B38 end:0x804E9BA8
+	.bss        start:0x80537F98 end:0x805381C0
+	.sdata      start:0x805AE218 end:0x805AE220
+	.sbss       start:0x805AEAA8 end:0x805AEAB8
+
+sdk/si/SISamplingRate.c:
+	.text       start:0x8026DA64 end:0x8026DB44
+	.data       start:0x804E9BA8 end:0x804E9C40
+	.sbss       start:0x805AEAB8 end:0x805AEAC0
+
+sdk/base/PPCArch.c:
+	.text       start:0x8026DB44 end:0x8026DCB4
+
+sdk/db/db.c:
+	.text       start:0x8026DCB4 end:0x8026DD9C
+
+sdk/os/OS.c:
+	.text       start:0x8026DD9C end:0x8026F0D0
+
+sdk/os/OSAlarm.c:
+	.text       start:0x8026F128 end:0x8026F8AC
+
+sdk/os/OSAlloc.c:
+	.text       start:0x8026F8AC end:0x8026FAC8
+
+sdk/os/OSArena.c:
+	.text       start:0x8026FAC8 end:0x8026FB5C
+
+sdk/os/OSAudioSystem.c:
+	.text       start:0x8026FB5C end:0x80270010
+	.data       start:0x804EA090 end:0x804EA110
+
+sdk/os/OSCache.c:
+	.text       start:0x80270010 end:0x802703D8
+
+sdk/os/OSContext.c:
+	.text       start:0x802703D8 end:0x80270C60
+
+sdk/os/OSError.c:
+	.text       start:0x80270C60 end:0x80271268
+
+sdk/os/OSExec.c:
+	.text       start:0x80271268 end:0x80272598
+
+sdk/os/OSFatal.c:
+	.text       start:0x80272598 end:0x802731BC
+
+sdk/os/OSFont.c:
+	.text       start:0x802731BC end:0x80273ED8
+
+sdk/os/OSInterrupt.c:
+	.text       start:0x80273ED8 end:0x8027465C
+
+sdk/os/OSLink.c:
+	.text       start:0x8027465C end:0x80275038
+
+sdk/os/OSMessage.c:
+	.text       start:0x80275038 end:0x8027523C
+
+sdk/os/OSMemory.c:
+	.text       start:0x8027523C end:0x80275A50
+	.data       start:0x804EB408 end:0x804EB418
+
+sdk/os/OSMutex.c:
+	.text       start:0x80275A50 end:0x80275C98
+
+sdk/os/OSReset.c:
+	.text       start:0x80275C98 end:0x802763B0
+
+sdk/os/OSRtc.c:
+	.text       start:0x802763B0 end:0x80276E3C
+	.bss        start:0x80548CC0 end:0x80548D18
+
+sdk/os/OSThread.c:
+	.text       start:0x80276EBC end:0x80278370
+
+sdk/os/OSTime.c:
+	.text       start:0x80278370 end:0x80278784
+
+sdk/os/OSUtf.c:
+	.text       start:0x80278784 end:0x802789BC
+
+sdk/os/OSIpc.c:
+	.text       start:0x802789BC end:0x802789E4
+
+sdk/os/OSStateTM.c:
+	.text       start:0x802789E4 end:0x80279034
+
+sdk/os/OSPlayRecord.c:
+	.text       start:0x80279034 end:0x8027972C
+	.data       start:0x804F7430 end:0x804F7478
+	.bss        start:0x805497E0 end:0x805499E0
+	.sdata      start:0x805AE290 end:0x805AE298
+	.sbss       start:0x805AEBC8 end:0x805AEBE8
+
+sdk/os/OSStateFlags.c:
+	.text       start:0x8027972C end:0x80279938
+
+sdk/os/OSNet.c:
+	.text       start:0x80279938 end:0x80279ECC
+
+sdk/os/OSNandbootInfo.c:
+	.text       start:0x80279ECC end:0x8027A1BC
+
+sdk/mtx/mtx.c:
+	.text       start:0x8027A270 end:0x8027ACF0
+
+sdk/mtx/mtxvec.c:
+	.text       start:0x8027ACF0 end:0x8027AE24
+
+sdk/mtx/mtx44.c:
+	.text       start:0x8027AE24 end:0x8027B1F0
+
+sdk/mtx/vec.c:
+	.text       start:0x8027B1F0 end:0x8027B578
+
+sdk/dvd/dvdfs.c:
+	.text       start:0x8027B8E0 end:0x8027BEBC
+
+sdk/dvd/dvd.c:
+	.text       start:0x8027BEBC end:0x802803A4
+
+sdk/dvd/dvdqueue.c:
+	.text       start:0x802803A4 end:0x802805FC
+
+sdk/dvd/dvderror.c:
+	.text       start:0x802805FC end:0x80280904
+
+sdk/dvd/dvdidutils.c:
+	.text       start:0x80280904 end:0x802809F4
+
+sdk/dvd/dvdFatal.c:
+	.text       start:0x802809F4 end:0x80280B30
+
+sdk/dvd/dvdlow.c:
+	.text       start:0x80280B30 end:0x8028251C
+
+sdk/vi/vi.c:
+	.text       start:0x8028251C end:0x80284EC0
+
+sdk/vi/i2c.c:
+	.text       start:0x80284EC0 end:0x802858DC
+
+sdk/vi/vi3in1.c:
+	.text       start:0x802858DC end:0x80286F80
+
+sdk/ai/ai.c:
+	.text       start:0x80287054 end:0x8028759C
+
+sdk/ax/AX.c:
+	.text       start:0x8028759C end:0x80287638
+
+sdk/ax/AXAlloc.c:
+	.text       start:0x80287638 end:0x80287BA0
+
+sdk/ax/AXAux.c:
+	.text       start:0x80287BA0 end:0x802883CC
+
+sdk/ax/AXCL.c:
+	.text       start:0x802883CC end:0x80288E54
+
+sdk/ax/AXOut.c:
+	.text       start:0x80288E54 end:0x802896A0
+
+sdk/ax/AXSPB.c:
+	.text       start:0x802896A0 end:0x80289AC4
+
+sdk/ax/AXVPB.c:
+	.text       start:0x80289AC4 end:0x8028A878
+
+sdk/ax/AXProf.c:
+	.text       start:0x8028A878 end:0x8028A8B8
+
+sdk/axfx/AXFXReverbHi.c:
+	.text       start:0x8028A8B8 end:0x8028A9B4
+	.sdata2     start:0x805B7090 end:0x805B7098
+
+sdk/axfx/AXFXReverbHiExp.c:
+	.text       start:0x8028A9B4 end:0x8028B8E4
+	.data       start:0x804FC5C0 end:0x804FC760
+	.sdata2     start:0x805B7098 end:0x805B70D8
+
+sdk/axfx/AXFXHooks.c:
+	.text       start:0x8028B8E4 end:0x8028B91C
+	.sdata      start:0x805AE338 end:0x805AE340
+
+sdk/dsp/dsp.c:
+	.text       start:0x8028B91C end:0x8028BB98
+
+sdk/dsp/dsp_debug.c:
+	.text       start:0x8028BB98 end:0x8028BBE8
+
+sdk/dsp/dsp_task.c:
+	.text       start:0x8028BBE8 end:0x8028C47C
+
+sdk/gx/GXInit.c:
+	.text       start:0x8028C47C end:0x8028D644
+
+sdk/gx/GXFifo.c:
+	.text       start:0x8028D644 end:0x8028E1B4
+
+sdk/gx/GXAttr.c:
+	.text       start:0x8028E1B4 end:0x8028F3D8
+
+sdk/gx/GXMisc.c:
+	.text       start:0x8028F3D8 end:0x8028FCB8
+
+sdk/gx/GXGeometry.c:
+	.text       start:0x8028FCB8 end:0x80290270
+
+sdk/gx/GXFrameBuf.c:
+	.text       start:0x80290270 end:0x80290E1C
+
+sdk/gx/GXLight.c:
+	.text       start:0x80290E1C end:0x802913BC
+
+sdk/gx/GXTexture.c:
+	.text       start:0x802913BC end:0x80292534
+
+sdk/gx/GXBump.c:
+	.text       start:0x80292534 end:0x802929D4
+
+sdk/gx/GXTev.c:
+	.text       start:0x802929D4 end:0x80293054
+
+sdk/gx/GXPixel.c:
+	.text       start:0x80293054 end:0x80293658
+
+sdk/gx/GXDraw.c:
+	.text       start:0x80293658 end:0x80293E78
+
+sdk/gx/GXDisplayList.c:
+	.text       start:0x80293E78 end:0x80294048
+
+sdk/gx/GXTransform.c:
+	.text       start:0x80294048 end:0x80294764
+
+sdk/gx/GXPerf.c:
+	.text       start:0x80294764 end:0x80294FA0
+
+sdk/mem/mem_heapCommon.c:
+	.text       start:0x80294FA0 end:0x8029554C
+
+sdk/mem/mem_expHeap.c:
+	.text       start:0x8029554C end:0x80295D98
+
+sdk/mem/mem_frameHeap.c:
+	.text       start:0x80295D98 end:0x80296084
+
+sdk/mem/mem_allocator.c:
+	.text       start:0x80296084 end:0x80296108
+
+sdk/mem/mem_list.c:
+	.text       start:0x80296108 end:0x8029621C
+
+sdk/ipc/isfs.c:
+	.text       start:0x8029658C end:0x80297990
+
+sdk/ipc/ipcMain.c:
+	.text       start:0x80297990 end:0x80297A14
+
+sdk/ipc/ipcclt.c:
+	.text       start:0x80297A14 end:0x8029902C
+
+sdk/ipc/memory.c:
+	.text       start:0x8029902C end:0x80299550
+
+sdk/ipc/ipcProfile.c:
+	.text       start:0x80299550 end:0x80299714
+
+sdk/nand/nand.c:
+	.text       start:0x80299714 end:0x8029A2B4
+
+sdk/nand/NANDOpenClose.c:
+	.text       start:0x8029A2B4 end:0x8029AFA8
+
+sdk/nand/NANDCore.c:
+	.text       start:0x8029AFA8 end:0x8029C5B0
+
+sdk/sc/scsystem.c:
+	.text       start:0x8029C890 end:0x8029E1F4
+
+sdk/sc/scapi.c:
+	.text       start:0x8029E1F4 end:0x8029E60C
+
+sdk/sc/scapi_prdinfo.c:
+	.text       start:0x8029E60C end:0x8029E7FC
+
+sdk/bte/gki_buffer.c:
+	.text       start:0x8029E7FC end:0x8029FC40
+
+sdk/bte/gki_time.c:
+	.text       start:0x8029FC40 end:0x802A0198
+
+sdk/bte/gki_ppc.c:
+	.text       start:0x802A0198 end:0x802A0424
+
+sdk/arc/arc.c:
+	.text       start:0x802E2774 end:0x802E30EC
+
+sdk/tpl/TPL.c:
+	.text       start:0x802E30EC end:0x802E3300
+
+sdk/pad/Pad.c:
+	.text       start:0x802E3300 end:0x802E45FC

@@ -851,10 +851,8 @@ s32 func_80132c98(u8* a, u8* b) {
     }
     {
         s32 ret = 0;
-        if ((b4 & 0x9fffffffU) & *(u32*)(a + 4)) {
-            if (b4 & *(u32*)(a + 8)) {
-                ret = 1;
-            }
+        if (!((b4 & 0x9fffffffU) & *(u32*)(a + 4)) || (b4 & *(u32*)(a + 8))) {
+            ret = 1;
         }
         return ret;
     }
@@ -5573,9 +5571,9 @@ void func_8013c084(s32 param) {
         *(u32 *)(mp + 4) |= 0x400U;
         if (func_8016a794() == 0) {
             *(u32 *)(mp + 4) |= 0x100U;
-            *(f32 *)(mp + 0x234) = outY;
-            return;
         }
+        *(f32 *)(mp + 0x234) = outY;
+        return;
     }
     *(u32 *)(mp + 4) &= ~0x600U;
 
@@ -5590,10 +5588,9 @@ void func_8013c084(s32 param) {
     if (func_8013c6f0(&outY, &outDist, height, 10.0f, 0) != 0) {
         f32 thresh = 0.20000000298023224f;
         if ((*(u32 *)(mp + 4) & 0x4000U) && *(u16 *)(mp + 0x2c) == 0x11) {
-            thresh = height;
-            thresh *= 0.4000000059604645f;
+            thresh = 0.4000000059604645f;
         }
-        if (outDist < thresh) {
+        if (outDist < height * thresh) {
             if ((*(u32 *)mp & 0x00010000U) || func_80171e10() == 1) {
                 if (*(u16 *)(mp + 0x2c) != 0x45 && *(u16 *)(mp + 0x2c) != 0x49) {
                     if (canAct != 0) {
@@ -5625,8 +5622,8 @@ void func_8013c084(s32 param) {
             mh_play_bonk_sfx2(mp);
             return;
         }
+        *(u32 *)(mp + 4) &= ~0x100U;
     }
-    *(u32 *)(mp + 4) &= ~0x100U;
 }
 
 #ifdef __cplusplus

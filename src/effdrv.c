@@ -937,6 +937,8 @@ s32 func_80061eb8(u8 *arg, s32 mode, f32 *outX, f32 *outY, f32 *outZ, Vec3 *outO
 
 
 
+extern const u8 effdrv_rodata_pad0[0x980];
+const u8 effdrv_rodata_pad0[0x980] = { 1 };
 s32 func_800623f8(u8 *target, s32 flipFlag, f32 (*outMtx)[4], Vec3 *outRight, Vec3 *outUp, f32 offX, f32 offY, f32 offZ, f32 scaleX, f32 scaleY, f32 scaleZ);
 s32 func_800623f8(u8 *target, s32 flipFlag, f32 (*outMtx)[4], Vec3 *outRight, Vec3 *outUp, f32 offX, f32 offY, f32 offZ, f32 scaleX, f32 scaleY, f32 scaleZ) {
     Vec3 pos;

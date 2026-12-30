@@ -2436,6 +2436,8 @@ extern const char lbl_803339a4[];
 void marioInit(void);
 void marioSetGravity(s32 type);
 
+extern const u8 mario_rodata_pad0[0x110];
+const u8 mario_rodata_pad0[0x110] = { 1 };
 void marioInit(void) {
     u8 *mp = (u8 *)&lbl_80510458;
     s32 i;
@@ -2527,6 +2529,8 @@ void marioInit(void) {
 }
 
 extern const char lbl_803339a4[];
+extern const u8 mario_rodata_pad1[0x1a0];
+const u8 mario_rodata_pad1[0x1a0] = { 1 };
 void marioSetGravity(s32 type) {
     Vec3 xTbl[4] = {
         {1.0f, 0.0f, 0.0f},
