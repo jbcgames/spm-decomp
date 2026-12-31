@@ -3,7 +3,7 @@
 extern int strcmp(const char *s1, const char *s2);
 
 BOOL __SCF1(const char *type, char *buf, u32 sz);
-u8 SCGetProductArea(void);
+s32 SCGetProductArea(void);
 
 typedef struct SCProductAreaAndString {
     s8 area;
@@ -71,7 +71,7 @@ BOOL __SCF1(const char *type, char *buf, u32 sz) {
     return 0;
 }
 
-u8 SCGetProductArea(void) {
+s32 SCGetProductArea(void) {
     u8 area;
     char buf[4];
     const SCProductAreaAndString *p = ProductAreaAndStringTbl;
@@ -84,5 +84,5 @@ u8 SCGetProductArea(void) {
             p++;
         }
     }
-    return (u8)-1;
+    return -1;
 }

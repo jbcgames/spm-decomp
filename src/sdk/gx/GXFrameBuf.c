@@ -43,8 +43,8 @@ void GXAdjustForOverscan(const GXRenderModeObj *rmin, GXRenderModeObj *rmout, u1
         *rmout = *rmin;
     }
 
-    rmout->fbWidth = (u16)(rmin->fbWidth - hor2);
     reg = rmin->viTVmode & 3;
+    rmout->fbWidth = (u16)(rmin->fbWidth - hor2);
     rmout->efbHeight = (u16)(rmin->efbHeight - (u32)(ver2 * rmin->efbHeight) / rmin->xfbHeight);
     if (rmin->xFBmode == 0 && reg == 0) {
         rmout->xfbHeight = (u16)(rmin->xfbHeight - (ver2 >> 1));

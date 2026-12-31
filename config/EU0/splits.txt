@@ -831,12 +831,159 @@ eff_cheri_shell.c:
 	.rodata     start:0x80373D40 end:0x80373D70
 	.sdata2     start:0x805B6B60 end:0x805B6B78
 
+Runtime.PPCEABI.H/__mem.c:
+	.text       start:0x80255838 end:0x80255854
+
+Runtime.PPCEABI.H/__va_arg.c:
+	.text       start:0x80255854 end:0x8025591C
+
+Runtime.PPCEABI.H/global_destructor_chain.c:
+	.text       start:0x8025591C end:0x8025597C
+
+Runtime.PPCEABI.H/NMWException.cp:
+	extab       start:0x8000F8B8 end:0x8000F8E0
+	extabindex  start:0x8001D7A0 end:0x8001D7C4
+	.text       start:0x8025597C end:0x80255E04
+
+Runtime.PPCEABI.H/ptmf.c:
+	.text       start:0x80255E04 end:0x80255E2C
+
+Runtime.PPCEABI.H/runtime.c:
+	.text       start:0x80255E2C end:0x802566B8
+
 Runtime.PPCEABI.H/__init_cpp_exceptions.cpp:
 	.text       start:0x802566B8 end:0x80256728
 	.ctors      start:0x8031BF00 end:0x8031BF04 rename:.ctors$10
 	.dtors      start:0x8031BF60 end:0x8031BF64 rename:.dtors$10
 	.dtors      start:0x8031BF64 end:0x8031BF68 rename:.dtors$15
 	.sdata      start:0x805AE1D8 end:0x805AE1E0
+
+Runtime.PPCEABI.H/Gecko_ExceptionPPC.cp:
+	extab       start:0x8000F8E0 end:0x8000F954
+	extabindex  start:0x8001D7C4 end:0x8001D818
+	.text       start:0x80256728 end:0x80257E70
+
+sdk/msl/alloc.c:
+	extab       start:0x8000F954 end:0x8000F96C
+	extabindex  start:0x8001D818 end:0x8001D83C
+	.text       start:0x80257E70 end:0x80258384
+
+sdk/msl/ansi_files.c:
+	extab       start:0x8000F96C end:0x8000F97C
+	extabindex  start:0x8001D83C end:0x8001D854
+	.text       start:0x80258384 end:0x80258494
+
+sdk/msl/ansi_fp.c:
+	extab       start:0x8000F97C end:0x8000F9B4
+	extabindex  start:0x8001D854 end:0x8001D8A8
+	.text       start:0x80258494 end:0x80259E04
+
+sdk/msl/bsearch.c:
+	extab       start:0x8000F9B4 end:0x8000F9BC
+	extabindex  start:0x8001D8A8 end:0x8001D8B4
+	.text       start:0x80259E04 end:0x80259EF4
+
+sdk/msl/buffer_io.c:
+	extab       start:0x8000F9BC end:0x8000F9C4
+	extabindex  start:0x8001D8B4 end:0x8001D8C0
+	.text       start:0x80259EF4 end:0x80259FD4
+
+sdk/msl/direct_io.c:
+	extab       start:0x8000F9C4 end:0x8000F9CC
+	extabindex  start:0x8001D8C0 end:0x8001D8CC
+	.text       start:0x80259FD4 end:0x8025A2DC
+
+sdk/msl/file_io.c:
+	extab       start:0x8000F9CC end:0x8000F9DC
+	extabindex  start:0x8001D8CC end:0x8001D8E4
+	.text       start:0x8025A2DC end:0x8025A4CC
+
+sdk/msl/file_pos.c:
+	extab       start:0x8000F9DC end:0x8000F9E4
+	extabindex  start:0x8001D8E4 end:0x8001D8F0
+	.text       start:0x8025A4CC end:0x8025A73C
+
+sdk/msl/mbstring.c:
+	extab       start:0x8000F9E4 end:0x8000F9EC
+	extabindex  start:0x8001D8F0 end:0x8001D8FC
+	.text       start:0x8025A73C end:0x8025A874
+
+sdk/msl/mem.c:
+	extab       start:0x8000F9EC end:0x8000F9F4
+	extabindex  start:0x8001D8FC end:0x8001D908
+	.text       start:0x8025A874 end:0x8025A9E4
+
+sdk/msl/mem_funcs.c:
+	.text       start:0x8025A9E4 end:0x8025ACB4
+
+sdk/msl/math_api.c:
+	extab       start:0x8000F9F4 end:0x8000FA04
+	extabindex  start:0x8001D908 end:0x8001D920
+	.text       start:0x8025ACB4 end:0x8025AD4C
+
+sdk/msl/misc_io.c:
+	.text       start:0x8025AD4C end:0x8025AD5C
+
+sdk/msl/printf.c:
+	extab       start:0x8000FA04 end:0x8000FA64
+	extabindex  start:0x8001D920 end:0x8001D9B0
+	.text       start:0x8025AD5C end:0x8025D168
+	.data       start:0x804E9570 end:0x804E98E8
+
+sdk/msl/qsort.c:
+	extab       start:0x8000FA64 end:0x8000FA6C
+	extabindex  start:0x8001D9B0 end:0x8001D9BC
+	.text       start:0x8025D168 end:0x8025D2D8
+
+sdk/msl/rand.c:
+	.text       start:0x8025D2D8 end:0x8025D2E0
+
+sdk/msl/scanf.c:
+	extab       start:0x8000FA6C end:0x8000FA84
+	extabindex  start:0x8001D9BC end:0x8001D9E0
+	.text       start:0x8025D2E0 end:0x8025E84C
+
+sdk/msl/signal.c:
+	extab       start:0x8000FA84 end:0x8000FA8C
+	extabindex  start:0x8001D9E0 end:0x8001D9EC
+	.text       start:0x8025E84C end:0x8025E8FC
+
+sdk/msl/string.c:
+	.text       start:0x8025E8FC end:0x8025EC70
+
+sdk/msl/strtold.c:
+	extab       start:0x8000FA8C end:0x8000FA94
+	extabindex  start:0x8001D9EC end:0x8001D9F8
+	.text       start:0x8025EC70 end:0x80260064
+
+sdk/msl/strtoul.c:
+	extab       start:0x8000FA94 end:0x8000FAA4
+	extabindex  start:0x8001D9F8 end:0x8001DA10
+	.text       start:0x80260064 end:0x80260958
+
+sdk/msl/wstring.c:
+	.text       start:0x80260958 end:0x802609EC
+
+sdk/msl/wchar_io.c:
+	.text       start:0x802609EC end:0x80260A70
+
+sdk/msl/uart_console_io_gcn.c:
+	extab       start:0x8000FAA4 end:0x8000FAAC
+	extabindex  start:0x8001DA10 end:0x8001DA1C
+	.text       start:0x80260A70 end:0x80260B48
+
+sdk/msl/abort_exit_ppc_eabi.c:
+	extab       start:0x8000FAAC end:0x8000FAB4
+	extabindex  start:0x8001DA1C end:0x8001DA28
+	.text       start:0x80260B48 end:0x80260B7C
+
+sdk/msl/math_ppc.c:
+	extab       start:0x8000FAB4 end:0x8000FABC
+	extabindex  start:0x8001DA28 end:0x8001DA34
+	.text       start:0x80260B7C end:0x80260BBC
+
+sdk/msl/extras.c:
+	.text       start:0x80260BBC end:0x80260CBC
 
 sdk/fdlibm/e_acos.c:
 	.text       start:0x80260CBC end:0x80260F80
@@ -1294,6 +1441,192 @@ sdk/bte/gki_time.c:
 
 sdk/bte/gki_ppc.c:
 	.text       start:0x802A0198 end:0x802A0424
+
+sdk/bte/hcisu_h2.c:
+	.text       start:0x802A0428 end:0x802A0AC4
+
+sdk/bte/uusb_ppc.c:
+	.text       start:0x802A0AC4 end:0x802A1FA0
+
+sdk/bte/bte_main.c:
+	.text       start:0x802A1FA0 end:0x802A2310
+
+sdk/bte/btu_task1.c:
+	.text       start:0x802A2310 end:0x802A2864
+
+sdk/bte/bta_sys_conn.c:
+	.text       start:0x802A2864 end:0x802A2AB8
+
+sdk/bte/bta_sys_main.c:
+	.text       start:0x802A2AB8 end:0x802A2CFC
+
+sdk/bte/ptim.c:
+	.text       start:0x802A2CFC end:0x802A2EDC
+
+sdk/bte/utl.c:
+	.text       start:0x802A2EDC end:0x802A2F20
+
+sdk/bte/bta_dm_act.c:
+	.text       start:0x802A2F20 end:0x802A525C
+
+sdk/bte/bta_dm_api.c:
+	.text       start:0x802A525C end:0x802A56C8
+
+sdk/bte/bta_dm_main.c:
+	.text       start:0x802A56C8 end:0x802A5828
+
+sdk/bte/bta_dm_pm.c:
+	.text       start:0x802A5828 end:0x802A6244
+
+sdk/bte/bta_hh_act.c:
+	.text       start:0x802A6244 end:0x802A798C
+
+sdk/bte/bta_hh_api.c:
+	.text       start:0x802A798C end:0x802A7D5C
+
+sdk/bte/bta_hh_main.c:
+	.text       start:0x802A7D5C end:0x802A82B0
+
+sdk/bte/bta_hh_utils.c:
+	.text       start:0x802A82B0 end:0x802A865C
+
+sdk/bte/btm_acl.c:
+	.text       start:0x802A865C end:0x802AA3A0
+
+sdk/bte/btm_dev.c:
+	.text       start:0x802AA3A0 end:0x802AAA6C
+
+sdk/bte/btm_devctl.c:
+	.text       start:0x802AAA6C end:0x802AC3F4
+
+sdk/bte/btm_inq.c:
+	.text       start:0x802AC3F4 end:0x802ADFC0
+
+sdk/bte/btm_main.c:
+	.text       start:0x802ADFC0 end:0x802AE01C
+
+sdk/bte/btm_pm.c:
+	.text       start:0x802AE01C end:0x802AECB0
+
+sdk/bte/btm_sco.c:
+	.text       start:0x802AECB0 end:0x802AFAE8
+
+sdk/bte/btm_sec.c:
+	.text       start:0x802AFAE8 end:0x802B2AAC
+
+sdk/bte/btu_hcif.c:
+	.text       start:0x802B2AAC end:0x802B3D08
+
+sdk/bte/btu_init.c:
+	.text       start:0x802B3D08 end:0x802B3D80
+
+sdk/bte/wbt_ext.c:
+	.text       start:0x802B3D80 end:0x802B3E60
+
+sdk/bte/gap_api.c:
+	.text       start:0x802B3EC0 end:0x802B49FC
+
+sdk/bte/gap_utils.c:
+	.text       start:0x802B49FC end:0x802B5018
+
+sdk/bte/hcicmds.c:
+	.text       start:0x802B5018 end:0x802B7734
+
+sdk/bte/hidd_api.c:
+	.text       start:0x802B7734 end:0x802B779C
+
+sdk/bte/hidd_conn.c:
+	.text       start:0x802B779C end:0x802B7924
+
+sdk/bte/hidd_pm.c:
+	.text       start:0x802B7924 end:0x802B7CA0
+
+sdk/bte/hidh_sdp.c:
+	.text       start:0x802B7CA0 end:0x802B81B8
+
+sdk/bte/hidh_api.c:
+	.text       start:0x802B81B8 end:0x802B8A20
+
+sdk/bte/hidh_conn.c:
+	.text       start:0x802B8A20 end:0x802BAA60
+
+sdk/bte/l2c_api.c:
+	.text       start:0x802BAA60 end:0x802BB62C
+
+sdk/bte/l2c_csm.c:
+	.text       start:0x802BB62C end:0x802BC964
+
+sdk/bte/l2c_link.c:
+	.text       start:0x802BC964 end:0x802BDC94
+
+sdk/bte/l2c_main.c:
+	.text       start:0x802BDC94 end:0x802BECC4
+
+sdk/bte/l2c_utils.c:
+	.text       start:0x802BECC4 end:0x802C0B88
+
+sdk/bte/port_api.c:
+	.text       start:0x802C0BD8 end:0x802C1980
+
+sdk/bte/port_utils.c:
+	.text       start:0x802C1980 end:0x802C25AC
+
+sdk/bte/rfc_l2cap_if.c:
+	.text       start:0x802C25AC end:0x802C2EC4
+
+sdk/bte/rfc_mx_fsm.c:
+	.text       start:0x802C2EC4 end:0x802C3B24
+
+sdk/bte/rfc_port_fsm.c:
+	.text       start:0x802C3B24 end:0x802C4CC4
+
+sdk/bte/rfc_port_if.c:
+	.text       start:0x802C4CC4 end:0x802C51F0
+
+sdk/bte/rfc_ts_frames.c:
+	.text       start:0x802C51F0 end:0x802C6214
+
+sdk/bte/rfc_utils.c:
+	.text       start:0x802C6838 end:0x802C7018
+
+sdk/bte/sdp_api.c:
+	.text       start:0x802C7018 end:0x802C7E80
+
+sdk/bte/sdp_db.c:
+	.text       start:0x802C7E80 end:0x802C8B4C
+
+sdk/bte/sdp_discovery.c:
+	.text       start:0x802C8B4C end:0x802C9DC4
+
+sdk/bte/sdp_main.c:
+	.text       start:0x802C9DC4 end:0x802CA930
+
+sdk/bte/sdp_server.c:
+	.text       start:0x802CA930 end:0x802CB640
+
+sdk/bte/sdp_utils.c:
+	.text       start:0x802CB640 end:0x802CC680
+
+sdk/usb/usb.c:
+	.text       start:0x802CC680 end:0x802CD780
+
+sdk/wud/WUD.c:
+	.text       start:0x802DA858 end:0x802DEC18
+
+sdk/wud/WUDHidHost.c:
+	.text       start:0x802DEC18 end:0x802DF164
+
+sdk/wud/debug_msg.c:
+	.text       start:0x802DF164 end:0x802DF1B4
+
+sdk/kpad/KPAD.c:
+	.text       start:0x802DF1B4 end:0x802E22C0
+
+sdk/wenc/wenc.c:
+	.text       start:0x802E22C0 end:0x802E2598
+
+sdk/cx/CXUncompression.c:
+	.text       start:0x802E2598 end:0x802E2774
 
 sdk/arc/arc.c:
 	.text       start:0x802E2774 end:0x802E30EC

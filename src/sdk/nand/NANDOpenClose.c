@@ -263,6 +263,7 @@ static s32 nandSafeOpenAsync(const char *path, NANDFileInfo *info, u8 accType, v
         block->bufLength = length;
         result = ISFS_CreateDirAsync("/tmp/sys", 0, 3, 3, 3, nandSafeOpenCallback, block);
         if (result == 0) {
+            rv = 0;
         } else {
             rv = nandConvertErrorCode(result);
         }

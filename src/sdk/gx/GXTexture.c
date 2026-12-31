@@ -83,8 +83,7 @@ static inline void __GXGetTexTileShift(s32 fmt, u32 *rowTileS, u32 *colTileS) {
             *colTileS = 2;
             break;
         default:
-            *rowTileS = 0;
-            *colTileS = 0;
+            *rowTileS = *colTileS = 0;
             break;
     }
 }
@@ -109,8 +108,8 @@ u32 GXGetTexBufferSize(u16 width, u16 height, u32 format, u8 mipmap, u8 max_lod)
     if (mipmap == 1) {
         bufferSize = 0;
         for (level = 0; level < max_lod; level++) {
-            nx = (u32)(width + (1 << tileShiftX) - 1) >> tileShiftX;
-            ny = (u32)(height + (1 << tileShiftY) - 1) >> tileShiftY;
+            nx = (u32)((width + (1 << tileShiftX) - 1) >> tileShiftX);
+            ny = (u32)((height + (1 << tileShiftY) - 1) >> tileShiftY);
             bufferSize += tileBytes * (nx * ny);
             if (width == 1 && height == 1) {
                 break;
@@ -119,8 +118,8 @@ u32 GXGetTexBufferSize(u16 width, u16 height, u32 format, u8 mipmap, u8 max_lod)
             height = (u16)((height > 1) ? (height >> 1) : 1);
         }
     } else {
-        nx = (u32)(width + (1 << tileShiftX) - 1) >> tileShiftX;
-        ny = (u32)(height + (1 << tileShiftY) - 1) >> tileShiftY;
+        nx = (u32)((width + (1 << tileShiftX) - 1) >> tileShiftX);
+        ny = (u32)((height + (1 << tileShiftY) - 1) >> tileShiftY);
         bufferSize = tileBytes * (nx * ny);
     }
 
@@ -139,8 +138,8 @@ void __GetImageTileCount(s32 fmt, u16 wd, u16 ht, u32 *rowTiles, u32 *colTiles, 
         ht = 1;
     }
 
-    *rowTiles = (u32)(wd + (1 << texRowShift) - 1) >> texRowShift;
-    *colTiles = (u32)(ht + (1 << texColShift) - 1) >> texColShift;
+    *rowTiles = (u32)((wd + (1 << texRowShift) - 1) >> texRowShift);
+    *colTiles = (u32)((ht + (1 << texColShift) - 1) >> texColShift);
     *cmpTiles = (fmt == 6 || fmt == 0x16) ? 2U : 1U;
 }
 

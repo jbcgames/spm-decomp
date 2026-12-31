@@ -1,0 +1,64 @@
+typedef unsigned long size_t;
+
+#define table_ptr(i) (((char*)table_base) + (member_size * ((i)-1)))
+
+static void swap(char* a, char* b, size_t n) {
+    unsigned char tmp;
+    for (a--, b--, n++; --n;) {
+        tmp = *++a;
+        *a = *++b;
+        *b = tmp;
+    }
+}
+
+void qsort(void* table_base, size_t num_members, size_t member_size,
+           int (*compare_members)(const void*, const void*)) {
+    size_t l, r, j;
+    char* lp;
+    char* rp;
+    char* ip;
+    char* jp;
+    char* kp;
+
+    if (num_members < 2) {
+        return;
+    }
+
+    r = num_members;
+    l = (r / 2) + 1;
+    lp = table_ptr(l);
+    rp = table_ptr(r);
+
+    for (;;) {
+        if (l > 1) {
+            l--;
+            lp -= member_size;
+        } else {
+            swap(lp, rp, member_size);
+            if (--r == 1) {
+                return;
+            }
+            rp -= member_size;
+        }
+
+        j = l;
+        jp = table_ptr(j);
+        while (j * 2 <= r) {
+            j *= 2;
+            ip = jp;
+            jp = table_ptr(j);
+            if (j < r) {
+                kp = jp + member_size;
+                if (compare_members(jp, kp) < 0) {
+                    j++;
+                    jp = kp;
+                }
+            }
+            if (compare_members(ip, jp) < 0) {
+                swap(ip, jp, member_size);
+            } else {
+                break;
+            }
+        }
+    }
+}

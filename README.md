@@ -1,10 +1,10 @@
 # spm-decomp
 
 [![decomp.fun](https://img.shields.io/endpoint?url=https://decomp.fun/v1/badge/jbcgames/spm-decomp.json)](https://decomp.fun/jbcgames/spm-decomp/)
-![EU1 Code](https://img.shields.io/badge/EU1_Code-35.01%25-brightgreen)
-![EU1 Functions](https://img.shields.io/badge/EU1_Functions-44.47%25-green)
-![EU1 Fuzzy](https://img.shields.io/badge/EU1_Fuzzy-52.34%25-blue)
-![EU1 Data](https://img.shields.io/badge/EU1_Data-3.41%25-orange)
+![EU1 Code](https://img.shields.io/badge/EU1_Code-41.03%25-brightgreen)
+![EU1 Functions](https://img.shields.io/badge/EU1_Functions-52.93%25-green)
+![EU1 Fuzzy](https://img.shields.io/badge/EU1_Fuzzy-59.56%25-blue)
+![EU1 Data](https://img.shields.io/badge/EU1_Data-3.43%25-orange)
 
 Matching decompilation of **Super Paper Mario** (Wii), focused on **PAL Revision 1 (`EU1` / `R8PP01`)**.
 
@@ -12,11 +12,11 @@ Matching decompilation of **Super Paper Mario** (Wii), focused on **PAL Revision
 
 | Metric | Progress |
 | :--- | :--- |
-| **Matched Code** | `1,242,852 / 3,550,040 B` (**35.01%**) |
-| **Matched Functions** | `4,543 / 10,217` (**44.47%**) |
-| **Complete Units** | `171 / 2,293` (`384,512 B`) |
-| **Matched Data** | `158,181 / 4,636,761 B` (**3.41%**) |
-| **Fuzzy Match** | **52.34%** |
+| **Matched Code** | `1,456,564 / 3,550,040 B` (**41.03%**) |
+| **Matched Functions** | `5,408 / 10,217` (**52.93%**) |
+| **Complete Units** | `153 / 2,318` (`362,752 B`) |
+| **Matched Data** | `158,845 / 4,636,761 B` (**3.43%**) |
+| **Fuzzy Match** | **59.56%** |
 
 See also https://github.com/SeekyCt/spm-docs for additional documentation.
 
@@ -76,8 +76,8 @@ In its current state, the repo isn't really ready for direct editing, but functi
 
 ## EU1 Progress Treemap
 
-- **Exact code (100%):** `1,043,204 / 3,550,036 B` (**29.39%**)
-- **Matched functions:** `3,473 / 10,216` (**34.00%**)
-- **Fuzzy match:** **45.25%**
+- **Exact code (100%):** `1,456,564 / 3,550,040 B` (**41.03%**)
+- **Matched functions:** `5,408 / 10,217` (**52.93%**)
+- **Fuzzy match:** **59.56%**
 
 ![EU1 Progress Treemap](docs/eu1_progress_treemap.png)
