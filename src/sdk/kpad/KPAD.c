@@ -610,9 +610,10 @@ void read_kpad_acc(KPADInsideStatus *kp, WPADUnifiedStatus *uni) {
     calc_acc_vertical(kp);
 
     if (uni->err == 0 && uni->dev == 1) {
-        switch (uni->data_format) {
-        case 4:
-        case 5: {
+        if ((u32)uni->data_format == 4) goto do_fs_acc;
+        if ((u32)uni->data_format == 5) goto do_fs_acc;
+        return;
+        do_fs_acc: {
             Vec3 prev_fs_acc = kp->status.ex_status.fs.acc;
             f32 raw_x = clamp_acc((f32)(-uni->ext.fs.fsAccX) * kp->fs_acc_scale[0], kp_fs_acc_max);
             f32 raw_y;
@@ -640,7 +641,6 @@ void read_kpad_acc(KPADInsideStatus *kp, WPADUnifiedStatus *uni) {
                 prev_fs_acc.y * prev_fs_acc.y +
                 prev_fs_acc.z * prev_fs_acc.z
             );
-        } break;
         }
     }
 }
@@ -973,11 +973,9 @@ void calc_dpd_variable(KPADInsideStatus *kp, s8 valid_fg) {
     }
 
     {
-        f32 mx = kp->dpd_selected[1].center.x + kp->dpd_selected[0].center.x;
-        f32 my = kp->dpd_selected[1].center.y + kp->dpd_selected[0].center.y;
+        f32 mx = (kp->dpd_selected[0].center.x + kp->dpd_selected[1].center.x) * 0.5f;
+        f32 my = (kp->dpd_selected[0].center.y + kp->dpd_selected[1].center.y) * 0.5f;
         f32 rx, ry, tx, ty;
-        mx = 0.5f * mx;
-        my = 0.5f * my;
         rx = kp->sec_nrm.x * kp->dpd_horizon.x + kp->sec_nrm.y * kp->dpd_horizon.y;
         ry = -kp->sec_nrm.y * kp->dpd_horizon.x + kp->sec_nrm.x * kp->dpd_horizon.y;
         tx = rx * mx - ry * my;

@@ -309,14 +309,11 @@ void process_l2cap_cmd(tL2C_LCB *p_lcb, UINT8 *p, UINT16 pkt_len) {
     UINT16 info_type;
     tL2C_CCB *p_ccb;
     tL2C_RCB *p_rcb;
-    BOOLEAN cfg_rej;
-    UINT16 cfg_rej_len;
+    BOOLEAN cfg_rej = FALSE;
+    UINT16 cfg_rej_len = 0;
     UINT16 cmd_len;
     UINT8 cmd_code;
     UINT8 id;
-
-    cfg_rej = FALSE;
-    cfg_rej_len = 0;
     p_pkt_end = p + pkt_len;
 
     p_next_cmd = p;

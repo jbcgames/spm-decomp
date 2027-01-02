@@ -1,0 +1,28 @@
+#include <common.h>
+#include <spm/evtmgr.h>
+#include <spm/evtmgr_cmd.h>
+#include <spm/evt_npc.h>
+#include <msl/string.h>
+
+extern "C" {
+s32 func_80c784b0(EvtEntry *evt, bool isFirstCall);
+const char *func_80c78504(const char *name);
+
+s32 func_80c784b0(EvtEntry *evt, bool isFirstCall) {
+    s32 *args = evt->pCurData;
+    u8 *npc = (u8 *)evtNpcNameToPtr(evt, "me");
+    (void)isFirstCall;
+    evtSetFloat(evt, args[0], *(f32 *)(npc + 0x3b8));
+    return 2;
+}
+
+const char *func_80c78504(const char *name) {
+    if (strcmp(name, "S_1") == 0) {
+        return "S_4";
+    }
+    if (strcmp(name, "T_1") != 0) {
+        return name;
+    }
+    return "T_12";
+}
+}

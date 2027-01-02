@@ -1858,18 +1858,18 @@ s32 func_800e47a8(EvtEntry * entry, bool firstRun)
             if (strncmp(gp->mapName, "sp1", 3) == 0 || strncmp(gp->mapName, "sp3", 3) == 0)
                 mp->dispFlags |= 0x00400000;
         }
-        if (evtGetValue(entry, GSWF(4)) != 0)
+        if (evtGetValue(entry, GSWF(404)) != 0)
             mp->dispFlags |= 0x00800000;
-        if (evtGetValue(entry, GSWF(3)) != 0)
+        if (evtGetValue(entry, GSWF(403)) != 0)
             guideGetWork()->flag0 &= ~0x80;
         else
             guideGetWork()->flag0 |= 0x80;
         if (pouchGetHp() <= 1)
             pouchSetHp(1);
         *(s32 *)((u8 *)pouchGetPtr() + 0x14) = 10;
-        if (evtGetValue(entry, GSWF(1)) != 0)
+        if (evtGetValue(entry, GSWF(401)) != 0)
             marioAddTamara();
-        if (evtGetValue(entry, GSWF(2)) != 0)
+        if (evtGetValue(entry, GSWF(402)) != 0)
             marioAddAngeko();
         ((void (*)(s32))marioChangeCharacter)(evtGetValue(NULL, GSW(23)));
         if (evtGetValue(NULL, GSW(21)) == 0)
@@ -1915,6 +1915,7 @@ s32 func_800e47a8(EvtEntry * entry, bool firstRun)
         }
 
         dist = 1000.0f;
+        Vec3 dir;
         if (wp->mapDoorDescs[i].flags & 0x10)
         {
             Vec3 d = {0.0f, 1.0f, 0.0f};

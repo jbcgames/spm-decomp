@@ -1,0 +1,71 @@
+#include <common.h>
+#include <spm/dispdrv.h>
+#include <spm/effdrv.h>
+#include <spm/memory.h>
+#include <spm/spmario.h>
+#include <wii/mtx.h>
+
+extern "C" {
+
+extern void * func_8005fc64(const char * group, const char * name);
+extern s32 func_8005fe84(void);
+extern void func_8005f82c(void * handle, Mtx34 mtx, f32 frame);
+extern const char * lbl_804e8fb8[];
+
+typedef struct {
+    /* 0x00 */ Vec3 pos;
+    /* 0x0C */ s32 timer;
+    /* 0x10 */ s32 maxTimer;
+    /* 0x14 */ s32 unk14;
+    /* 0x18 */ void * handle;
+} EffMiniHudWork;
+
+EffEntry * func_80253ef8(s32 unk14, f32 x, f32 y, f32 z);
+void func_80253fe4(EffEntry * entry);
+void func_80254038(s32 cameraId, void * param);
+
+EffEntry * func_80253ef8(s32 unk14, f32 x, f32 y, f32 z) {
+    EffEntry * entry = effEntry();
+    *(const char **)entry->unknown_0x14 = "mini_gameover";
+    EffMiniHudWork * wp = (EffMiniHudWork *)__memAlloc(HEAP_EFFECT, sizeof(EffMiniHudWork));
+    entry->userWork = wp;
+    entry->mainFunc = func_80253fe4;
+    entry->flags |= 2;
+    wp->unk14 = unk14;
+    wp->pos.x = x;
+    wp->pos.y = y;
+    wp->pos.z = z;
+    wp->handle = func_8005fc64("mini_gameover", lbl_804e8fb8[gp->language]);
+    wp->timer = 0;
+    wp->maxTimer = func_8005fe84();
+    return entry;
+}
+
+void func_80253fe4(EffEntry * entry) {
+    EffMiniHudWork * wp = (EffMiniHudWork *)entry->userWork;
+    if (entry->flags & EFF_FLAG_SOFT_DELETED) {
+        entry->flags &= ~EFF_FLAG_SOFT_DELETED;
+        effDelete(entry);
+        return;
+    }
+    if (wp->timer > wp->maxTimer) {
+        effDelete(entry);
+        return;
+    }
+    wp->timer++;
+    dispEntry(11, 4, 800.0f, func_80254038, entry);
+}
+
+void func_80254038(s32 cameraId, void * param) {
+    (void)cameraId;
+    EffEntry * entry = (EffEntry *)param;
+    EffMiniHudWork * wp = (EffMiniHudWork *)entry->userWork;
+    Mtx34 mtx;
+    Mtx34 tmp;
+    PSMTXTrans(mtx, wp->pos.x, wp->pos.y, wp->pos.z);
+    PSMTXScale(tmp, 2.0f, 2.0f, 1.0f);
+    ((void (*)(Mtx34, Mtx34, Mtx34))PSMTXConcat)(mtx, tmp, mtx);
+    func_8005f82c(wp->handle, mtx, (f32)(wp->timer - 1));
+}
+
+}

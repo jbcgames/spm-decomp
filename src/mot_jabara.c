@@ -312,9 +312,9 @@ void func_80171f34(u8 *mp) {
     f32 checkDist;
     s32 checkOut;
     f32 jp0, jp1, jp2, jp3;
-    s32 release;
     s32 sfxFlag;
     void *landHit;
+    s32 release;
 
     if (*(u32 *)(mp + 0xc) & 1U) {
         *(u32 *)(mp + 0xc) &= ~1U;
@@ -451,12 +451,10 @@ void func_80171f34(u8 *mp) {
             }
             checkPos = *(JabaraVec *)(mp + 0x5c);
             release = 0;
-            if (*(u32 *)(mp + 4) & 0x4000U) {
-                checkDist = 5.0f;
-            } else {
-                checkDist = 25.0f;
-            }
-            if (func_80137974(&checkPos, &checkDist, &checkOut, 0.0f) != 0) {
+            checkDist = (*(u32 *)(mp + 4) & 0x4000U) ? 5.0f : 25.0f;
+            {
+                f32 zero = 0.0f;
+                if (func_80137974(&checkPos, &checkDist, &checkOut, zero) != 0) {
                 if (func_80151800() == 0) {
                     s32 maxF;
                     *(s32 *)(*(u8 **)(marioGetPtr() + 0x374) + 0x20) += 1;
@@ -471,6 +469,7 @@ void func_80171f34(u8 *mp) {
                 if (release == 0) {
                     break;
                 }
+            }
             }
             if (release == 0 && func_80152030() != 0) {
                 break;
@@ -526,14 +525,13 @@ void func_80171f34(u8 *mp) {
             *(u32 *)mp &= ~0x100U;
             *(u32 *)camGetPtr(*(s32 *)(mp + 0x120)) |= 0x400U;
             if (*(s16 *)(*(u8 **)(marioGetPtr() + 0x374) + 6) == 3) {
-                void *e1 = func_8024f9f8(0);
+                void *e1, *e2;
+                e1 = func_8024f9f8(0);
                 func_8024fb04();
                 effSetName(e1, lbl_80335918 + 0xb4);
-                {
-                    void *e2 = func_8024f9f8(0);
-                    func_8024fb04();
-                    effSetName(e2, lbl_80335918 + 0xbc);
-                }
+                e2 = func_8024f9f8(0);
+                func_8024fb04();
+                effSetName(e2, lbl_80335918 + 0xbc);
             }
             *(s32 *)(mp + 0x3c) = 20;
             break;

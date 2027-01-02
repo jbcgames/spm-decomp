@@ -1055,8 +1055,8 @@ s32 spsndBGMOn_f_d(u32 flags, const char * name, s32 fadeTime) {
         return 0;
     }
 
-    ch = (u32)flags & 0x0fU;
     opt = (u32)flags & 0xf0U;
+    ch = (u32)flags & 0x0fU;
     if (name == NULL) {
         ((u32 *)((u8 *)&sWork + 0x34))[ch] = 0;
         ((u32 *)((u8 *)&sWork + 0x28))[ch] = 0;

@@ -662,6 +662,8 @@ UINT16 UUSB_Write(INT32 ep, UINT8 *p_buf, UINT16 len, void *p_orig_buf) {
         }
         break;
 
+    case 1:
+        break;
     case 2:
         p_tx = (BT_HDR *)GKI_getpoolbuf(lbl_80596480.hci_acl_usb_pool_id);
         if (p_tx == NULL) {
@@ -729,7 +731,10 @@ UINT16 UUSB_Write(INT32 ep, UINT8 *p_buf, UINT16 len, void *p_orig_buf) {
             GKI_enable();
         }
         break;
-
+    case 3:
+        break;
+    default:
+        break;
     }
 
     return (UINT16)err;
